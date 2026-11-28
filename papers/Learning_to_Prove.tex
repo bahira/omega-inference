@@ -1,0 +1,88 @@
+\input{common.tex}
+\title{Learning to Prove: Certificate-Aware Neural Training for Adaptive Feature Acquisition and Elastic Decision Repair}
+\begin{document}\maketitle
+\begin{abstract}
+We study neural classifiers for which observations are costly and may be invalidated after acquisition. The goal is not merely accurate prediction under missingness, but exact agreement with the classifier evaluated on the complete input. We train small ReLU classifiers using interval lower bounds on pairwise margins under a fixed, training-derived acquisition order, and compare this objective to conventional cross-entropy, masked training and two alternative missingness distributions. On three overlapping stratified splits of Digits, 18 trained networks show that interval-bound training reduces mean acquisition from 58.60 to 24.34 of 64 pixels at a cost of 1.17 percentage points in accuracy. Training with randomly erased prefix observations further reduces reads to 22.42 at 94.75\% accuracy and improves certificate survival after eight erasures from 8.06\% to 36.04\%. A streaming simulation with trusted invalidations shows that retaining valid observations can substantially reduce repeated acquisition. We derive exact-integer sufficient certificates, discuss numerical quantization and report adverse results under reordered acquisition. The contribution is an exploratory combination of certified training and lifecycle-aware acquisition, not a new general-purpose neural verification method.
+\end{abstract}
+\section{Introduction}
+Prediction, acquisition and verification are different computational problems. A classifier can be accurate when all inputs are present yet require almost all of them to establish a decision for every admissible completion. A conventional missing-value model may answer earlier, but its answer can differ from the complete-input prediction. In applications with slow sensors, remote information services or expensive feature extraction, an explicit stopping guarantee is valuable even when it has nontrivial computational overhead. For changing environments, the same distinction applies to a cache of observed facts: after receiving a reliable invalidation, the retained observations may still imply the current prediction.
+
+We use the decision-certificate framework of Proof Elasticity (companion preprint) and ask whether the network can be trained to make its certificates cheaper. The three empirical questions are whether interval training reduces acquisition relative to masking, whether simulated erasures improve certificate survival, and whether these benefits persist under a different acquisition order. We do not equate agreement with a fixed model with ground-truth correctness, or saved feature reads with runtime speedup.
+\section{Related work}
+Sufficient reasons and abductive explanations identify partial assignments that force a classifier decision \cite{reasons}. Active feature acquisition optimizes which information to request, generally trading predictive quality against cost \cite{afa}. Our stopping rule is deterministic and preserves the chosen complete-input classifier. Interval bound propagation (IBP) is an established method for training robust networks \cite{gowal,ibp}. Our use of it differs in the perturbation set: observed features are fixed, and unobserved features range over their full declared domains. Incremental computation with dependency tracking has long studied the reuse of valid computation \cite{acar}. The proposed combination treats retained observations as evidence of sufficient margins. These connections rule out claims that the constituent primitives are new; the temporal-acquisition objective and measured trade-offs are the research question.
+\section{Formal setting and certificate}
+Let $x\in\prod_i[l_i,u_i]$ be an integer input, $W,B,V,C$ integer parameters, and $z=V\relu(Wx+B)+C$. The reference prediction is the smallest index maximizing $z$. At any observation state, set $l_i=u_i=x_i$ for read coordinates; otherwise use the original domain. Define $A^+=\max(A,0)$ and $A^-=\min(A,0)$ elementwise. Bounds on the hidden state are
+\begin{align}h^-&=\relu(W^+l+W^-u+B),\\h^+&=\relu(W^+u+W^-l+B).\end{align}
+For proposed class $a$ and competitor $j$, define $d=V_a-V_j$ and
+\begin{equation}L_{aj}=d^+h^-+d^-h^++C_a-C_j.\end{equation}
+\begin{theorem}[Sound stopping] If $L_{aj}\geq\mathbf{1}_{j<a}$ for every $j\ne a$, all admissible integer completions have the same reference prediction $a$. At a point input, the bound is exact.\end{theorem}
+\begin{proof} For every coordinate, signed multiplication attains its extrema at the endpoints of the input interval. Summing and applying monotone ReLU establishes $h^-\leq h\leq h^+$. Applying the same argument to the pairwise margin proves $z_a-z_j\geq L_{aj}$. Integrality gives a strict win against lower-index rivals precisely when the margin is at least one. If $l=u$, all intermediate intervals collapse.\end{proof}
+The condition is sufficient, not necessary, for a nontrivial box: correlations between hidden neurons are discarded. It is tighter than separately bounding two logits in cases where shared hidden terms cancel. Candidate selection may use the midpoint completion or test all classes. A certificate must be verified independently of the acquisition heuristic. Shrinking the input box cannot decrease this bound. Therefore sequential acquisition terminates at or before the complete input.
+\section{Learning objective and repair}
+For training label $a$, define a differentiable (almost everywhere) robust loss
+\begin{equation}\mathcal L_{\mathrm{cert}}=\log\left(1+\sum_{j\ne a}\exp(-L_{aj})\right).\end{equation}
+For any completion, the cross-entropy is at most this loss, because the true pairwise margins exceed their lower bounds. We combine it with full-input cross-entropy: $\mathcal L=(1-\lambda)\mathcal L_{\mathrm{CE}}+\lambda\mathcal L_{\mathrm{cert}}$. This encourages large certifiable margins. It does not directly optimize the discrete number of acquired features or guarantee accuracy improvement.
+
+A fixed acquisition order is learned from the training set by sorting features by the variance of class-conditional mean intensities. A random prefix of length 24--64 is observed during training. The missing coordinates span $[0,1]$. The alternative random-subset variant ignores the learned prefix, while the erasure variant independently removes 10\% of its observations. In the masked baseline, missing values are replaced by 0.5 and trained with ordinary cross-entropy; no bound is optimized. At test time all methods are evaluated by the same certificate.
+
+For temporal repair, let $S_t$ be retained observations and $U_{t+1}$ the complete set of potentially changed coordinates. Remove $S_t\cap U_{t+1}$ and recompute bounds using the unchanged evidence. If no class is certified, acquire unread coordinates in the chosen order until one is. This preserves the reference at every snapshot by induction under trustworthy notifications and consistent snapshot reads. We retain newly acquired observations; the cache is not size-limited. A missing notification invalidates this guarantee. Neither authenticity nor concurrent consistency is established by the mathematical certificate itself.
+\section{Experimental protocol}
+The dataset contains 1,797 grayscale 8-by-8 handwritten digit images with integer intensities 0--16. Three stratified splits (seeds 42, 43, 44) each contain 1,168 training and 629 test examples. The splits overlap; reported mean and sample standard deviation describe between-split variability, not independent confidence intervals. All six variants share splits and a 64--48--10 architecture (3,610 parameters), Adam at learning rate 0.003, batch size 128 and 80 epochs. Robust loss weights ramp over the first 20 epochs. Hyperparameters are exploratory; there is no independent tuning split. Evaluation uses integers with scales 1024 for weights, 16384 for hidden bias and 16777216 for output bias, with integer input intensities. The resulting reference is the quantized model, not necessarily the original floating-point model.
+
+The earliest prefix can be found offline using the dense label as a search aid; at that prefix a midpoint-derived candidate is independently checked. This is equivalent to attainable prefix stopping since a certified label is the label of every completion. The streaming repair script actually uses sequential acquisition from the partial box. For every modified trajectory the fresh and repaired decisions are compared to dense integer evaluation, not to new semantic labels. The evaluation includes 432 model-trajectories, each with 21 snapshots (initial plus 20 changes), under one- and four-coordinate replacements sampled uniformly from 0--16. The same underlying 72 trajectories are reused across six training modes.
+\section{Results}
+\begin{table}[h]\centering\small
+\caption{Mean and between-split sample SD (three overlapping splits). The columns measure accuracy and feature reads, not wall time.}
+\begin{tabular}{lrrr}\toprule
+Training & Accuracy (\%) & Reads & Random-order reads\\\midrule
+Standard & $97.19\pm0.24$ & $58.60\pm0.54$ &61.43\\
+Masked & $96.93\pm0.33$ & $52.41\pm0.27$ &61.37\\
+IBP $\lambda=.3$ & $96.03\pm0.69$ & $24.34\pm0.09$ &61.09\\
+IBP $\lambda=.7$ & $95.71\pm0.99$ & $23.61\pm0.20$ &61.05\\
+Random-subset IBP & $93.00\pm0.42$ & $31.90\pm1.08$ &56.17\\
+Erasure IBP & $94.75\pm0.84$ & $22.42\pm0.12$ &57.43\\\bottomrule
+\end{tabular}\end{table}
+The acquisition gains are substantial under the trained order, but the random-order stress test almost removes them. In particular, the .3 IBP model changes from 24.34 to 61.09 reads. Thus the empirical advance concerns a coupled acquisition policy and classifier, not universal sparsity. The random-subset variant is not a solution to arbitrary order: it sacrifices accuracy and still reads most features in random order.
+\begin{table}[h]\centering\small
+\caption{Fraction of examples certified after random erasures from an initial 48-observation prefix. Percentages averaged across splits.}
+\begin{tabular}{lrrrr}\toprule
+Training &0&1&4&8 erased\\\midrule
+Standard&0&0&0&0\\
+Masked&27.35&10.33&0&0\\
+IBP .3&99.63&90.20&46.48&8.06\\
+IBP .7&99.58&89.67&46.37&9.01\\
+Random-subset&98.73&93.06&70.01&36.51\\
+Erasure IBP&99.68&95.44&72.66&36.04\\\bottomrule
+\end{tabular}\end{table}
+Erasure training improves survival over prefix IBP at similar acquisition cost but lower accuracy. The random-subset variant is slightly more resilient after eight erasures in this experiment; the erasure variant is not universally best. These fractions are unconditional across test images rather than survival conditioned on initial success.
+\begin{table}[h]\centering\small
+\caption{Mean reads per trajectory, initial acquisition included. 36 trajectories per method and change regime.}
+\begin{tabular}{lrrrr}\toprule
+&\multicolumn{2}{c}{1 change}&\multicolumn{2}{c}{4 changes}\\
+Training& Fresh&Repair&Fresh&Repair\\\midrule
+Standard&1263.14&80.58&1276.78&139.47\\
+Masked&1188.72&77.56&1237.11&136.06\\
+IBP .3&553.72&41.22&574.75&73.33\\
+IBP .7&524.31&38.69&538.44&68.61\\
+Random-subset&708.39&49.72&714.89&80.28\\
+Erasure IBP&510.67&38.50&540.36&67.97\\\bottomrule
+\end{tabular}\end{table}
+Across 18,144 fresh/repair decisions, no disagreement with the corresponding dense integer reference was observed. For single-coordinate changes, the erasure-trained model needs 13.26 times fewer reads with repair than without, and 52.2\% fewer than standard training with repair. These are not end-to-end latency ratios. Notifications, certificate checks, cache memory and sensor overhead are excluded.
+\section{Precision and numerical verification}
+For reference and approximate parameters $(W,B,V,C)$ and $(\widehat W,\widehat B,\widehat V,\widehat C)$, ReLU is 1-Lipschitz, hence $|h-\widehat h|\leq e=16|W-\widehat W|\mathbf{1}+|B-\widehat B|$. If $H$ bounds $|\widehat h|$, the pairwise margin error is bounded by
+\begin{equation}|d|e+|d-\widehat d|H+|C_a-C_j-\widehat C_a+\widehat C_j|.\end{equation}
+Subtracting this bound from the approximate margin supplies a sufficient certificate for the integer reference. A sequence of rounding steps 256,64,16,4,1 eventually reaches the reference. These are numerical rounding steps, not hardware bit formats. The cost of computing multiple approximate stages is not measured. An independent arbitrary-precision audit over 500 small random networks and 75,312 margin checks found no violations of the interval and rounding bounds; this audit was re-executed for the release. It supplements, rather than replaces, the analytic proofs.
+\section{Limitations and future experiments}
+We use one small dataset and overlapping splits, one architecture, a fixed feature ordering, and synthetic temporal modifications. Certifiability may favor fragile reliance on early features. A stronger evaluation should hold out whole datasets and acquisition mechanisms, compare equal-accuracy models and adaptive feature policies, and charge actual read, verification and notification costs. Exact equivalence is to a quantized reference, and no universal acceleration follows. We have not conducted formal machine-checked proofs, GPU testing or large-model evaluation. Future work should train for a distribution of acquisition costs, use constrained or correlated input sets, and optimize storage and expected repair jointly rather than relying on a fixed erasure distribution.
+\section{Conclusion}
+Certified training can make the same-sized classifier substantially cheaper to observe under a particular acquisition regime. Erasure-aware training and repair further reduce repeated acquisition, with explicit costs in accuracy and order robustness. The most useful next step is a controlled comparison on expensive real features and nonstationary acquisition streams.
+\section*{Artifact and disclosure}
+The release contains the V8 training scripts, 18 quantized checkpoints, per-split JSON, temporal trajectory results, and an independently rerun integer audit. Execute \texttt{train.py}, \texttt{variants.py}, \texttt{cascade.py}, \texttt{repair.py}, and \texttt{audit.py} in \texttt{grounded-research/omega\_v8}. The source and manuscript were prepared with AI assistance; authorship and final claims require author review before submission. No institutional affiliation is asserted.
+\begin{thebibliography}{9}
+\bibitem{reasons} A. Darwiche and A. Hirth. On the Reasons Behind Decisions. ECAI, 2020. \url{https://doi.org/10.3233/FAIA200158}.
+\bibitem{afa} A Survey on Active Feature Acquisition Strategies. IJCAI 2026. \url{https://ijcai.org/proceedings/2026/860}.
+\bibitem{gowal} S. Gowal et al. On the Effectiveness of Interval Bound Propagation for Training Verifiably Robust Models. 2018. \url{https://arxiv.org/abs/1810.12715}.
+\bibitem{ibp} Understanding Certified Training with Interval Bound Propagation. ICLR 2024. \url{https://arxiv.org/abs/2306.10426}.
+\bibitem{acar} U. A. Acar, M. Blume, and J. Donham. A Consistent Semantics of Self-Adjusting Computation. JFP, 2013. \url{https://arxiv.org/abs/1106.0478}.
+\end{thebibliography}
+\end{document}

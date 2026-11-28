@@ -1,0 +1,54 @@
+import itertools as it,random,unittest
+from omega_inference import *
+class Tests(unittest.TestCase):
+ def test_affine(self):
+  r=random.Random(17)
+  for _ in range(100):
+   m=AffineModel([[r.randint(-5,5) for i in range(4)] for j in range(3)],[r.randrange(-3,4) for j in range(3)],[0]*4,[2]*4)
+   x=[r.randrange(3) for i in range(4)]
+   def pred(y):return max(range(3),key=lambda j:sum(a*b for a,b in zip(m.weights[j],y))+m.bias[j])
+   for mask in it.product(range(2),repeat=4):
+    obs={i:x[i] for i in range(4) if mask[i]}; ys=it.product(*( [obs[i]] if i in obs else range(3) for i in range(4)))
+    labels=set(map(pred,ys)); c=m.certify(obs)
+    self.assertEqual(c is not None,len(labels)==1)
+    if c:self.assertEqual(c.winner,next(iter(labels)))
+   c,n=acquire(m,x.__getitem__);self.assertTrue(m.verify(c)); self.assertEqual(c.winner,pred(x))
+   for t in range(5):
+    obs=dict(c.observations); ok=all(m.certify({i:v for i,v in obs.items() if i not in drop}) is not None for k in range(min(t,len(obs))+1) for drop in it.combinations(obs,k));self.assertEqual(erasure_resistant(m,c,t),ok)
+   x[0]=(x[0]+1)%3;c,n=acquire(m,x.__getitem__,retained=dict(c.observations),invalidated=[0]);self.assertEqual(c.winner,pred(x))
+ def test_experts(self):
+  r=random.Random(18)
+  for _ in range(5000):
+   e=[[r.randint(-4,4) for j in range(5)] for i in range(7)];g=[r.randrange(5) for i in e];o=[r.randrange(-10,11) for j in range(5)]; a,n=expert_argmax(g,[lambda v=v:v for v in e],4,o);self.assertEqual(a,max(range(5),key=lambda j:o[j]+sum(w*v[j] for w,v in zip(g,e))))
+ def test_cdf(self):
+  for l in it.product(range(1,3),repeat=3):
+   h=tuple(x+2 for x in l)
+   for u in range(11):
+    for j in range(3):
+     if cdf_cert(l,h,j,u,11):
+      for w in it.product(*(range(a,b+1) for a,b in zip(l,h))):self.assertTrue(11*sum(w[:j])<=u*sum(w)<11*sum(w[:j+1]))
+ def test_support(self):
+  for l in it.product(range(1,3),repeat=3):
+   h=tuple(x+1 for x in l)
+   for mask in it.product(range(2),repeat=3):
+    ss={i for i,v in enumerate(mask) if v}
+    if not ss:continue
+    for w in it.product(*(range(a,b+1) for a,b in zip(l,h))):
+     order=sorted(range(3),key=lambda i:(-w[i],i))
+     if support_cert(l,h,ss,k=len(ss)):self.assertEqual(ss,set(order[:len(ss)]))
+     if support_cert(l,h,ss,p=(2,3)):
+      v=0; actual=set()
+      for i in order:
+       actual.add(i);v+=w[i]
+       if 3*v>=2*sum(w):break
+      self.assertEqual(ss,actual)
+ def test_sampler(self):
+  r=random.Random(19); w=[1,3,6]; counts=[0]*3
+  for _ in range(30000):
+   j,n=envelope_sample([0]*3,[8]*3,w.__getitem__,rng=r.randrange,cap=2);counts[j]+=1
+  for c,v in zip(counts,w):self.assertLess(abs(c/30000-v/10),.015)
+ def test_invalid(self):
+  with self.assertRaises(ValueError): AffineModel([[1]],[0],[2],[1])
+  with self.assertRaises(ValueError): expert_argmax([1],[lambda:[10,0]],1,[0,0])
+  with self.assertRaises(ValueError): envelope_sample([0],[1],lambda i:2,cap=0)
+if __name__=='__main__':unittest.main()

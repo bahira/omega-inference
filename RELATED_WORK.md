@@ -1,0 +1,17 @@
+# Focused prior-art audit — 2026-11-28
+This is a targeted literature audit, not a systematic review or patent clearance. Sources below were checked against public bibliographic records during release preparation.
+
+| Area | Established prior art | Candidate contribution and required comparison |
+|---|---|---|
+| Sufficient reasons | Darwiche & Hirth, On the Reasons Behind Decisions (ECAI 2020), https://doi.org/10.3233/FAIA200158 ; On the Computation of Necessary and Sufficient Explanations (AAAI 2022), https://ojs.aaai.org/index.php/AAAI/article/view/20498 | Study lifecycle cost, invalidation and repair of a sufficient assignment. Compare directly to dynamic/robust explanation algorithms. |
+| Budgeted uncertainty | Bertsimas & Sim, The Price of Robustness (2004), https://doi.org/10.1287/opre.1030.0065 | Top-t loss and weighted erasure are instances of known robust optimization. Avoid novelty claim for the primitive. |
+| Active acquisition | A Survey on Active Feature Acquisition Strategies (IJCAI 2026), https://ijcai.org/proceedings/2026/860 | Compare certification-constrained acquisition to active feature policies, matched accuracy and true acquisition costs. |
+| Incremental computation | Acar, Blume & Donham, A Consistent Semantics of Self-Adjusting Computation (2013), https://arxiv.org/abs/1106.0478 | Compare repair of logical evidence to dependency-based caching. |
+| Certified neural training | Gowal et al., On the Effectiveness of Interval Bound Propagation for Training Verifiably Robust Models (2018), https://arxiv.org/abs/1810.12715 ; Understanding Certified Training with Interval Bound Propagation (ICLR 2024), https://arxiv.org/abs/2306.10426 | Use a missing-feature domain and temporal invalidation objective. IBP itself is established. |
+| MoE skipping | Huang et al., MoDES (CVPR 2026), https://arxiv.org/abs/2511.15690 ; ACE (2026), https://arxiv.org/abs/2609.05228 | Our target is exact coupled output equivalence for bounded additive ensembles, not quality-preserving internal MoE pruning. Compare against optimized sparse baselines. |
+| Exact bounded sampling | Maddison, Tarlow & Minka, A* Sampling (2014), https://papers.neurips.cc/paper_files/paper/2014/hash/937debc749f041eb5700df7211ac795c-Abstract.html | The Gumbel-Max construction and bounded sampling are established. Candidate contribution: residual-mass certificate and expected cost in a bounded output mixture. |
+| Sublinear vocabulary sampling | Mussmann & Ermon, Learning and Inference via Maximum Inner Product Search (ICML 2016), https://proceedings.mlr.press/v48/mussmann16.html ; Mussmann, Levy & Ermon, Fast Amortized Inference and Learning in Log-linear Models with Randomly Perturbed Nearest Neighbor Search (UAI 2017), https://proceedings.mlr.press/r15/mussmann17a.html | Exact rejection sampling is classical. Benchmark a reusable integer envelope with dense, uniform and MIPS-based controls. |
+| Speculative decoding | Leviathan, Kalman & Matias (ICML 2023), https://proceedings.mlr.press/v202/leviathan23a.html | Distinct optimization dimension; the tested one-token draft increased aggregate work. |
+
+## Publication language
+Use “propose and evaluate”, “in the specified model”, and “measured on trained miniature heads”. Do not use “first”, “breakthrough”, “SHA-256 inversion”, “infinite memory”, “over-unity”, or “196x LLM acceleration”. Mathematical proofs are not formal machine-checked certificates. No definitive novelty claim is made.

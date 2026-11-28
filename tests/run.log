@@ -1,0 +1,11 @@
+test_affine (test_core.Tests.test_affine) ... ok
+test_cdf (test_core.Tests.test_cdf) ... ok
+test_experts (test_core.Tests.test_experts) ... ok
+test_invalid (test_core.Tests.test_invalid) ... ok
+test_sampler (test_core.Tests.test_sampler) ... ok
+test_support (test_core.Tests.test_support) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.349s
+
+OK

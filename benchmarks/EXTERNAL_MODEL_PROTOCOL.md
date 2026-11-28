@@ -1,0 +1,8 @@
+# External pretrained model benchmark (not executed)
+1. Obtain a licensed checkpoint locally (e.g. a small causal LM), record repo revision, tokenizer, checkpoint hashes, license and environment. Use transformers with `local_files_only=True` and `trust_remote_code=False`.
+2. Split a licensed held-out corpus by document. Capture final hidden activations and output weights/bias. Freeze the exact reference. Start with integer quantization plus a monotone integer exponential LUT; report divergence from FP64 softmax and perplexity independently. Do not claim exact original-softmax equivalence.
+3. Derive a valid input box from architectural constraints or use a verified per-context box. Empirical maximum activation is not a proof. If the shared bound is violated, recompute densely. Derive each row's lower/upper scores and LUT envelopes using exact integer arithmetic and checked accumulator ranges.
+4. Compare dense BLAS, uniform rejection, reusable envelope (cap and independent dense fallback), and a MIPS-based sampler if available. Verify rejection-tape equivalence and test extreme inputs, ties, zeros, nonfinite values and overflow. Treat output target as the declared discrete law.
+5. Report p50/p95, batch size 1 and larger batches, setup amortization, memory, fallback, RNG overhead, time of encoder, time of head and total autoregressive throughput. No omission of setup or conversion in end-to-end claims. Use independent seeds and held-out data. If possible, compare quantized native optimized GEMV and sparse-aware kernels.
+
+The local `learned_head.py` provides a reproducible reference for bounded 8-expert, 96-token heads. Its C constants are fixed to that architecture and must not be used unchanged for an arbitrary model.

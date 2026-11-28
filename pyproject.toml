@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "omega-inference"
+version = "0.1.0"
+description = "Reference exact-integer decision certificates and adaptive categorical sampling"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+[tool.setuptools.packages.find]
+where = ["src"]

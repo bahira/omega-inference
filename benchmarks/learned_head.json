@@ -1,0 +1,48 @@
+{
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "torch": "2.10.0+cpu",
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "rows": [
+    {
+      "model": "char_balanced_entropy",
+      "rows": 1024,
+      "setup_ms": 0.155525,
+      "times_ms": {
+        "C dense": 2.741011,
+        "C lazy": 1.809877,
+        "NumPy int": 18.455249,
+        "NumPy BLAS": 2.396492,
+        "Torch BLAS": 6.231971
+      },
+      "dense_reads": 533664,
+      "lazy_reads": 105774,
+      "proposals": 27433,
+      "fallback": 31,
+      "paired_draw_checks": 20480,
+      "integer_weight_checks": 294912,
+      "speed_vs_c": 1.514473635501197,
+      "speed_vs_best_blas": 1.3241187108295205
+    },
+    {
+      "model": "char_standard",
+      "rows": 1024,
+      "setup_ms": 0.123556,
+      "times_ms": {
+        "C dense": 4.148131,
+        "C lazy": 2.717104,
+        "NumPy int": 20.159347,
+        "NumPy BLAS": 4.567833,
+        "Torch BLAS": 7.017943
+      },
+      "dense_reads": 784992,
+      "lazy_reads": 219535,
+      "proposals": 43721,
+      "fallback": 68,
+      "paired_draw_checks": 20480,
+      "integer_weight_checks": 294912,
+      "speed_vs_c": 1.5266736201485112,
+      "speed_vs_best_blas": 1.6811402876003276
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this research artifact, please cite it. Draft metadata; verify author attribution before release."
+title: "omega-inference: GROUNDED Research Artifact"
+type: software
+version: 0.1.0
+date-released: 2026-11-28
+authors:
+  - family-names: Abdel-Aal
+    given-names: Romain
