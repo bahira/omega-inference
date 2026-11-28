@@ -1,20 +1,65 @@
-# OMEGA Inference (research preview)
-Exact integer decision certificates, bounded ensemble early stopping, and adaptive categorical sampling. No claim of production LLM acceleration. Pure Python reference API; native kernels and historical benchmarks are separate research artifacts.
+# omega-inference
+
+Research preview. Reference implementations of **exact integer decision certificates**, **bounded ensemble early stopping**, and **adaptive categorical sampling** — with machine-checkable guarantees instead of empirical speed claims. No claim of production LLM acceleration; native kernels and historical benchmarks are separate research artifacts.
+
+## What's inside
+
+Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers throughout. Five public algorithms in [`src/omega_inference/core.py`](src/omega_inference/core.py):
+
+| API | What it guarantees |
+|---|---|
+| `AffineModel` / `certify` / `verify` | Certified argmax of an affine score model over integer input boxes — a winner is proven correct for *every* completion of the unobserved inputs. |
+| `acquire` | Adaptive observation via callback: reads inputs only until the winner is certified; supports retained observations and invalidation. |
+| `erasure_resistant` | Checks a certificate survives up to `t` erased observations. |
+| `expert_argmax` | Exact winner of `sum(gᵢ·expertᵢ) + offsets` without evaluating all experts — skips experts while a bounded margin holds. |
+| `cdf_cert` / `support_cert` / `envelope_sample` | Rejection sampling against weight *envelopes* `[lo, hi]` that preserves the exact integer-weight law under an ideal uniform RNG, plus certificates for top-k / rational top-p support. |
+
+## Install & test
 
 ```sh
 python -m pip install --no-build-isolation -e .
 python -m unittest discover -s tests -v
 ```
 
+## Quickstart
+
 ```python
-from omega_inference import AffineModel, acquire, expert_argmax
+from omega_inference import AffineModel, acquire, expert_argmax, envelope_sample
+
+# Certify the argmax of 2 affine scores over x in [0, 10]^2, reading as few inputs as possible
 m = AffineModel([[2, 0], [-1, 1]], [0, 0], [0, 0], [10, 10])
 cert, reads = acquire(m, [9, 2].__getitem__)
-assert m.verify(cert)
+assert m.verify(cert)          # certificate re-checks itself against the model
+
+# Exact ensemble argmax with bounded expert outputs, evaluating experts lazily
+winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5])
+
+# Exact categorical sampling under weight envelopes [0, 8]
+idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
 ```
 
-All integer operations use Python arbitrary precision. Guarantees depend on correct bounds, deterministic experts, fixed tie rules, authenticated snapshot data and complete invalidation notifications. `expert_argmax` preserves the dense perturbed argmax, not an arbitrary floating-point sampler. `envelope_sample` preserves integer-weight law under an ideal independent uniform integer RNG; the default uses `secrets.randbelow`. A quantized exponential lookup table is not real softmax. Invalid bounds on unqueried experts cannot be detected by a skipping algorithm. `cdf_cert` checks fixed-index CDF, not top-p membership.
+## Guarantees, and what they rest on
 
-The `demo/` contains a browser WASM CDF verifier; serve locally with `python -m http.server 8000` and open `/demo/`. `benchmarks/` contains current CPU comparisons; see the accompanying papers and research archive for full context. No external pretrained checkpoint is bundled.
+All guarantees are conditional on truthful inputs; the library checks what a skipping algorithm *can* check:
 
-Apache-2.0 proposed for newly authored code, subject to owner confirmation; historical third-party datasets, libraries and model/corpus rights are not relicensed by this package.
+- Bounds must be correct — invalid bounds on unqueried experts/weights cannot be detected by a skipping algorithm.
+- `expert_argmax` preserves the dense perturbed argmax (fixed tie rule), not a floating-point sampler; a quantized exponential LUT is not real softmax.
+- `envelope_sample` preserves the integer-weight law under an ideal independent uniform integer RNG (default: `secrets.randbelow`); exceeding `cap` falls back to a fresh dense draw.
+- `cdf_cert` checks fixed-index CDF membership, not top-p membership.
+- `acquire` trusts the caller for a consistent snapshot and complete invalidation notifications.
+
+The test suite asserts these properties exhaustively on small domains and by randomized cross-check against dense references (`tests/test_core.py`).
+
+## Repository layout
+
+- `src/omega_inference/` — the reference library
+- `tests/` — property-based / exhaustive tests
+- `benchmarks/` — CPU comparisons and the external-model protocol; `learned_head.{c,py}` is fixed to one 8-expert, 96-token head architecture
+- `demo/` — browser WASM CDF verifier: serve with `python -m http.server 8000`, open `/demo/`
+- `papers/` — LaTeX sources of the accompanying notes
+
+No pretrained checkpoint is bundled; see [`benchmarks/EXTERNAL_MODEL_PROTOCOL.md`](benchmarks/EXTERNAL_MODEL_PROTOCOL.md) to run against a local licensed model.
+
+## License & citation
+
+Apache-2.0 for newly authored code (see [`NOTICE`](NOTICE) for third-party rights). For citation metadata see [`CITATION.cff`](CITATION.cff).
