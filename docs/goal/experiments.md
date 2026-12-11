@@ -79,6 +79,27 @@ margin between the best two tokens. The skip certified 0 of 8 shards. This is
 the honest limit: bounded skipping on a full dense LM head needs much tighter
 bounds (or a structured sparsity), not a wider box.
 
+## 6. XPv4-style page bounds on the real LM head - `benchmarks/real_model_page_bounds.py`
+
+Same Qwen2.5-0.5B head, 16 prompts. Vocabulary sorted by projection on the mean
+weight direction, grouped into pages; each page has an exact integer box `[L,U]`,
+centroid `c` and L1 radius `R`, upper bound `max b + min(box, <q,c>+sum |q_d| R)`.
+Pages are scanned by decreasing bound and the scan stops when the next bound
+cannot beat the best exact score. 0 mismatches for every page size.
+
+| page size | pages | tokens evaluated | fraction of dense |
+|---:|---:|---:|---:|
+| 32 | 4748 | 2,395,136 | 98.5% |
+| 64 | 2374 | 2,396,160 | 98.6% |
+| 128 | 1187 | 2,398,208 | 98.7% |
+| 256 | 594 | 2,402,304 | 98.8% |
+
+The exact bound prunes almost nothing on a dense random head: the top page
+contains thousands of tokens, and its bound is far above the best exact score,
+so nearly everything is opened. This reproduces the XPv4 lesson: exact
+pruning pays when the data has structure (a planted needle, a sparse index), not
+on a fully dense weight matrix.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
@@ -86,7 +107,9 @@ bounds (or a structured sparsity), not a wider box.
   and the incremental table (~18x faster).
 - The batched C skip cuts 97-99% of expert evaluations on the trained heads,
   but is slower in wall-clock there.
-- On a real 0.5B LM head the bound is too loose to skip anything. Not measured:
-  a tighter (learned or structured) bound, a batched GPU kernel, or a real LLM
-  benchmark. Those are next steps, not claims.
+- On a real 0.5B LM head, neither the expert bound nor the XPv4 page bound prunes
+  meaningfully. The mechanism is exact and measured, not a speed win there.
+- Not measured: a tighter (learned or structured) bound, a batched GPU kernel, or
+  a real LLM benchmark with structured/sparse weights. Those are next steps, not claims.
+
 
