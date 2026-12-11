@@ -51,4 +51,22 @@ class Tests(unittest.TestCase):
   with self.assertRaises(ValueError): AffineModel([[1]],[0],[2],[1])
   with self.assertRaises(ValueError): expert_argmax([1],[lambda:[10,0]],1,[0,0])
   with self.assertRaises(ValueError): envelope_sample([0],[1],lambda i:2,cap=0)
+ def test_expert_boxes(self):
+  r=random.Random(20); budget={"base":0,"box":0}
+  for _ in range(2000):
+   n=5; e=[[r.randint(-4,4) for j in range(n)] for i in range(7)]; g=[r.randrange(5) for i in e]; o=[r.randrange(-10,11) for j in range(n)]
+   dense=max(range(n),key=lambda j:o[j]+sum(w*v[j] for w,v in zip(g,e)))
+   a,na=expert_argmax(g,[lambda v=v:v for v in e],4,o); self.assertEqual(a,dense); budget["base"]+=na
+   lo=[min(v[j] for v in e) for j in range(n)]; hi=[max(v[j] for v in e) for j in range(n)]
+   a,nb=expert_argmax(g,[lambda v=v:v for v in e],4,o,boxes=[(lo,hi)]*len(e)); self.assertEqual(a,dense); budget["box"]+=nb
+  self.assertLessEqual(budget["box"],budget["base"])
+ def test_acquire_strategies(self):
+  r=random.Random(21); tot={"fixed":0,"impact":0,"greedy":0}
+  for _ in range(200):
+   m=AffineModel([[r.randint(-5,5) for i in range(6)] for j in range(4)],[r.randrange(-3,4) for j in range(4)],[0]*6,[2]*6)
+   x=[r.randrange(3) for i in range(6)]
+   pred=max(range(4),key=lambda j:sum(a*b for a,b in zip(m.weights[j],x))+m.bias[j])
+   for s in tot:
+    c,n=acquire(m,x.__getitem__,strategy=s); self.assertTrue(m.verify(c)); self.assertEqual(c.winner,pred); tot[s]+=n
+  self.assertLessEqual(tot["impact"],tot["fixed"]); self.assertLessEqual(tot["greedy"],tot["fixed"])
 if __name__=='__main__':unittest.main()
