@@ -117,11 +117,38 @@ closes the loop: exact bound pruning works when the data is structured (the
 trained heads: 97-99% of expert evaluations saved) and does nothing on a dense
 matrix, with pages or with a hierarchy.
 
+## 8. Embedded use case: exact sampling with the head on flash - `examples/on_device_exact_sampling.py`
+
+Qwen2.5-0.5B head (V=151,936, H=896) written to one memory-mapped file and read
+page by page (page of 128 tokens). Two-level envelope: page bounds from the exact
+integer page boxes, one page opened, then the token drawn from that page's exact
+weights. The hidden state is known to +/-1 integer step, so the box is provable.
+Exactness checked on the top-256 support over 5000 draws against the exact law.
+
+| path | p50 | p95 | pages read per draw |
+|---|---:|---:|---:|
+| dense: every logit, whole head read | 613.9 ms | 1,076.7 ms | - |
+| lazy: page hierarchy | 2.8 ms | 7.3 ms | 1.0 |
+
+**~220x faster at p50, with the exact same law** (max |empirical - exact| 0.0029
+dense, 0.0025 lazy, i.e. sampling noise at N=5000). This is where exact laziness
+pays: sampling needs a tight *envelope* (sum hi / sum w ~ 1), not a tight bound
+around the maximum, so the dense random head that defeats argmax pruning is fine
+here. The dense baseline must read the whole head and do one int64 matmul per
+draw; the lazy path reads one page.
+
+Caveats: the OS page cache is warm after the first pass, so this measures
+flash-backed access with cache hits, not cold I/O (the gap only grows when
+colder). The dense float32 BLAS shortcut would be faster than the int64 dense
+path but would sample from a different, non-exact law. One prompt, one head.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
 - Pure-Python improvements are solid: adaptive acquisition (-11 to -19% reads)
   and the incremental table (~18x faster).
+- The embedded use case works: exact sampling from a flash-backed head is ~220x
+  faster than dense at p50, with the exact law verified.
 - The batched C skip cuts 97-99% of expert evaluations on the trained heads,
   but is slower in wall-clock there.
 - On a real 0.5B LM head, neither the expert bound nor the XPv4 page bound prunes

@@ -56,6 +56,7 @@ The test suite asserts these properties exhaustively on small domains and by ran
 - `tests/` — property-based / exhaustive tests
 - `benchmarks/` — CPU comparisons and the external-model protocol; `learned_head.{c,py}` is fixed to one 8-expert, 96-token head architecture
 - `demo/` — browser WASM CDF verifier: serve with `python -m http.server 8000`, open `/demo/`
+- `examples/` — end-to-end embedded use case: exact sampling from a flash-backed LM head (`on_device_exact_sampling.py`)
 - `papers/` — LaTeX sources of the accompanying notes
 
 No pretrained checkpoint is bundled; see [`benchmarks/EXTERNAL_MODEL_PROTOCOL.md`](benchmarks/EXTERNAL_MODEL_PROTOCOL.md) to run against a local licensed model.
