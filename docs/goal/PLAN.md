@@ -17,6 +17,7 @@ dense oracles. No unverified speed claims.
 | M3 | Adaptive acquisition ordering in `acquire`: `impact` (static swing) and `greedy` (dynamic margin shrink) strategies | Winners identical to dense oracle for every strategy; measured reads <= fixed order on random instances | done |
 | M4 | Verification (quick win) | Full test suite green; experiment script reproduces docs numbers | done |
 | M5 | Documentation + experiments report (quick win) | `docs/goal/experiments.md` with measured tables and caveats; README updated; local commit | done |
+| M6 | Exact C kernel for the learned head | `benchmarks/lazy_head.c` + `lazy_head_vs_dense.py`: 0 mismatches vs the exact dense argmax on both trained heads | done |
 
 Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
 
@@ -25,6 +26,7 @@ Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
 - M2: 0 oracle mismatches; 4% fewer expert evaluations (K=7, n=5, 2000 trials); the ball bound adds ~nothing on uniform data. See `experiments.md`.
 - M3: `greedy` cuts 11-19% of reads, `impact` 2-10%, 0 oracle mismatches. Worst case unchanged at `d`.
 - M4 extension: incremental margin table is ~18x faster than recompute for the same read sequence (d=64, C=32).
+- M6: exact C kernel on the two trained heads, 0 mismatches vs the exact dense argmax; 55.6% / 14.2% fewer expert evaluations with per-row bounds, but no wall-clock win on this machine (documented).
 - 9/9 unit tests green, including new tests against dense oracles.
 
 ## Swarm decision
