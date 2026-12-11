@@ -18,6 +18,7 @@ dense oracles. No unverified speed claims.
 | M4 | Verification (quick win) | Full test suite green; experiment script reproduces docs numbers | done |
 | M5 | Documentation + experiments report (quick win) | `docs/goal/experiments.md` with measured tables and caveats; README updated; local commit | done |
 | M6 | Exact C kernel for the learned head | `benchmarks/lazy_head.c` + `lazy_head_vs_dense.py`: 0 mismatches vs the exact dense argmax on both trained heads | done |
+| M7 | Batched kernel + real LM head test | `lazy_head_batch_bench.py`: 0 mismatches, 97-99% fewer evals; `real_model_skip.py` on Qwen2.5-0.5B: exact argmax, bound too loose to skip (documented) | done |
 
 Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
 

@@ -38,32 +38,55 @@ d=64, C=32, 10 models, identical read sequence:
 
 **~18x** faster for the same reads; greedy order adds 6% fewer reads.
 
-## 4. Exact C kernel on the real trained heads - `benchmarks/lazy_head_vs_dense.py`
+## 4. Exact C kernels on the real trained heads
 
 `learned_head.c` architecture (K=8 experts, V=96 tokens, H=32), exact int64 math.
 The lazy kernel certifies the exact argmax of the integer score with sound
-per-expert bounds; the dense kernel reads every expert. Bounds:
-"global" = true range per (expert, token) over the whole model;
-"per-row" = derived from the input box `h in [0, 2*256^2]` for that row.
+per-expert bounds (box + L1 ball, two-sided margin bound); the dense kernel reads
+every expert. Bounds are true per (expert, token) ranges over the whole model.
 
-| model | rows | dense evals | global evals | per-row evals | mismatches |
-|---|---:|---:|---:|---:|---:|
-| char_balanced_entropy | 1024 | 533,664 | 524,352 | 236,832 | 0 |
-| char_standard | 1024 | 784,992 | 784,416 | 673,920 | 0 |
+Single row, per-call (`benchmarks/lazy_head_vs_dense.py`):
 
-Work saved: **55.6%** and **14.2%** fewer expert evaluations with per-row bounds
-(1.7% and 0.1% with global bounds). Wall-clock on this machine (Python ctypes per
-row, bounds precomputed) is **at parity or slower** for the lazy kernel (~0.95x,
-0.25-0.6x), because a Python-loop C call per row is dominated by call and setup
-overhead and each certify pass costs O(K*V).
+| model | rows | dense evals | lazy evals | mismatches |
+|---|---:|---:|---:|---:|
+| char_balanced_entropy | 1024 | 533,664 | 524,352 | 0 |
+| char_standard | 1024 | 784,992 | 784,416 | 0 |
+
+Batched, incremental bounds (`benchmarks/lazy_head_batch_bench.py`):
+
+| model | rows | dense evals | lazy evals | dense ms | lazy ms | mismatches |
+|---|---:|---:|---:|---:|---:|---:|
+| char_balanced_entropy | 1024 | 533,664 | 5,515 | 21.3 | 37.4 | 0 |
+| char_standard | 1024 | 784,992 | 8,177 | 21.8 | 32.1 | 0 |
+
+Work saved is **97-99%** of expert evaluations, but wall-clock is **0.6-0.7x**:
+the head is small and in memory, so reading a few experts is nearly free and the
+bound bookkeeping is not. The skip pays when an expert evaluation is expensive,
+not for a tiny local head.
+
+## 5. Real LM head: Qwen2.5-0.5B (cached locally) - `benchmarks/real_model_skip.py`
+
+V=151,936 tokens, H=896 hidden, prompt "The capital of France is".
+Integer argmax equals the float argmax (' Paris', token 12095), 0 error.
+
+| bound | margin top-2 | certified? |
+|---|---:|---|
+| hidden +/-1 step, head split in K=8 shards | 964,256 | no: one slack term exceeds the margin |
+
+The bound is exact but far too loose here: 896 hidden dimensions with int64
+weights make a single dimension's worst-case contribution larger than the
+margin between the best two tokens. The skip certified 0 of 8 shards. This is
+the honest limit: bounded skipping on a full dense LM head needs much tighter
+bounds (or a structured sparsity), not a wider box.
 
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
 - Pure-Python improvements are solid: adaptive acquisition (-11 to -19% reads)
   and the incremental table (~18x faster).
-- The C skip is worth it only when an expert evaluation is expensive (it saves
-  up to 56% of them); for this small in-memory head on one CPU, the dense kernel
-  is as fast or faster.
-- Not measured: a real LLM, a batched kernel, or a compiled certify pass. Those
-  are the next steps, not claims.
+- The batched C skip cuts 97-99% of expert evaluations on the trained heads,
+  but is slower in wall-clock there.
+- On a real 0.5B LM head the bound is too loose to skip anything. Not measured:
+  a tighter (learned or structured) bound, a batched GPU kernel, or a real LLM
+  benchmark. Those are next steps, not claims.
+
