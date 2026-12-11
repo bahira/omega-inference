@@ -11,7 +11,7 @@ Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers through
 | `AffineModel` / `certify` / `verify` | Certified argmax of an affine score model over integer input boxes — a winner is proven correct for *every* completion of the unobserved inputs. |
 | `acquire` | Adaptive observation via callback: reads inputs only until the winner is certified; supports retained observations and invalidation. `strategy="impact"` or `"greedy"` reorders the reads (greedy measured at 11-19% fewer reads on random instances). |
 | `erasure_resistant` | Checks a certificate survives up to `t` erased observations. |
-| `expert_argmax` | Exact winner of `sum(gᵢ·expertᵢ) + offsets` without evaluating all experts — skips experts while a bounded margin holds. Pass per-expert `boxes=(lo, hi)` for tighter skipping than the shared radius. |
+| `expert_argmax` | Exact winner of `sum(gᵢ·expertᵢ) + offsets` without evaluating all experts — skips experts while a bounded margin holds. Pass per-expert `boxes=(lo, hi)` (and optional integer `centers` for a tighter ball bound) instead of the shared radius. |
 | `cdf_cert` / `support_cert` / `envelope_sample` | Rejection sampling against weight *envelopes* `[lo, hi]` that preserves the exact integer-weight law under an ideal uniform RNG, plus certificates for top-k / rational top-p support. |
 
 ## Install & test

@@ -22,9 +22,10 @@ Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
 
 ## Results (verified)
 
-- M2: 0 oracle mismatches; 0-3.9% fewer expert evaluations on uniform random data (gain shrinks with output dimension). See `experiments.md`.
+- M2: 0 oracle mismatches; 4% fewer expert evaluations (K=7, n=5, 2000 trials); the ball bound adds ~nothing on uniform data. See `experiments.md`.
 - M3: `greedy` cuts 11-19% of reads, `impact` 2-10%, 0 oracle mismatches. Worst case unchanged at `d`.
-- 8/8 unit tests green, including two new tests that compare against dense oracles.
+- M4 extension: incremental margin table is ~18x faster than recompute for the same read sequence (d=64, C=32).
+- 9/9 unit tests green, including new tests against dense oracles.
 
 ## Swarm decision
 Per the working protocol, a swarm is only warranted for wide, independent work.

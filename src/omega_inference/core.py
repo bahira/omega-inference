@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from itertools import accumulate
 from bisect import bisect_right
+from math import isqrt
 from operator import index
 from secrets import randbelow
 
@@ -11,6 +12,12 @@ def bounds(lo, hi):
     if not lo or len(lo) != len(hi) or any(a>b for a,b in zip(lo,hi)):
         raise ValueError('invalid bounds')
     return lo,hi
+
+def _winner(T):
+    """First a with T[a][j] >= j<a for all j (fixed tie rule: lowest index)."""
+    for a,row in enumerate(T):
+        if all(m>=int(j<a) for j,m in enumerate(row)): return a
+    return None
 
 @dataclass(frozen=True)
 class Certificate:
@@ -31,14 +38,27 @@ class AffineModel:
         obs={index(i):index(x) for i,x in obs.items()}
         if any(i<0 or i>=len(self.lower) or not self.lower[i]<=x<=self.upper[i] for i,x in obs.items()): raise ValueError('observation outside domain')
         return obs
+    def _table(self,obs):
+        C=len(self.bias); W=self.weights; lo,hi=self.lower,self.upper
+        T=[]
+        for a in range(C):
+            row=[]
+            for j in range(C):
+                v=self.bias[a]-self.bias[j]
+                for i,(w,r) in enumerate(zip(W[a],W[j])):
+                    d=w-r
+                    v+=d*obs[i] if i in obs else min(d*lo[i],d*hi[i])
+                row.append(v)
+            T.append(row)
+        return T
     def margins(self,a,obs):
         a=index(a); obs=self._observations(obs)
         if not 0<=a<len(self.bias): raise ValueError('winner')
-        return tuple(self.bias[a]-self.bias[j]+sum((w-v)*obs[i] if i in obs else min((w-v)*self.lower[i],(w-v)*self.upper[i]) for i,(w,v) in enumerate(zip(self.weights[a],row))) for j,row in enumerate(self.weights))
+        return tuple(self._table(obs)[a])
     def certify(self,obs):
         obs=self._observations(obs)
-        for a in range(len(self.bias)):
-            if all(m>=int(j<a) for j,m in enumerate(self.margins(a,obs))): return Certificate(a,tuple(sorted(obs.items())))
+        a=_winner(self._table(obs))
+        return None if a is None else Certificate(a,tuple(sorted(obs.items())))
         return None
     def verify(self,cert):
         if len(dict(cert.observations))!=len(cert.observations): return False
@@ -50,17 +70,6 @@ def _swing(model,i):
     w=model.weights
     if len(w)<2: return 0
     return (model.upper[i]-model.lower[i])*max(abs(w[a][i]-w[j][i]) for a in range(len(w)) for j in range(a+1,len(w)))
-
-def _choose_next(model,obs,pending):
-    """Feature whose observation shrinks the tightest margin of the best candidate."""
-    best=None
-    for a in range(len(model.bias)):
-        ms=model.margins(a,obs)
-        j=min((j for j in range(len(ms)) if j!=a),key=lambda j:(ms[j]-int(j<a),j))
-        key=ms[j]-int(j<a)
-        if best is None or key>best[0]: best=(key,a,j)
-    _,a,j=best
-    return max(pending,key=lambda i:abs(model.weights[a][i]-model.weights[j][i])*(model.upper[i]-model.lower[i]))
 
 def acquire(model,read,order=None,retained=None,invalidated=(),strategy='fixed'):
     """Read only through callback. Caller guarantees a consistent snapshot and complete invalidations.
@@ -75,14 +84,36 @@ def acquire(model,read,order=None,retained=None,invalidated=(),strategy='fixed')
         order=ints(order)
         if len(order)!=d or set(order)!=set(range(d)): raise ValueError('order must be permutation')
     elif strategy not in ('fixed','impact','greedy'): raise ValueError('strategy')
-    cert=model.certify(obs); reads=0
+    T=model._table(obs); W=model.weights; lo,hi=model.lower,model.upper
+    C=len(T)
+    floor=[min((W[a][i]-W[j][i])*lo[i],(W[a][i]-W[j][i])*hi[i]) for i in range(d) for a in range(C) for j in range(C)]
+    def tighten(i,value):
+        # one read updates every pairwise margin in O(C^2) instead of recomputing O(C^2*d)
+        for a in range(C):
+            Ta=T[a]; r=a*C
+            for j in range(C):
+                Ta[j]+=(W[a][i]-W[j][i])*value-floor[i*C*C+r+j]
+    reads=0
     pending=[i for i in range(d) if i not in obs]
     if order is not None: pending=[i for i in order if i not in obs]
     elif strategy=='impact': pending.sort(key=lambda i:-_swing(model,i))
-    while cert is None and pending:
-        i=_choose_next(model,obs,pending) if strategy=='greedy' and order is None else pending.pop(0)
-        if strategy=='greedy' and order is None: pending.remove(i)
-        obs[i]=index(read(i)); reads+=1; cert=model.certify(obs)
+    greedy=strategy=='greedy' and order is None
+    while pending and _winner(T) is None:
+        if greedy:
+            best=None
+            for a in range(C):
+                Ta=T[a]; m=None; mj=None
+                for j in range(C):
+                    if j==a: continue
+                    k=Ta[j]-int(j<a)
+                    if m is None or k<m: m=k; mj=j
+                if best is None or m>best[0]: best=(m,a,mj)
+            _,a,j=best
+            i=max(pending,key=lambda i:abs(W[a][i]-W[j][i])*(hi[i]-lo[i]))
+            pending.remove(i)
+        else: i=pending.pop(0)
+        obs[i]=index(read(i)); tighten(i,obs[i]); reads+=1
+    cert=model.certify(obs)
     if cert is None: raise RuntimeError('inconsistent model')
     return cert,reads
 
@@ -97,14 +128,18 @@ def erasure_resistant(model,cert,t):
         if m-sum(sorted(gains,reverse=True)[:t])<int(j<a): return False
     return True
 
-def expert_argmax(gates, experts, radius, offsets, boxes=None):
+def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
     """Exact winner of sum(g_i*expert_i)+offsets. Nonnegative integer gates,
     integer offsets (e.g. externally quantized common noise). Uncalled experts
     MUST satisfy their declared bound: the shared radius (L_inf ball), or the
     per-expert (lo, hi) box when boxes is given. Checked only for evaluated experts.
 
-    Skipping uses the box interval bound hi[a]-lo[j] per remaining expert and
-    evaluates the most threatening expert first (XPv4-style bound-driven order)."""
+    Skipping combines two sound integer upper bounds per remaining expert:
+    the box bound hi[j]-lo[a], and, when centers is given (integer centroid of
+    each expert's range), the ball bound <c,q>+|q|*R with R=isqrt(sum r_d^2),
+    where q_d = +/-1 is the worst direction and r_d=(hi_d-lo_d)/2. The minimum
+    of both is used, and the most threatening expert is evaluated first
+    (XPv4-style bound-driven order)."""
     g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts)
     if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs): raise ValueError('invalid experts')
     n=len(p)
@@ -116,12 +151,35 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None):
             lo,hi=bounds(lo,hi)
             if len(lo)!=n: raise ValueError('box width')
             bx.append((lo,hi))
+    if centers is not None:
+        cs=[ints(c) for c in centers]
+        if len(cs)!=len(g) or any(len(c)!=n for c in cs): raise ValueError('center width')
+        rad=[isqrt(sum(((hi[k]-lo[k])**2) for k in range(n))) for lo,hi in bx]
     done=[False]*len(g); count=0
+    gl=[g[i] for i in range(len(g))]
+    plo=[[gl[i]*bx[i][0][k] for k in range(n)] for i in range(len(g))]
+    phi=[[gl[i]*bx[i][1][k] for k in range(n)] for i in range(len(g))]
+    if centers is not None:
+        cg=[[gl[i]*cs[i][k] for k in range(n)] for i in range(len(g))]
+        csum=[sum(cg[i]) for i in range(len(g))]
+    def gap(i,a,j):
+        lo,hi=bx[i]; b=hi[j]-lo[a]
+        if centers is not None:
+            ball=csum[i]-2*cg[i][a]+gl[i]*rad[i]
+            if ball<b: b=ball
+        return b
     def check():
         a=max(range(n),key=p.__getitem__)
         for j in range(n):
             if j==a: continue
-            slack=sum(g[i]*(bx[i][1][j]-bx[i][0][a]) for i in range(len(g)) if not done[i])
+            slack=0
+            for i in range(len(g)):
+                if not done[i]:
+                    b=phi[i][j]-plo[i][a]
+                    if centers is not None:
+                        ball=csum[i]-2*cg[i][a]+gl[i]*rad[i]
+                        if ball<b: b=ball
+                    slack+=b
             if p[a]-p[j]<slack+int(j<a): return None
         return a
     while True:
@@ -130,7 +188,7 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None):
         cand=[i for i in range(len(g)) if not done[i] and g[i]]
         if not cand: return max(range(n),key=p.__getitem__),count
         lead=max(range(n),key=p.__getitem__)
-        i=max(cand,key=lambda i:g[i]*max(bx[i][1][j]-bx[i][0][lead] for j in range(n) if j!=lead))
+        i=max(cand,key=lambda i:g[i]*max(gap(i,lead,j) for j in range(n) if j!=lead))
         v=ints(fs[i]())
         lo,hi=bx[i]
         if len(v)!=n or any(not lo[k]<=v[k]<=hi[k] for k in range(n)): raise ValueError('expert violates bound')

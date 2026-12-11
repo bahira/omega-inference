@@ -60,6 +60,21 @@ class Tests(unittest.TestCase):
    lo=[min(v[j] for v in e) for j in range(n)]; hi=[max(v[j] for v in e) for j in range(n)]
    a,nb=expert_argmax(g,[lambda v=v:v for v in e],4,o,boxes=[(lo,hi)]*len(e)); self.assertEqual(a,dense); budget["box"]+=nb
   self.assertLessEqual(budget["box"],budget["base"])
+ def test_centers_and_incremental(self):
+  r=random.Random(22); base=new=0
+  for _ in range(1000):
+   n=6; e=[[r.randint(-4,4) for j in range(n)] for i in range(8)]; g=[r.randrange(5) for i in e]; o=[r.randrange(-10,11) for j in range(n)]
+   dense=max(range(n),key=lambda j:o[j]+sum(w*v[j] for w,v in zip(g,e)))
+   lo=[min(v[j] for v in e) for j in range(n)]; hi=[max(v[j] for v in e) for j in range(n)]
+   c=[(a+b)//2 for a,b in zip(lo,hi)]
+   a,n1=expert_argmax(g,[lambda v=v:v for v in e],4,o,boxes=[(lo,hi)]*len(e)); base+=n1
+   b,n2=expert_argmax(g,[lambda v=v:v for v in e],4,o,boxes=[(lo,hi)]*len(e),centers=[c]*len(e)); new+=n2
+   self.assertEqual(a,dense); self.assertEqual(b,dense)
+  self.assertLessEqual(new,base)
+  m=AffineModel([[2,-1,3],[-1,1,0]],[1,-2],[0,0,0],[4,4,4]); obs={0:2,2:3}
+  raw=[m.bias[a]-m.bias[j]+sum((m.weights[a][i]-m.weights[j][i])*obs[i] if i in obs else min((m.weights[a][i]-m.weights[j][i])*m.lower[i],(m.weights[a][i]-m.weights[j][i])*m.upper[i]) for i in range(3)) for a in range(2) for j in range(2)]
+  T=m._table(obs)
+  self.assertEqual(raw,[T[a][j] for a in range(2) for j in range(2)])
  def test_acquire_strategies(self):
   r=random.Random(21); tot={"fixed":0,"impact":0,"greedy":0}
   for _ in range(200):
