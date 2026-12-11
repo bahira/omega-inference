@@ -100,6 +100,23 @@ so nearly everything is opened. This reproduces the XPv4 lesson: exact
 pruning pays when the data has structure (a planted needle, a sparse index), not
 on a fully dense weight matrix.
 
+## 7. XPv4-style k-d tree hierarchy - `benchmarks/real_model_kdtree.py`
+
+Same head and prompts, but the vocabulary is split recursively along the widest
+dimension, every node stores its exact integer box, and the traversal is a
+bound-driven branch-and-bound (children opened by decreasing upper bound, subtree
+abandoned once its bound is below the best exact score). 0 mismatches.
+
+| leaf size | nodes | tokens evaluated | fraction of dense | ms per prompt |
+|---:|---:|---:|---:|---:|
+| 16 | 32,767 | 2,420,614 | 99.6% | 5,363 |
+
+Worse than flat pages (98.5%) and much slower: on a dense random head the top
+subtree still contains almost everything, and the tree adds traversal cost. This
+closes the loop: exact bound pruning works when the data is structured (the
+trained heads: 97-99% of expert evaluations saved) and does nothing on a dense
+matrix, with pages or with a hierarchy.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
