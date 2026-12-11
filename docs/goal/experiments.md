@@ -139,8 +139,11 @@ draw; the lazy path reads one page.
 
 Caveats: the OS page cache is warm after the first pass, so this measures
 flash-backed access with cache hits, not cold I/O (the gap only grows when
-colder). The dense float32 BLAS shortcut would be faster than the int64 dense
-path but would sample from a different, non-exact law. One prompt, one head.
+colder). Bytes read per draw are deterministic: dense 545 MB, lazy one page
+(0.9 MB). An unbuffered cold read was attempted but the read hung on this
+machine, so no cold number is reported rather than a guessed one. The dense
+float32 BLAS shortcut would be faster than the int64 dense path but would
+sample from a different, non-exact law. One prompt, one head.
 
 ## Honest verdict
 

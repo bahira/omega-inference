@@ -20,6 +20,7 @@ dense oracles. No unverified speed claims.
 | M6 | Exact C kernel for the learned head | `benchmarks/lazy_head.c` + `lazy_head_vs_dense.py`: 0 mismatches vs the exact dense argmax on both trained heads | done |
 | M7 | Batched kernel + real LM head test | `lazy_head_batch_bench.py`: 0 mismatches, 97-99% fewer evals; `real_model_skip.py` on Qwen2.5-0.5B: exact argmax, bound too loose to skip (documented) | done |
 | M8 | Embedded use case: exact sampling, head on flash | `examples/on_device_exact_sampling.py`: exact law verified (top-256, 5000 draws), ~220x faster than dense at p50, 1 page read per draw | done |
+| M9 | One-run Colab T4 notebook | `notebooks/colab_t4_full.ipynb`: all sections, executed locally end to end with `FULL=False` (CPU fallback), GPU cells measured on the T4 at run time | done |
 
 Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
 

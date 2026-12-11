@@ -17,6 +17,7 @@ import numpy as np
 
 P = Path(__file__).resolve().parent
 D = Path(sys.argv[1]) if len(sys.argv) > 1 else P / "data"
+ROWS = int(sys.argv[2]) if len(sys.argv) > 2 else None
 BUILD = P / "_lazy_build"
 BUILD.mkdir(exist_ok=True)
 subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", str(P / "lazy_head_batch.c"), "-o", str(BUILD / "lazy_head_batch.dll")], check=True)
@@ -36,6 +37,8 @@ for f in sorted(D.glob("char*.npz")):
     h = np.ascontiguousarray(np.clip(np.einsum("nd,khd->nkh", x, w1) + b1, 0, 2 * 256 ** 2))
     g = np.ascontiguousarray(g)
     n = len(x)
+    if ROWS:
+        h, g, n = h[:ROWS], g[:ROWS], min(n, ROWS)
     raw = np.clip(np.einsum("nkh,kch->nkc", h, w) + b[None], -4 * S, 4 * S) * g[:, :, None]
     truth = raw.sum(axis=1).argmax(axis=1)
     lo = np.ascontiguousarray(raw.min(axis=0))
