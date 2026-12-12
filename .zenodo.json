@@ -9,7 +9,7 @@
   "license": "Apache-2.0",
   "upload_type": "software",
   "access_right": "open",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "keywords": [
     "certified inference",
     "adaptive computation",
@@ -25,7 +25,7 @@
       "scheme": "url"
     },
     {
-      "relation": "isAlternateIdentifier",
+      "relation": "isIdenticalTo",
       "identifier": "https://pypi.org/project/omega-inference/",
       "scheme": "url"
     }

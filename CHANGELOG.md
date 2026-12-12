@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to omega-inference. This project follows
+[Semantic Versioning](https://semver.org/) and the format of
+[Keep a Changelog](https://keepachangelog.com/).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-12
+
+### Added
+- `benchmarks/core_microbench.py`, with a committed baseline and a `--check`
+  mode that fails on a read-count regression.
+- CI (`.github/workflows/tests.yml`): unit tests on Python 3.10 and 3.12, with
+  and without numpy, plus the read-count regression guard.
+- XL (xeno-lang) port of the margin table and `acquire` in `benchmarks/xl/`,
+  checked bit for bit against the Python implementation, with a measured
+  comparison (see `docs/goal/xl-benchmarks.md`).
+- GitHub Pages site and a Pages workflow.
+- Tests for the `acquire` API edges and for forged certificates.
+
+### Changed
+- `acquire` builds its final certificate from the margin table it already
+  maintains instead of recomputing it.
+- `acquire` computes a feature's worst-case floor column only when that feature
+  is first read.
+- `_table` is feature-major with cached transposed weights.
+- `expert_argmax` materializes per-expert bounds lazily and maintains the slack
+  matrix incrementally.
+- `envelope_sample` no longer allocates a closure per draw.
+
+### Performance
+Medians on a loaded machine; read counts identical before/after.
+
+| workload | before | after | speedup |
+|---|---:|---:|---:|
+| `_table` d=128 C=64 | 817.9 ms | 18.6 ms | 43.9x (numpy) |
+| `_table` d=128 C=64 (pure) | 817.9 ms | 368.7 ms | 2.2x |
+| `acquire` fixed d=32 C=8 | 4,969 ms | 229 ms | 21.7x |
+| `acquire` greedy d=128 C=64 | 12,008 ms | 2,633 ms | 4.6x |
+| `envelope_sample` n=4096, 500 draws | 3,513 ms | 2,863 ms | 1.2x |
+
+### Notes
+- numpy is optional: when installed, the margin table takes an exact int64 fast
+  path (overflow-checked, falls back to arbitrary precision, identical results).
+
+## [0.1.0] - 2026-12-11
+
+### Added
+- First public release: `AffineModel` with `certify` / `verify` / `margins`,
+  `acquire`, `erasure_resistant`, `expert_argmax`, `cdf_cert`, `support_cert`
+  and `envelope_sample`, with property-based tests against dense oracles.
+
+[Unreleased]: https://github.com/bahira/omega-inference/compare/v0.2.0...main
+[0.2.0]: https://github.com/bahira/omega-inference/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/bahira/omega-inference/releases/tag/v0.1.0

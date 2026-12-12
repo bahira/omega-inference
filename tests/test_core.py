@@ -84,6 +84,26 @@ class Tests(unittest.TestCase):
    for s in tot:
     c,n=acquire(m,x.__getitem__,strategy=s); self.assertTrue(m.verify(c)); self.assertEqual(c.winner,pred); tot[s]+=n
   self.assertLessEqual(tot["impact"],tot["fixed"]); self.assertLessEqual(tot["greedy"],tot["fixed"])
+ def test_acquire_api_edges(self):
+  m=AffineModel([[2,-1,3],[-1,1,0]],[1,-2],[0,0,0],[4,4,4]); x=[1,2,3]
+  for order in ([2,0,1],[0,1,2]):
+   c,n=acquire(m,x.__getitem__,order=order); self.assertTrue(m.verify(c))
+   self.assertEqual(c.winner,max(range(2),key=lambda j:sum(a*b for a,b in zip(m.weights[j],x))+m.bias[j]))
+  for bad in ([0,0,1],[0,1],[0,1,2,3]):
+   with self.assertRaises(ValueError): acquire(m,x.__getitem__,order=bad)
+  with self.assertRaises(ValueError): acquire(m,x.__getitem__,invalidated=[3])
+  with self.assertRaises(ValueError): acquire(m,x.__getitem__,strategy="bogus")
+  with self.assertRaises(ValueError): acquire(m,lambda i:0,retained={0:99,1:99,2:99})
+ def test_verify_rejects_forged_certificates(self):
+  m=AffineModel([[2,-1,3],[-1,1,0]],[1,-2],[0,0,0],[4,4,4])
+  c,n=acquire(m,[0,0,0].__getitem__)
+  self.assertTrue(m.verify(c))
+  self.assertFalse(m.verify(Certificate((c.winner+1)%2,c.observations)))
+  self.assertFalse(m.verify(Certificate(c.winner,c.observations+((0,0),))))
+  self.assertFalse(m.verify(Certificate(c.winner,tuple((i,99) for i,_ in c.observations))))
+  self.assertFalse(m.verify(Certificate(5,c.observations)))
+  self.assertFalse(m.verify(Certificate(c.winner,((0,1.5),))))
+  self.assertTrue(m.verify(m.certify(dict(c.observations))))
  def test_numpy_accelerator_matches_python(self):
   import omega_inference.core as core
   if core._np is None: self.skipTest("numpy not installed")

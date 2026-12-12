@@ -24,6 +24,10 @@ python -m unittest discover -s tests -v
 python benchmarks/core_microbench.py --baseline benchmarks/core_baseline.json --check   # no regression in read counts
 ```
 
+Optional extras: `pip install "omega-inference[numpy]"` for the exact numpy fast path,
+`pip install "omega-inference[dev]"` for the test and release tooling. Changes are in
+[CHANGELOG.md](CHANGELOG.md); how to report a security issue is in [SECURITY.md](SECURITY.md).
+
 ## Quickstart
 
 ```python

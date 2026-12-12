@@ -8,5 +8,26 @@ description = "Reference exact-integer decision certificates and adaptive catego
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
+authors = [{name = "Romain Abdel-Aal"}]
+keywords = ["certified inference", "adaptive computation", "exact integer arithmetic", "categorical sampling", "reproducibility"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+[project.urls]
+Homepage = "https://bahira.github.io/omega-inference/"
+Repository = "https://github.com/bahira/omega-inference"
+Changelog = "https://github.com/bahira/omega-inference/blob/main/CHANGELOG.md"
+Documentation = "https://bahira.github.io/omega-inference/"
+[project.optional-dependencies]
+numpy = ["numpy"]
+dev = ["build", "coverage", "numpy", "pytest", "twine"]
 [tool.setuptools.packages.find]
 where = ["src"]

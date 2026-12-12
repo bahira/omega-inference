@@ -5,5 +5,12 @@ __pycache__/
 build/
 *.egg-info/
 .venv/
+dist/
+prof.out
+.coverage
+htmlcov/
 benchmarks/_lazy_build/
 examples/_head_flash.npy
+xl_case_*.txt
+xl_acquire_*.txt
+xl_bench*
