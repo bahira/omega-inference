@@ -84,4 +84,21 @@ class Tests(unittest.TestCase):
    for s in tot:
     c,n=acquire(m,x.__getitem__,strategy=s); self.assertTrue(m.verify(c)); self.assertEqual(c.winner,pred); tot[s]+=n
   self.assertLessEqual(tot["impact"],tot["fixed"]); self.assertLessEqual(tot["greedy"],tot["fixed"])
+ def test_numpy_accelerator_matches_python(self):
+  import omega_inference.core as core
+  if core._np is None: self.skipTest("numpy not installed")
+  r=random.Random(23)
+  cases=[]
+  for _ in range(30):
+   d=r.randrange(1,8); C=r.randrange(1,6)
+   cases.append((d,C,1))
+  cases.append((64,8,2**52))  # must overflow the int64 guard and fall back
+  for d,C,scale in cases:
+   m=AffineModel([[r.randint(-5,5)*scale for i in range(d)] for j in range(C)],[r.randrange(-3,4)*scale for j in range(C)],[0]*d,[2]*d)
+   obs={i:r.randrange(3) for i in range(d) if r.random()<.5}
+   fast=m._table(obs)
+   saved=core._np; core._np=None
+   try: slow=m._table(obs)
+   finally: core._np=saved
+   self.assertEqual(fast,slow)
 if __name__=='__main__':unittest.main()

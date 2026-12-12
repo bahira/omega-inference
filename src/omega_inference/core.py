@@ -5,6 +5,11 @@ from math import isqrt
 from operator import index
 from secrets import randbelow
 
+try:  # optional accelerator: same exact results, pure-Python fallback
+    import numpy as _np
+except ImportError:  # pragma: no cover - exercised only where numpy is absent
+    _np = None
+
 def ints(xs): return tuple(index(x) for x in xs)
 
 def bounds(lo, hi):
@@ -38,18 +43,56 @@ class AffineModel:
         obs={index(i):index(x) for i,x in obs.items()}
         if any(i<0 or i>=len(self.lower) or not self.lower[i]<=x<=self.upper[i] for i,x in obs.items()): raise ValueError('observation outside domain')
         return obs
+    def _cols(self):
+        cols=getattr(self,'_cached_cols',None)
+        if cols is None:
+            cols=tuple(zip(*self.weights))
+            object.__setattr__(self,'_cached_cols',cols)
+        return cols
+    def _np_state(self,obs):
+        """int64 arrays for the margin table, or None when numpy is absent or a
+        value could overflow int64 (then the exact Python path is used)."""
+        if _np is None: return None
+        d=len(self.lower)
+        obs={i:x for i,x in obs.items() if 0<=i<d}  # the pure loop ignores out-of-range keys too
+        wmax=getattr(self,'_cached_wmax',None)
+        if wmax is None:
+            wmax=max(abs(v) for row in self.weights for v in row)
+            bmax=max(abs(v) for v in self.bias)
+            rmax=max(max(abs(a),abs(b)) for a,b in zip(self.lower,self.upper))
+            object.__setattr__(self,'_cached_wmax',(wmax,bmax,rmax))
+        else: wmax,bmax,rmax=wmax
+        xmax=max([rmax]+[abs(x) for x in obs.values()])
+        # every entry of T and every intermediate product fits: |T| <= 2*bmax + d*2*wmax*xmax
+        if 2*bmax+d*2*wmax*xmax >= 2**62: return None
+        arrs=getattr(self,'_cached_np',None)
+        if arrs is None:
+            arrs=(_np.array(self.weights,dtype=_np.int64),_np.array(self.bias,dtype=_np.int64),
+                  _np.array(self.lower,dtype=_np.int64),_np.array(self.upper,dtype=_np.int64))
+            object.__setattr__(self,'_cached_np',arrs)
+        W,b,lo,hi=arrs
+        T=b[:,None]-b[None,:]
+        known=_np.zeros(d,dtype=bool); X=_np.zeros(d,dtype=_np.int64)
+        for i,x in obs.items(): known[i]=True; X[i]=x
+        le=_np.where(known,X,lo); he=_np.where(known,X,hi)
+        for i in range(d):
+            D=W[:,i][:,None]-W[:,i][None,:]
+            T+=_np.where(D>=0,D*le[i],D*he[i])
+        return T.tolist()
     def _table(self,obs):
-        C=len(self.bias); W=self.weights; lo,hi=self.lower,self.upper
-        T=[]
-        for a in range(C):
-            row=[]
-            for j in range(C):
-                v=self.bias[a]-self.bias[j]
-                for i,(w,r) in enumerate(zip(W[a],W[j])):
-                    d=w-r
-                    v+=d*obs[i] if i in obs else min(d*lo[i],d*hi[i])
-                row.append(v)
-            T.append(row)
+        fast=self._np_state(obs)
+        if fast is not None: return fast
+        C=len(self.bias); b=self.bias; lo,hi=self.lower,self.upper
+        T=[[b[a]-b[j] for j in range(C)] for a in range(C)]
+        get=obs.get
+        for i,col in enumerate(self._cols()):
+            x=get(i)
+            los=x if x is not None else lo[i]; his=x if x is not None else hi[i]
+            for a in range(C):
+                va=col[a]; Ta=T[a]
+                for j in range(C):
+                    d=va-col[j]
+                    Ta[j]+=d*los if d>=0 else d*his
         return T
     def margins(self,a,obs):
         a=index(a); obs=self._observations(obs)
@@ -59,7 +102,6 @@ class AffineModel:
         obs=self._observations(obs)
         a=_winner(self._table(obs))
         return None if a is None else Certificate(a,tuple(sorted(obs.items())))
-        return None
     def verify(self,cert):
         if len(dict(cert.observations))!=len(cert.observations): return False
         try: return self.certify(dict(cert.observations))==cert
@@ -85,14 +127,15 @@ def acquire(model,read,order=None,retained=None,invalidated=(),strategy='fixed')
         if len(order)!=d or set(order)!=set(range(d)): raise ValueError('order must be permutation')
     elif strategy not in ('fixed','impact','greedy'): raise ValueError('strategy')
     T=model._table(obs); W=model.weights; lo,hi=model.lower,model.upper
-    C=len(T)
-    floor=[min((W[a][i]-W[j][i])*lo[i],(W[a][i]-W[j][i])*hi[i]) for i in range(d) for a in range(C) for j in range(C)]
+    C=len(T); rows=range(C)
+    floor={}
+    colW=model._cols()
     def tighten(i,value):
         # one read updates every pairwise margin in O(C^2) instead of recomputing O(C^2*d)
-        for a in range(C):
-            Ta=T[a]; r=a*C
-            for j in range(C):
-                Ta[j]+=(W[a][i]-W[j][i])*value-floor[i*C*C+r+j]
+        fl=floor[i]; col=colW[i]
+        for a in rows:
+            wa=col[a]
+            T[a]=[t+(wa-cj)*value-f for t,cj,f in zip(T[a],col,fl[a])]
     reads=0
     pending=[i for i in range(d) if i not in obs]
     if order is not None: pending=[i for i in order if i not in obs]
@@ -101,9 +144,9 @@ def acquire(model,read,order=None,retained=None,invalidated=(),strategy='fixed')
     while pending and _winner(T) is None:
         if greedy:
             best=None
-            for a in range(C):
+            for a in rows:
                 Ta=T[a]; m=None; mj=None
-                for j in range(C):
+                for j in rows:
                     if j==a: continue
                     k=Ta[j]-int(j<a)
                     if m is None or k<m: m=k; mj=j
@@ -112,10 +155,14 @@ def acquire(model,read,order=None,retained=None,invalidated=(),strategy='fixed')
             i=max(pending,key=lambda i:abs(W[a][i]-W[j][i])*(hi[i]-lo[i]))
             pending.remove(i)
         else: i=pending.pop(0)
-        obs[i]=index(read(i)); tighten(i,obs[i]); reads+=1
-    cert=model.certify(obs)
-    if cert is None: raise RuntimeError('inconsistent model')
-    return cert,reads
+        obs[i]=index(read(i)); reads+=1
+        if i not in floor:
+            col=colW[i]
+            floor[i]=[[(col[a]-col[j])*lo[i] if col[a]>=col[j] else (col[a]-col[j])*hi[i] for j in rows] for a in rows]
+        tighten(i,obs[i])
+    a=_winner(T)
+    if a is None: raise RuntimeError('inconsistent model')
+    return Certificate(a,tuple(sorted(obs.items()))),reads
 
 def erasure_resistant(model,cert,t):
     t=index(t)
@@ -142,9 +189,8 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
     (XPv4-style bound-driven order)."""
     g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts)
     if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs): raise ValueError('invalid experts')
-    n=len(p)
-    if boxes is None:
-        bx=[((-r,)*n,(r,)*n) for _ in g]
+    n=len(p); K=len(g)
+    if boxes is None: bx=[None]*K
     else:
         bx=[]
         for lo,hi in boxes:
@@ -153,46 +199,54 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
             bx.append((lo,hi))
     if centers is not None:
         cs=[ints(c) for c in centers]
-        if len(cs)!=len(g) or any(len(c)!=n for c in cs): raise ValueError('center width')
-        rad=[isqrt(sum(((hi[k]-lo[k])**2) for k in range(n))) for lo,hi in bx]
-    done=[False]*len(g); count=0
-    gl=[g[i] for i in range(len(g))]
-    plo=[[gl[i]*bx[i][0][k] for k in range(n)] for i in range(len(g))]
-    phi=[[gl[i]*bx[i][1][k] for k in range(n)] for i in range(len(g))]
-    if centers is not None:
-        cg=[[gl[i]*cs[i][k] for k in range(n)] for i in range(len(g))]
-        csum=[sum(cg[i]) for i in range(len(g))]
-    def gap(i,a,j):
-        lo,hi=bx[i]; b=hi[j]-lo[a]
-        if centers is not None:
-            ball=csum[i]-2*cg[i][a]+gl[i]*rad[i]
+        if len(cs)!=K or any(len(c)!=n for c in cs): raise ValueError('center width')
+    else: cs=[None]*K
+    # per-expert bounds are materialized only when the expert is first used (lazy)
+    plo=[None]*K; phi=[None]*K; cg=[None]*K; csum=[None]*K; rad=[None]*K
+    def ensure(i):
+        if plo[i] is not None: return
+        lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
+        gi=g[i]
+        plo[i]=[gi*lo[k] for k in range(n)]; phi[i]=[gi*hi[k] for k in range(n)]
+        if cs[i] is not None:
+            cg[i]=[gi*cs[i][k] for k in range(n)]; csum[i]=sum(cg[i])
+            rad[i]=isqrt(sum((hi[k]-lo[k])**2 for k in range(n)))
+    def bound(i,j,a):
+        ensure(i)
+        b=phi[i][j]-plo[i][a]
+        if cg[i] is not None:
+            ball=csum[i]-2*cg[i][a]+g[i]*rad[i]
             if ball<b: b=ball
         return b
+    # slack[j] = sum over unused experts of an upper bound on score[j] - score[a] for the current leader a
+    slack=[0]*n; lead=None
+    done=[False]*K; count=0
+    def lead_change(a):
+        nonlocal lead,slack
+        lead=a; slack=[0]*n
+        for i in range(K):
+            if done[i] or not g[i]: continue
+            for j in range(n):
+                if j!=a: slack[j]+=bound(i,j,a)
     def check():
         a=max(range(n),key=p.__getitem__)
+        if a!=lead: lead_change(a)
         for j in range(n):
-            if j==a: continue
-            slack=0
-            for i in range(len(g)):
-                if not done[i]:
-                    b=phi[i][j]-plo[i][a]
-                    if centers is not None:
-                        ball=csum[i]-2*cg[i][a]+gl[i]*rad[i]
-                        if ball<b: b=ball
-                    slack+=b
-            if p[a]-p[j]<slack+int(j<a): return None
+            if j!=a and p[a]-p[j]<slack[j]+int(j<a): return None
         return a
     while True:
         a=check()
         if a is not None: return a,count
-        cand=[i for i in range(len(g)) if not done[i] and g[i]]
+        cand=[i for i in range(K) if not done[i] and g[i]]
         if not cand: return max(range(n),key=p.__getitem__),count
-        lead=max(range(n),key=p.__getitem__)
-        i=max(cand,key=lambda i:g[i]*max(gap(i,lead,j) for j in range(n) if j!=lead))
+        i=max(cand,key=lambda i:g[i]*max(bound(i,j,lead) for j in range(n) if j!=lead))
         v=ints(fs[i]())
-        lo,hi=bx[i]
+        lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
         if len(v)!=n or any(not lo[k]<=v[k]<=hi[k] for k in range(n)): raise ValueError('expert violates bound')
         p=[x+g[i]*y for x,y in zip(p,v)]; done[i]=True; count+=1
+        # the used expert is now exact: remove its bound term from the slack of the current leader
+        for j in range(n):
+            if j!=lead: slack[j]-=bound(i,j,lead)
 
 def cdf_cert(lo,hi,j,u,M):
     """Certify inverse-CDF draw u/M for all weights in integer boxes; zero totals excluded."""
@@ -205,17 +259,24 @@ def envelope_sample(lower,upper,evaluate,*,rng=randbelow,cap=128):
     and a deterministic weight callback. Cap triggers a fresh dense draw."""
     l,h=bounds(lower,upper); cap=index(cap)
     if min(l)<0 or sum(h)<=0 or cap<0: raise ValueError('invalid envelope')
-    cum=list(accumulate(h)); cache={}
-    def get(i):
-        if i not in cache:
+    cum=list(accumulate(h)); cache={}; get=cache.get
+    for _ in range(cap):
+        j=bisect_right(cum,rng(cum[-1])); t=rng(h[j])
+        if t<l[j]: return j,len(cache)
+        w=get(j)
+        if w is None:
+            w=index(evaluate(j))
+            if not l[j]<=w<=h[j]: raise ValueError('weight violates envelope')
+            cache[j]=w
+        if t<w: return j,len(cache)
+    def full(i):
+        w=get(i)
+        if w is None:
             w=index(evaluate(i))
             if not l[i]<=w<=h[i]: raise ValueError('weight violates envelope')
             cache[i]=w
-        return cache[i]
-    for _ in range(cap):
-        j=bisect_right(cum,rng(cum[-1])); t=rng(h[j])
-        if t<l[j] or t<get(j): return j,len(cache)
-    c=list(accumulate(get(i) for i in range(len(l))))
+        return w
+    c=list(accumulate(full(i) for i in range(len(l))))
     if c[-1]<=0: raise ValueError('zero target mass')
     return bisect_right(c,rng(c[-1])),len(cache)
 

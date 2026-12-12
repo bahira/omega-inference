@@ -15,6 +15,50 @@ All public artifacts of omega-inference, verified on 2026-12-12.
 
 Thread live: https://x.com/RomainAbdelAal/status/2131741101455278278 (root + 3 replies: acquisition, expert evals, incremental margins)
 
+**Reply to add (amplification, post yourself):**
+
+> And the most concrete number: exact sampling from a 0.5B LM head that lives on flash - 0.8 ms instead of 146 ms, the same exact law, one page read instead of 545 MB.
+> Papers: https://github.com/bahira/omega-inference/tree/main/papers
+> Honest limit: on dense weights, exact bounds prune almost nothing for argmax.
+
+## Cross-post drafts
+
+**Reddit r/MachineLearning** (link post or text post)
+
+Title: `omega-inference: certified early stopping for bounded neural ensembles (exact integer decisions, not approximate early exits)`
+
+> We released a research preview of omega-inference: given bounded experts (or bounded features), it computes the argmax exactly while evaluating only what is needed to prove it - the answer is certified for every completion of the unobserved inputs.
+>
+> What is measured in the repo: adaptive acquisition cuts 11-19% of feature reads versus fixed order with 0 mismatches against a dense oracle; the exact C kernel skips 97-99% of expert evaluations on trained heads; exact sampling from a flash-backed 0.5B head runs in ~0.8 ms at p50 versus ~146 ms dense on the same page.
+>
+> Honest limit: on dense weights, exact bounds prune almost nothing for argmax - the win comes from structure (sparsity, bounded experts, flash-backed heads).
+>
+> Code: https://github.com/bahira/omega-inference - pip install omega-inference - DOI 10.5281/zenodo.25119792
+
+**Reddit r/LocalLLaMA**
+
+Title: `Exact sampling from a 0.5B LM head on flash: 0.8 ms vs 146 ms, same exact distribution`
+
+> Short version: if the head lives on flash-backed storage, you do not need to read 545 MB to draw one token. With bounds on the logits you read one page, prove the remaining mass cannot change the draw, and sample exactly.
+>
+> Code + notebook (Colab T4, one run): https://github.com/bahira/omega-inference
+> Not a production accelerator - dense weights still need the full pass.
+
+**Show HN**
+
+Title: `Show HN: Omega-inference - exact decisions without evaluating everything`
+
+> Pure-Python reference + exact C kernels for certified early stopping over bounded experts, plus exact integer categorical sampling. Tests are checked against dense oracles; the notebook runs the full experiment set on a T4. Limits are documented in docs/goal/experiments.md.
+
+**LinkedIn**
+
+> Exact decisions without evaluating everything.
+> We published omega-inference: certified early stopping for bounded neural ensembles (the argmax is proven for all unobserved inputs), exact integer sampling, and measured results on real models.
+> - 11-19% fewer feature reads with adaptive ordering, same exact answer
+> - 97-99% fewer expert evaluations with the exact C kernel on trained heads
+> - exact sampling from a 0.5B LM head on flash: 0.8 ms instead of 146 ms
+> Code: https://github.com/bahira/omega-inference | DOI 10.5281/zenodo.25119792
+
 ## X post drafts (used for the thread above)
 
 **A - general**

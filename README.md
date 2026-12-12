@@ -6,7 +6,7 @@ Research preview. Reference implementations of **exact integer decision certific
 
 ## What's inside
 
-Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers throughout. Five public algorithms in [`src/omega_inference/core.py`](src/omega_inference/core.py):
+Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers throughout; if [`numpy`](https://numpy.org) is installed, the margin table takes an exact int64 fast path (guarded by an overflow check, identical results, ~20-44x faster). Five public algorithms in [`src/omega_inference/core.py`](src/omega_inference/core.py):
 
 | API | What it guarantees |
 |---|---|
@@ -21,6 +21,7 @@ Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers through
 ```sh
 python -m pip install --no-build-isolation -e .
 python -m unittest discover -s tests -v
+python benchmarks/core_microbench.py --baseline benchmarks/core_baseline.json --check   # no regression in read counts
 ```
 
 ## Quickstart

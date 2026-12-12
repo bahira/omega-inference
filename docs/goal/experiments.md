@@ -166,6 +166,49 @@ The GPU accelerates the dense baseline (up to 25x), as expected, but it does not
 change the conclusion: exact laziness wins by reading one page instead of the
 head, and the GPU has nothing to skip.
 
+## 10. Core optimization pass (Python + optional numpy) - `benchmarks/core_microbench.py`
+
+Same machine, same day, heavily loaded (other jobs running), so absolute times are
+inflated and run-to-run noise is high; **read counts are deterministic and identical
+before/after** (`--check` compares them). Baseline = commit `540ead4`, after = the
+optimized core. `pip install numpy` is optional: without it the pure-Python path is used.
+
+| workload | before | after (pure) | after (+numpy) | speedup |
+|---|---:|---:|---:|---:|
+| `_table` d=64 C=32 | 96.8 ms | 45.2 ms | 4.9 ms | 2.1x / **19.7x** |
+| `_table` d=128 C=64 | 817.9 ms | 368.7 ms | 18.6 ms | 2.2x / **43.9x** |
+| `certify` d=128 C=64 | 798.8 ms | 416.5 ms | 18.1 ms | 1.9x / **44.0x** |
+| `acquire` fixed d=32 C=8 | 4,969 ms | - | 229 ms | **21.7x** |
+| `acquire` fixed d=64 C=32 | 17,296 ms | - | 1,622 ms | **10.7x** |
+| `acquire` fixed d=128 C=64 | 13,047 ms | - | 1,840 ms | **7.1x** |
+| `acquire` greedy d=128 C=64 | 12,008 ms | - | 2,633 ms | **4.6x** |
+| `envelope_sample` n=4096, 500 draws | 3,513 ms | - | 2,863 ms | 1.2x |
+
+What changed (all exact, all covered by the same property tests against dense oracles):
+
+- `acquire` builds its final certificate from the margin table it already maintains
+  instead of recomputing the whole table (`certify`) at the end.
+- `acquire` computes each feature's worst-case floor column only when that feature is
+  first read, instead of all `d` columns upfront.
+- `_table` is feature-major with cached transposed weights, no per-inner-iteration dict
+  lookup, and no `zip` per pair.
+- `tighten` uses one `zip` list comprehension per row.
+- Optional numpy path for `_table`: int64 arrays, guarded by a conservative magnitude
+  bound; any model whose values could overflow int64 falls back to arbitrary precision.
+  A test asserts both paths are bit-identical, including the overflow fallback.
+- `expert_argmax`: per-expert bounds are materialized lazily and the slack matrix is
+  maintained incrementally (one O(n) pass per evaluated expert instead of an O(n*K)
+  rescan per round, and no full rebuild when the leader changes).
+- `envelope_sample`: no closure allocation per draw.
+
+Honest verdict: the 100x target is **not** reachable in this pure-Python reference
+without a compiled kernel (the ceiling measured here is ~44x on `_table`, and the
+remaining pure-Python gains are marginal). The 100x-class results in this project are
+elsewhere and already measured: ~220x for exact sampling from a flash-backed head
+(section 8) and 97-99% fewer expert evaluations with the C kernel (section 4).
+No claim of 99.9% CPU/RAM/storage reduction is made: the head weights dominate storage
+and bandwidth in the real workload, and only the bytes actually read are saved.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
