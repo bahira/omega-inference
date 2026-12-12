@@ -11,7 +11,11 @@ All public artifacts of omega-inference, verified on 2026-12-12.
 | One-run notebook | https://colab.research.google.com/github/bahira/omega-inference/blob/main/notebooks/colab_t4_full.ipynb | executed on T4 (13/13 cells) |
 | Papers (sources) | `papers/` (Certified Stochastic Inference, Learning to Prove, Vocabulary Horizon) | in repo |
 
-## X post drafts (ready to send)
+## X: posted
+
+Thread live: https://x.com/RomainAbdelAal/status/2131741101455278278 (root + 3 replies: acquisition, expert evals, incremental margins)
+
+## X post drafts (used for the thread above)
 
 **A - general**
 
