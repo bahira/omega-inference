@@ -19,10 +19,15 @@ expresses today.
 - `pick<C: usize>` - the same fixed tie rule as `_winner` (`T[a][j] >= j<a`).
 - `certify_64_32`, `certify_128_64`, `certify_256_128` - `@export` wrappers that
   instantiate the shape generics at the three sizes used by the Python benchmark.
+- `acquire<D: usize, C: usize>` - `acquire` with the three strategies of
+  `core.py` (fixed order, static swing impact order, greedy), reading one input
+  at a time and updating the margins incrementally; `acquire_64_32` and
+  `acquire_128_64` export it.
 
-Checked bit for bit against `AffineModel._table` / `certify` on a random case
-(`check_against_python.py`), and against a plain C reference of the same formula
-on every shape and on both winner outcomes (a certified winner and no winner).
+Checked bit for bit against `AffineModel._table` / `certify` on every shape
+(`check_against_python.py`), against a plain C reference of the same formula in
+the driver, and `acquire`'s reads and winner against the Python `acquire` for all
+three strategies.
 
 ## Feature by feature
 
@@ -40,15 +45,16 @@ on every shape and on both winner outcomes (a certified winner and no winner).
 | Dict-based observations (`obs: dict[int, int]`) | **not available** | the kernel takes flat arrays plus a `known` mask; the caller converts |
 | Closures / first-class functions | **not available** | `expert_argmax` takes expert callbacks, so it cannot be ported without restructuring |
 | Dynamic shapes | **not available** | every shape is a compile-time constant: one instantiation per (d, C), which is fine for a benchmark but not for a general library |
-| Incremental acquisition (`acquire`) | **not ported** | it is a stateful loop over dict-backed observations and per-feature lazy floors; XL has no dict, no closures and no dynamic allocation of records. It would need a full data-structure redesign |
+| Incremental acquisition (`acquire`) | **ported** | the three strategies are reimplemented in XL and match Python's reads and winner; no dict and no lazy floor cache (the floor is recomputed inline, a `[D][C][C]` cache would not fit on the stack at d=128, C=64) |
 
 ## What this means
 
-- The **confidence primitive** (`certify`/`verify`) can be an XL kernel today,
-  with the same overflow caveat as the numpy path.
-- The **adaptive part** (`acquire`), the **expert skipping** (`expert_argmax`)
-  and the **sampler** (`envelope_sample`) stay in Python for now: they depend on
-  dicts, callbacks and an ideal RNG that XL does not provide.
+- The **confidence primitive** (`certify`/`verify`) and the **adaptive reads**
+  (`acquire`, all three strategies) have XL kernels today, with the same overflow
+  caveat as the numpy path.
+- The **expert skipping** (`expert_argmax`) and the **sampler**
+  (`envelope_sample`) stay in Python for now: they depend on callbacks and an
+  ideal RNG that XL does not provide.
 - Shipping the XL kernel inside the Python package would need a compiled
   extension (ctypes/cffi plus a per-platform build), which would break the
   "stdlib only, pure Python" property. That is a deliberate product decision, not

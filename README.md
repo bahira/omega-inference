@@ -43,20 +43,24 @@ idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
 
 ## XL experiment: the margin table as a compiled kernel
 
-The margin table (the hot primitive behind `certify`/`verify`) was ported to
+The margin table (the hot primitive behind `certify`/`verify`) and `acquire` (all
+three strategies) were ported to
 [XL](https://github.com/bahira/xeno-lang), a small AI-native language that compiles to C99,
-in [`benchmarks/xl/`](benchmarks/xl/). It is bit-identical to `AffineModel.certify` on the
-checked cases and much faster than both Python paths (median of 3 runs on a loaded machine;
-full method and caveats in [`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
+in [`benchmarks/xl/`](benchmarks/xl/). Both are bit-identical to the Python results
+(same reads, same winners) and much faster than both Python paths (median of 2 runs on a
+loaded machine; full method and caveats in
+[`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 99.1 ms | 7.9 ms | **0.106 ms** | 936x | 75x |
-| 128 | 64 | 419 ms | 23.2 ms | **1.015 ms** | 413x | 23x |
-| 256 | 128 | 3,638 ms | 114 ms | **13.3 ms** | 274x | 8.6x |
+| 64 | 32 | 66.2 ms | 8.53 ms | **0.162 ms** | 408x | 53x |
+| 128 | 64 | 1,539 ms | 46.6 ms | **2.54 ms** | 607x | 18x |
+| 256 | 128 | 4,455 ms | 331 ms | **16.7 ms** | 266x | 20x |
 
-Only the batch table is ported, in the int64-safe regime (XL has no arbitrary-precision
-integers); `acquire`'s incremental loop, `expert_argmax` and the sampler stay in Python.
+`acquire` (same read sequence as Python, 56-122 reads): XL is 30-91x faster than Python.
+
+Only the margin table and `acquire` are ported, in the int64-safe regime (XL has no
+arbitrary-precision integers); `expert_argmax` and the sampler stay in Python.
 What XL offers and what does not transfer is in
 [`docs/goal/xl-applicability.md`](docs/goal/xl-applicability.md). Reproduce with:
 

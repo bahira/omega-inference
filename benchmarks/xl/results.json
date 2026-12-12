@@ -1,224 +1,396 @@
 {
-  "note": "3 runs, median per cell; the machine was loaded, so ranges are wide",
-  "median": {
+  "note": "2 runs, median per cell; loaded machine, ranges kept",
+  "certify": {
     "64x32": {
-      "xl_ms": 0.1059,
-      "pure_ms": 99.1089,
-      "numpy_ms": 7.8992,
+      "xl_ms": 0.1623,
+      "pure_ms": 66.2341,
+      "numpy_ms": 8.5286,
       "xl_range_ms": [
-        0.0962,
-        0.1281
+        0.1504,
+        0.1623
       ],
       "pure_range_ms": [
-        94.3786,
-        109.9422
+        56.2218,
+        66.2341
       ],
       "numpy_range_ms": [
-        7.3936,
-        16.9039
+        5.9456,
+        8.5286
       ],
-      "xl_vs_pure": 935.9,
-      "xl_vs_numpy": 74.6
+      "xl_vs_pure": 408.1,
+      "xl_vs_numpy": 52.5
     },
     "128x64": {
-      "xl_ms": 1.015,
-      "pure_ms": 419.2694,
-      "numpy_ms": 23.2452,
+      "xl_ms": 2.5364,
+      "pure_ms": 1538.6999,
+      "numpy_ms": 46.6188,
       "xl_range_ms": [
-        0.7278,
-        1.0985
+        1.1769,
+        2.5364
       ],
       "pure_range_ms": [
-        296.4555,
-        959.269
+        421.6671,
+        1538.6999
       ],
       "numpy_range_ms": [
-        19.7091,
-        29.2988
+        23.475,
+        46.6188
       ],
-      "xl_vs_pure": 413.1,
-      "xl_vs_numpy": 22.9
+      "xl_vs_pure": 606.6,
+      "xl_vs_numpy": 18.4
     },
     "256x128": {
-      "xl_ms": 13.2632,
-      "pure_ms": 3638.0961,
-      "numpy_ms": 114.2029,
+      "xl_ms": 16.7417,
+      "pure_ms": 4454.8521,
+      "numpy_ms": 331.3736,
       "xl_range_ms": [
-        6.8337,
-        23.469
+        14.7118,
+        16.7417
       ],
       "pure_range_ms": [
-        2616.1833,
-        6542.9839
+        3605.9746,
+        4454.8521
       ],
       "numpy_range_ms": [
-        106.303,
-        280.2933
+        95.3432,
+        331.3736
       ],
-      "xl_vs_pure": 274.3,
-      "xl_vs_numpy": 8.6
+      "xl_vs_pure": 266.1,
+      "xl_vs_numpy": 19.8
+    }
+  },
+  "acquire": {
+    "64x32:fixed": {
+      "reads": 62,
+      "xl_ms": 3.3548,
+      "python_ms": 100.8445,
+      "xl_vs_python": 30.1,
+      "xl_range_ms": [
+        1.2339,
+        3.3548
+      ],
+      "python_range_ms": [
+        86.9122,
+        100.8445
+      ]
+    },
+    "64x32:impact": {
+      "reads": 61,
+      "xl_ms": 2.6335,
+      "python_ms": 131.2388,
+      "xl_vs_python": 49.8,
+      "xl_range_ms": [
+        1.1952,
+        2.6335
+      ],
+      "python_range_ms": [
+        107.7912,
+        131.2388
+      ]
+    },
+    "64x32:greedy": {
+      "reads": 56,
+      "xl_ms": 4.3508,
+      "python_ms": 254.8616,
+      "xl_vs_python": 58.6,
+      "xl_range_ms": [
+        2.2103,
+        4.3508
+      ],
+      "python_range_ms": [
+        214.5724,
+        254.8616
+      ]
+    },
+    "128x64:fixed": {
+      "reads": 122,
+      "xl_ms": 12.7269,
+      "python_ms": 1154.8286,
+      "xl_vs_python": 90.7,
+      "xl_range_ms": [
+        10.8427,
+        12.7269
+      ],
+      "python_range_ms": [
+        837.8404,
+        1154.8286
+      ]
+    },
+    "128x64:impact": {
+      "reads": 122,
+      "xl_ms": 14.7325,
+      "python_ms": 1082.471,
+      "xl_vs_python": 73.5,
+      "xl_range_ms": [
+        11.7186,
+        14.7325
+      ],
+      "python_range_ms": [
+        950.4484,
+        1082.471
+      ]
+    },
+    "128x64:greedy": {
+      "reads": 113,
+      "xl_ms": 19.3883,
+      "python_ms": 1175.0315,
+      "xl_vs_python": 60.6,
+      "xl_range_ms": [
+        11.2881,
+        19.3883
+      ],
+      "python_range_ms": [
+        1060.3561,
+        1175.0315
+      ]
     }
   },
   "runs": [
     {
       "xl": [
         {
+          "kind": "certify",
           "d": 64,
           "C": 32,
-          "median_ms": 0.1059,
-          "reps": 512,
+          "median_ms": 0.1504,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "certify",
           "d": 128,
           "C": 64,
-          "median_ms": 0.7278,
-          "reps": 128,
+          "median_ms": 1.1769,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "certify",
           "d": 256,
           "C": 128,
-          "median_ms": 6.8337,
-          "reps": 16,
+          "median_ms": 14.7118,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "acquire",
           "d": 64,
           "C": 32,
-          "median_ms": 0.087,
-          "reps": 512,
-          "mismatch": 0,
-          "winner": 0,
-          "dominant": 1
+          "strategy": 0,
+          "median_ms": 1.2339,
+          "reads": 62,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 64,
+          "C": 32,
+          "strategy": 1,
+          "median_ms": 1.1952,
+          "reads": 61,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 64,
+          "C": 32,
+          "strategy": 2,
+          "median_ms": 2.2103,
+          "reads": 56,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 0,
+          "median_ms": 10.8427,
+          "reads": 122,
+          "winner": 37
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 1,
+          "median_ms": 14.7325,
+          "reads": 122,
+          "winner": 37
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 2,
+          "median_ms": 19.3883,
+          "reads": 113,
+          "winner": 37
         }
       ],
       "python": {
-        "64x32": {
-          "pure_ms": 94.3786,
-          "numpy_ms": 7.8992
+        "certify": {
+          "64x32": {
+            "pure_ms": 66.2341,
+            "numpy_ms": 8.5286
+          },
+          "128x64": {
+            "pure_ms": 1538.6999,
+            "numpy_ms": 46.6188
+          },
+          "256x128": {
+            "pure_ms": 4454.8521,
+            "numpy_ms": 331.3736
+          }
         },
-        "128x64": {
-          "pure_ms": 296.4555,
-          "numpy_ms": 23.2452
-        },
-        "256x128": {
-          "pure_ms": 2616.1833,
-          "numpy_ms": 106.303
+        "acquire": {
+          "64x32:fixed": {
+            "ms": 86.9122,
+            "reads": 62
+          },
+          "64x32:impact": {
+            "ms": 107.7912,
+            "reads": 61
+          },
+          "64x32:greedy": {
+            "ms": 214.5724,
+            "reads": 56
+          },
+          "128x64:fixed": {
+            "ms": 1154.8286,
+            "reads": 122
+          },
+          "128x64:impact": {
+            "ms": 950.4484,
+            "reads": 122
+          },
+          "128x64:greedy": {
+            "ms": 1175.0315,
+            "reads": 113
+          }
         }
       }
     },
     {
       "xl": [
         {
+          "kind": "certify",
           "d": 64,
           "C": 32,
-          "median_ms": 0.0962,
-          "reps": 512,
+          "median_ms": 0.1623,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "certify",
           "d": 128,
           "C": 64,
-          "median_ms": 1.015,
-          "reps": 64,
+          "median_ms": 2.5364,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "certify",
           "d": 256,
           "C": 128,
-          "median_ms": 13.2632,
-          "reps": 8,
+          "median_ms": 16.7417,
           "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
+          "winner": -1
         },
         {
+          "kind": "acquire",
           "d": 64,
           "C": 32,
-          "median_ms": 0.1893,
-          "reps": 256,
-          "mismatch": 0,
-          "winner": 0,
-          "dominant": 1
+          "strategy": 0,
+          "median_ms": 3.3548,
+          "reads": 62,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 64,
+          "C": 32,
+          "strategy": 1,
+          "median_ms": 2.6335,
+          "reads": 61,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 64,
+          "C": 32,
+          "strategy": 2,
+          "median_ms": 4.3508,
+          "reads": 56,
+          "winner": 19
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 0,
+          "median_ms": 12.7269,
+          "reads": 122,
+          "winner": 37
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 1,
+          "median_ms": 11.7186,
+          "reads": 122,
+          "winner": 37
+        },
+        {
+          "kind": "acquire",
+          "d": 128,
+          "C": 64,
+          "strategy": 2,
+          "median_ms": 11.2881,
+          "reads": 113,
+          "winner": 37
         }
       ],
       "python": {
-        "64x32": {
-          "pure_ms": 99.1089,
-          "numpy_ms": 16.9039
+        "certify": {
+          "64x32": {
+            "pure_ms": 56.2218,
+            "numpy_ms": 5.9456
+          },
+          "128x64": {
+            "pure_ms": 421.6671,
+            "numpy_ms": 23.475
+          },
+          "256x128": {
+            "pure_ms": 3605.9746,
+            "numpy_ms": 95.3432
+          }
         },
-        "128x64": {
-          "pure_ms": 419.2694,
-          "numpy_ms": 19.7091
-        },
-        "256x128": {
-          "pure_ms": 3638.0961,
-          "numpy_ms": 114.2029
-        }
-      }
-    },
-    {
-      "xl": [
-        {
-          "d": 64,
-          "C": 32,
-          "median_ms": 0.1281,
-          "reps": 512,
-          "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
-        },
-        {
-          "d": 128,
-          "C": 64,
-          "median_ms": 1.0985,
-          "reps": 64,
-          "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
-        },
-        {
-          "d": 256,
-          "C": 128,
-          "median_ms": 23.469,
-          "reps": 8,
-          "mismatch": 0,
-          "winner": -1,
-          "dominant": 0
-        },
-        {
-          "d": 64,
-          "C": 32,
-          "median_ms": 0.2874,
-          "reps": 128,
-          "mismatch": 0,
-          "winner": 0,
-          "dominant": 1
-        }
-      ],
-      "python": {
-        "64x32": {
-          "pure_ms": 109.9422,
-          "numpy_ms": 7.3936
-        },
-        "128x64": {
-          "pure_ms": 959.269,
-          "numpy_ms": 29.2988
-        },
-        "256x128": {
-          "pure_ms": 6542.9839,
-          "numpy_ms": 280.2933
+        "acquire": {
+          "64x32:fixed": {
+            "ms": 100.8445,
+            "reads": 62
+          },
+          "64x32:impact": {
+            "ms": 131.2388,
+            "reads": 61
+          },
+          "64x32:greedy": {
+            "ms": 254.8616,
+            "reads": 56
+          },
+          "128x64:fixed": {
+            "ms": 837.8404,
+            "reads": 122
+          },
+          "128x64:impact": {
+            "ms": 1082.471,
+            "reads": 122
+          },
+          "128x64:greedy": {
+            "ms": 1060.3561,
+            "reads": 113
+          }
         }
       }
     }

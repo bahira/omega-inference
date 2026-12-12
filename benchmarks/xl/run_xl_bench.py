@@ -1,14 +1,14 @@
-"""Compile the XL margin-table kernel, run it, and compare it with omega-inference.
+"""Compile the XL kernels, run them, and compare them with omega-inference.
 
 Usage:
   python benchmarks/xl/run_xl_bench.py --xeno-lang C:\\path\\to\\xeno-lang [--json out.json]
 
 Requirements: a xeno-lang checkout (for xlc.py and runtime/xl_runtime.h), gcc,
-and numpy for the numpy row (the pure-Python row always runs). The gcc flags
+and numpy for the numpy rows (the pure-Python rows always run). The gcc flags
 target x86-64 with AVX2, the same flags XL's own benchmark uses.
 
-The XL numbers and the Python numbers are measured in the same process session on
-the same machine, but they are different languages: read the ratios as an order of
+The XL numbers and the Python numbers are measured in the same session on the
+same machine, but they are different languages: read the ratios as an order of
 magnitude, not as a precise claim.
 """
 
@@ -25,33 +25,54 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from omega_inference import AffineModel  # noqa: E402
+from omega_inference import AffineModel, acquire  # noqa: E402
 import omega_inference.core as core  # noqa: E402
+from check_against_python import parse  # noqa: E402
 
-SHAPES = [(64, 32), (128, 64), (256, 128)]
+CERTIFY_SHAPES = [(64, 32), (128, 64), (256, 128)]
+ACQUIRE_SHAPES = [(64, 32), (128, 64)]
+STRATEGIES = ("fixed", "impact", "greedy")
 
 
-def python_certify_ms(d, C, reps=3):
-    """Median-ish timing of certify() through the pure and the numpy path."""
-    r = random.Random(d + C)
+def make_case(d, C, seed):
+    r = random.Random(seed)
     W = [[r.randint(-5, 5) for _ in range(d)] for _ in range(C)]
     b = [r.randrange(-3, 4) for _ in range(C)]
-    model = AffineModel(W, b, [0] * d, [2] * d)
     obs = {i: r.randrange(3) for i in range(d) if r.random() < 0.5}
+    return AffineModel(W, b, [0] * d, [2] * d), obs
 
-    def run():
+
+def median_ms(fn, repeat=3):
+    t = []
+    for _ in range(repeat):
         t0 = time.perf_counter()
-        for _ in range(reps):
-            model.certify(obs)
-        return (time.perf_counter() - t0) / reps * 1000
+        fn()
+        t.append(time.perf_counter() - t0)
+    return sorted(t)[len(t) // 2] * 1000
 
-    fast = run()
+
+def python_certify_ms(d, C):
+    """certify() through the pure and the numpy path, same case for both."""
+    model, obs = make_case(d, C, d + C)
+    fast = median_ms(lambda: model.certify(obs))
     saved, core._np = core._np, None
     try:
-        pure = run()
+        pure = median_ms(lambda: model.certify(obs))
     finally:
         core._np = saved
     return pure, fast
+
+
+def python_acquire_ms(model, obs, strategy):
+    """acquire() on the exact case the XL driver dumped (same inputs, same reads)."""
+
+    def run():
+        cert, reads = acquire(model, obs.__getitem__, strategy=strategy)
+        assert model.verify(cert)
+        return reads
+
+    reads = run()
+    return median_ms(run), reads
 
 
 def build_and_run(xeno_lang):
@@ -70,8 +91,12 @@ def build_and_run(xeno_lang):
     )
     out = subprocess.run([str(exe)], check=True, cwd=work, capture_output=True, text=True).stdout
     xl = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
-    subprocess.run([sys.executable, str(HERE / "check_against_python.py"), "xl_case_d64.txt"],
-                   check=True, cwd=work)
+    check = subprocess.run([sys.executable, str(HERE / "check_against_python.py")],
+                           cwd=work, capture_output=True, text=True)
+    if check.returncode != 0:
+        sys.stderr.write(check.stdout + check.stderr)
+        raise SystemExit("XL kernels differ from omega-inference")
+    print(check.stdout.strip())
     return xl, work
 
 
@@ -82,20 +107,38 @@ def main():
     a = ap.parse_args()
 
     xl, work = build_and_run(Path(a.xeno_lang))
-    by_shape = {(r["d"], r["C"]): r for r in xl if not r["dominant"]}
-    results = {"xl": xl, "python": {}}
-    for d, C in SHAPES:
+    certify = {(r["d"], r["C"]): r["median_ms"] for r in xl if r["kind"] == "certify"}
+    acq = {(r["d"], r["C"], r["strategy"]): r for r in xl if r["kind"] == "acquire"}
+    results = {"xl": xl, "python": {"certify": {}, "acquire": {}}}
+    for d, C in CERTIFY_SHAPES:
         pure, fast = python_certify_ms(d, C)
-        results["python"][f"{d}x{C}"] = {"pure_ms": round(pure, 4), "numpy_ms": round(fast, 4)}
+        results["python"]["certify"][f"{d}x{C}"] = {"pure_ms": round(pure, 4), "numpy_ms": round(fast, 4)}
+    for d, C in ACQUIRE_SHAPES:
+        _, _, W, b, values, _ = parse(work / f"xl_acquire_{d}_{C}.txt")
+        model = AffineModel(W, b, values["lo"], values["hi"])
+        for s, strategy in enumerate(STRATEGIES):
+            ms, reads = python_acquire_ms(model, values["obs"], strategy)
+            results["python"]["acquire"][f"{d}x{C}:{strategy}"] = {"ms": round(ms, 4), "reads": reads}
 
     print(f"\nXL build in {work}")
-    print("| d | C | pure Python certify | numpy certify | XL kernel | XL vs pure | XL vs numpy |")
+    print("certify (full margin table + winner)")
+    print("| d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |")
     print("|---|---:|---:|---:|---:|---:|---:|")
-    for d, C in SHAPES:
-        py = results["python"][f"{d}x{C}"]
-        x = by_shape[(d, C)]["median_ms"]
+    for d, C in CERTIFY_SHAPES:
+        py = results["python"]["certify"][f"{d}x{C}"]
+        x = certify[(d, C)]
         print(f"| {d} | {C} | {py['pure_ms']:.2f} ms | {py['numpy_ms']:.2f} ms | {x:.4f} ms | "
               f"{py['pure_ms'] / x:.1f}x | {py['numpy_ms'] / x:.1f}x |")
+    print("\nacquire (adaptive reads until certified)")
+    print("| d | C | strategy | Python reads | XL reads | Python | XL | XL vs Python |")
+    print("|---|---:|---|---:|---:|---:|---:|---:|")
+    for d, C in ACQUIRE_SHAPES:
+        for s, strategy in enumerate(STRATEGIES):
+            py = results["python"]["acquire"][f"{d}x{C}:{strategy}"]
+            x = acq[(d, C, s)]
+            assert py["reads"] == x["reads"], (py, x)
+            print(f"| {d} | {C} | {strategy} | {py['reads']} | {x['reads']} | {py['ms']:.2f} ms | "
+                  f"{x['median_ms']:.4f} ms | {py['ms'] / x['median_ms']:.1f}x |")
     if a.json:
         Path(a.json).write_text(json.dumps(results, indent=2))
         print(f"\nwrote {a.json}")

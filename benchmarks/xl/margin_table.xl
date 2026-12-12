@@ -9,6 +9,11 @@
 // certify() also returns the certified winner (-1 when there is none) with the
 // same fixed tie rule as _winner: first a such that T[a][j] >= (j < a) for all j.
 //
+// acquire() mirrors core.py's acquire for strategy 0 (fixed), 1 (impact) and
+// 2 (greedy): it reads one input at a time, updating the margins incrementally,
+// until a winner is certified. res[0] = reads, res[1] = winner (-1 if the
+// pending inputs ran out, which the Python side raises on).
+//
 // i64 only: this is the same contract as the numpy fast path in core.py. The
 // caller must ensure |T| stays below 2^63; the pure-Python path remains the
 // arbitrary-precision reference.
@@ -41,6 +46,87 @@ fn pick<C: usize>(T: i64[C][C]) -> i32 {
   return -1
 }
 
+fn acquire<D: usize, C: usize>(WT: i64[D][C], b: i64[C], lo: i64[D], hi: i64[D], obs: i64[D], known: u8[D], strategy: i32, res: i32[2]) -> void {
+  let T: i64[C][C]
+  let swing: i64[D]
+  for a in 0..C {
+    for j in 0..C { T[a, j] = b[a] - b[j] }
+  }
+  for i in 0..D {
+    let mx: i64 = 0
+    for a in 0..C {
+      for j in 0..C {
+        let v: i64 = WT[i, a] - WT[i, j]
+        if v > mx { mx = v }
+        if -v > mx { mx = -v }
+      }
+    }
+    swing[i] = mx * (hi[i] - lo[i])
+    for a in 0..C {
+      for j in 0..C {
+        let dd: i64 = WT[i, a] - WT[i, j]
+        // a read value if known, else the worst-case contribution of the bounds
+        T[a, j] += known[i] != 0 ? dd * obs[i] : (dd >= 0 ? dd * lo[i] : dd * hi[i])
+      }
+    }
+  }
+  // one read updates every pairwise margin in O(C^2): the unread bounds already
+  // contributed their worst-case floor term, which is subtracted here (computed
+  // inline: a [D][C][C] cache would not fit on the stack at d=128, C=64)
+  let reads: i32 = 0
+  while pick(T) < 0 {
+    let i: usize = 0
+    let found: bool = false
+    if strategy == 2 {
+      // the pair with the tightest margin, then the feature that can shrink it most
+      let best: i64 = 0
+      let first_pair: bool = true
+      let ba: usize = 0
+      let bj: usize = 0
+      for a in 0..C {
+        let m: i64 = 0
+        let first: bool = true
+        let mj: usize = 0
+        for j in 0..C {
+          if j != a {
+            let k: i64 = T[a, j] - i64(j < a)
+            if first || k < m { m = k mj = j first = false }
+          }
+        }
+        if first_pair || m > best { best = m ba = a bj = mj first_pair = false }
+      }
+      let bv: i64 = 0
+      for c in 0..D {
+        if known[c] == 0 {
+          let dd: i64 = WT[c, ba] - WT[c, bj]
+          let v: i64 = (dd >= 0 ? dd : -dd) * (hi[c] - lo[c])
+          if !found || v > bv { bv = v i = c found = true }
+        }
+      }
+    } else {
+      // fixed: lowest unread index; impact: largest static swing (ties: lowest index)
+      let bv: i64 = 0
+      for c in 0..D {
+        if known[c] == 0 && (strategy == 0 || !found || swing[c] > bv) {
+          bv = swing[c] i = c found = true
+          if strategy == 0 { break }
+        }
+      }
+    }
+    if !found { break }
+    for a in 0..C {
+      for j in 0..C {
+        let dd: i64 = WT[i, a] - WT[i, j]
+        T[a, j] += dd * obs[i] - (dd >= 0 ? dd * lo[i] : dd * hi[i])
+      }
+    }
+    known[i] = 1
+    reads = reads + 1
+  }
+  res[0] = reads
+  res[1] = pick(T)
+}
+
 @export
 fn certify_64_32(T: i64[32][32], WT: i64[64][32], b: i64[32], lo: i64[64], hi: i64[64], obs: i64[64], known: u8[64]) -> i32 {
   table(T, WT, b, lo, hi, obs, known)
@@ -57,4 +143,14 @@ fn certify_128_64(T: i64[64][64], WT: i64[128][64], b: i64[64], lo: i64[128], hi
 fn certify_256_128(T: i64[128][128], WT: i64[256][128], b: i64[128], lo: i64[256], hi: i64[256], obs: i64[256], known: u8[256]) -> i32 {
   table(T, WT, b, lo, hi, obs, known)
   return pick(T)
+}
+
+@export
+fn acquire_64_32(WT: i64[64][32], b: i64[32], lo: i64[64], hi: i64[64], obs: i64[64], known: u8[64], strategy: i32, res: i32[2]) -> void {
+  acquire(WT, b, lo, hi, obs, known, strategy, res)
+}
+
+@export
+fn acquire_128_64(WT: i64[128][64], b: i64[64], lo: i64[128], hi: i64[128], obs: i64[128], known: u8[128], strategy: i32, res: i32[2]) -> void {
+  acquire(WT, b, lo, hi, obs, known, strategy, res)
 }
