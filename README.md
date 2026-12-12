@@ -41,6 +41,29 @@ winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [
 idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
 ```
 
+## XL experiment: the margin table as a compiled kernel
+
+The margin table (the hot primitive behind `certify`/`verify`) was ported to
+[XL](https://github.com/bahira/xeno-lang), a small AI-native language that compiles to C99,
+in [`benchmarks/xl/`](benchmarks/xl/). It is bit-identical to `AffineModel.certify` on the
+checked cases and much faster than both Python paths (median of 3 runs on a loaded machine;
+full method and caveats in [`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
+
+| d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 32 | 99.1 ms | 7.9 ms | **0.106 ms** | 936x | 75x |
+| 128 | 64 | 419 ms | 23.2 ms | **1.015 ms** | 413x | 23x |
+| 256 | 128 | 3,638 ms | 114 ms | **13.3 ms** | 274x | 8.6x |
+
+Only the batch table is ported, in the int64-safe regime (XL has no arbitrary-precision
+integers); `acquire`'s incremental loop, `expert_argmax` and the sampler stay in Python.
+What XL offers and what does not transfer is in
+[`docs/goal/xl-applicability.md`](docs/goal/xl-applicability.md). Reproduce with:
+
+```sh
+python benchmarks/xl/run_xl_bench.py --xeno-lang <path to a xeno-lang checkout>
+```
+
 ## Guarantees, and what they rest on
 
 All guarantees are conditional on truthful inputs; the library checks what a skipping algorithm *can* check:

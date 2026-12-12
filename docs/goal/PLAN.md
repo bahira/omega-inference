@@ -1,45 +1,31 @@
-# GOAL: drastically improve omega-inference's inference system
+# GOAL: what XL brings to omega-inference (survey, XL kernel, benchmark, docs)
 
 ## Objective (restated)
 
-Borrow the strongest ideas from the most relevant `bahira` repositories (XPv4 page
-hierarchy and box bounds, ZeroCopy-MoE routing, exact integer numerics) and turn
-them into measurable improvements of omega-inference's core algorithms: fewer
-expert evaluations, fewer adaptive reads, same exact answers, verified against
-dense oracles. No unverified speed claims.
+XL (`bahira/xeno-lang`) is a small AI-native language compiled to C99 with static
+tensor shapes, an AVX2/FMA backend and a parity-checked benchmark suite. Question:
+what in XL is interesting, could omega-inference's exact-integer core actually be
+written in XL, and what does it cost? Deliver a measured XL kernel of the margin
+table, benchmarks against the pure-Python and numpy paths, and the results on the
+READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 
 ## Milestones
 
 | # | Milestone | Done criterion | Status |
 |---|---|---|---|
-| M1 | Survey of relevant bahira repos (quick win) | `docs/goal/inspiration.md` lists the retained techniques and where each applies | done |
-| M2 | Tighter expert skipping in `expert_argmax`: per-expert boxes + most-threatening-first ordering | New tests pass; on 10k random instances winners identical to the dense oracle and evaluations <= radius-only baseline | done |
-| M3 | Adaptive acquisition ordering in `acquire`: `impact` (static swing) and `greedy` (dynamic margin shrink) strategies | Winners identical to dense oracle for every strategy; measured reads <= fixed order on random instances | done |
-| M4 | Verification (quick win) | Full test suite green; experiment script reproduces docs numbers | done |
-| M5 | Documentation + experiments report (quick win) | `docs/goal/experiments.md` with measured tables and caveats; README updated; local commit | done |
-| M6 | Exact C kernel for the learned head | `benchmarks/lazy_head.c` + `lazy_head_vs_dense.py`: 0 mismatches vs the exact dense argmax on both trained heads | done |
-| M7 | Batched kernel + real LM head test | `lazy_head_batch_bench.py`: 0 mismatches, 97-99% fewer evals; `real_model_skip.py` on Qwen2.5-0.5B: exact argmax, bound too loose to skip (documented) | done |
-| M8 | Embedded use case: exact sampling, head on flash | `examples/on_device_exact_sampling.py`: exact law verified (top-256, 5000 draws), ~220x faster than dense at p50, 1 page read per draw | done |
-| M9 | One-run Colab T4 notebook | `notebooks/colab_t4_full.ipynb`: all sections, executed locally end to end with `FULL=False` (CPU fallback), GPU cells measured on the T4 at run time | done |
+| M1 | Survey what XL offers (quick win) | `docs/goal/xl-survey.md` lists the language/compiler/runtime/benchmark features with file references | done |
+| M2 | Applicability analysis | `docs/goal/xl-applicability.md`: each XL feature marked usable / usable with a limit / not applicable for omega-inference, with the reason | done |
+| M3 | Margin table as an XL kernel | `xl/margin_table.xl` compiles with `xlc.py`; the C driver's table is bit-identical to the Python `_table` on random cases | done |
+| M4 | Benchmark XL vs pure Python vs numpy | `docs/goal/xl-benchmarks.md` + committed raw JSON; same shapes as `benchmarks/core_microbench.py`, machine load stated | done |
+| M5 | README (quick win) | omega-inference README has a short XL section with the measured table and its limits | pending |
+| M6 | GitHub Pages | `https://bahira.github.io/omega-inference/` serves a page with the benchmark (docs/index.html + Pages workflow, deployed and verified 200) | pending |
+| M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | pending |
 
-Quick wins done first: M1 (survey) and M5 (docs) start early and are cheap.
-
-## Results (verified)
-
-- M2: 0 oracle mismatches; 4% fewer expert evaluations (K=7, n=5, 2000 trials); the ball bound adds ~nothing on uniform data. See `experiments.md`.
-- M3: `greedy` cuts 11-19% of reads, `impact` 2-10%, 0 oracle mismatches. Worst case unchanged at `d`.
-- M4 extension: incremental margin table is ~18x faster than recompute for the same read sequence (d=64, C=32).
-- M6: exact C kernel on the two trained heads, 0 mismatches vs the exact dense argmax; 55.6% / 14.2% fewer expert evaluations with per-row bounds, but no wall-clock win on this machine (documented).
-- 9/9 unit tests green, including new tests against dense oracles.
-
-## Swarm decision
-Per the working protocol, a swarm is only warranted for wide, independent work.
-Here the change touches one file (`src/omega_inference/core.py`) plus tests and
-one experiment script, so subagents would add coordination cost without value.
-Work is done directly; this is recorded instead of silently ignored.
+Quick wins first: M1 (survey) and M2 (analysis) are cheap and unblock the rest.
 
 ## Ground rules
 
-- Exactness first: every improvement is cross-checked against a dense oracle.
 - Numbers in docs come only from a run, never from the text.
-- No push / publish without the user's approval; issues are allowed by GOAL mode.
+- XL has i64 integers only: any kernel is valid only where the int64 overflow
+  guard holds; the pure-Python arbitrary-precision path stays the reference.
+- No push / publish without approval; the user asked for README and Pages updates.

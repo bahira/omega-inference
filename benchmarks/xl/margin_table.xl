@@ -1,0 +1,60 @@
+// Margin table of an affine score model, exact in i64.
+//
+// Mirrors omega-inference's AffineModel._table:
+//   T[a][j] = b[a] - b[j] + sum_i (W[a][i] - W[j][i]) * x_i
+// with x_i = obs[i] when known[i] != 0, else lo[i] when the coefficient is >= 0,
+// else hi[i]. WT is W transposed (WT[i][a] = W[a][i]) so the inner loop over j
+// reads contiguous memory.
+//
+// certify() also returns the certified winner (-1 when there is none) with the
+// same fixed tie rule as _winner: first a such that T[a][j] >= (j < a) for all j.
+//
+// i64 only: this is the same contract as the numpy fast path in core.py. The
+// caller must ensure |T| stays below 2^63; the pure-Python path remains the
+// arbitrary-precision reference.
+
+fn table<D: usize, C: usize>(T: i64[C][C], WT: i64[D][C], b: i64[C], lo: i64[D], hi: i64[D], obs: i64[D], known: u8[D]) -> void {
+  for a in 0..C {
+    for j in 0..C { T[a, j] = b[a] - b[j] }
+  }
+  for i in 0..D {
+    let xlo: i64 = known[i] != 0 ? obs[i] : lo[i]
+    let xhi: i64 = known[i] != 0 ? obs[i] : hi[i]
+    for a in 0..C {
+      let wa: i64 = WT[i, a]
+      for j in 0..C {
+        let dd: i64 = wa - WT[i, j]
+        T[a, j] += dd >= 0 ? dd * xlo : dd * xhi
+      }
+    }
+  }
+}
+
+fn pick<C: usize>(T: i64[C][C]) -> i32 {
+  for a in 0..C {
+    let ok: bool = true
+    for j in 0..C {
+      if T[a, j] < i64(j < a) { ok = false }
+    }
+    if ok { return i32(a) }
+  }
+  return -1
+}
+
+@export
+fn certify_64_32(T: i64[32][32], WT: i64[64][32], b: i64[32], lo: i64[64], hi: i64[64], obs: i64[64], known: u8[64]) -> i32 {
+  table(T, WT, b, lo, hi, obs, known)
+  return pick(T)
+}
+
+@export
+fn certify_128_64(T: i64[64][64], WT: i64[128][64], b: i64[64], lo: i64[128], hi: i64[128], obs: i64[128], known: u8[128]) -> i32 {
+  table(T, WT, b, lo, hi, obs, known)
+  return pick(T)
+}
+
+@export
+fn certify_256_128(T: i64[128][128], WT: i64[256][128], b: i64[128], lo: i64[256], hi: i64[256], obs: i64[256], known: u8[256]) -> i32 {
+  table(T, WT, b, lo, hi, obs, known)
+  return pick(T)
+}

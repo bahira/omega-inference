@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omega-inference - exact integer decision certificates</title>
+<style>
+  :root { color-scheme: dark; --bg: #0b0d10; --fg: #e6e8eb; --muted: #a7adb5; --line: #232830; --card: #11151a; --accent: #3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 56px 24px 72px; }
+  h1 { font-size: 2.2rem; margin: 0 0 .2em; letter-spacing: -.03em; }
+  h2 { font-size: 1.15rem; margin: 2.6em 0 .8em; letter-spacing: -.01em; }
+  p.lead { color: var(--muted); font-size: 1.05rem; margin: 0 0 1.4em; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 2.2em; }
+  .links a { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; color: var(--fg); font-size: .9em; background: var(--card); }
+  .links a:hover { border-color: var(--accent); text-decoration: none; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95em; }
+  th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  td.best { color: #7ee787; font-weight: 600; }
+  .note { color: var(--muted); font-size: .88em; margin-top: .9em; }
+  .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  a.card { display: block; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; }
+  a.card:hover { border-color: var(--accent); text-decoration: none; }
+  a.card strong { display: block; margin-bottom: 2px; }
+  a.card span { color: var(--muted); font-size: .9em; }
+  code { background: #161b22; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: .9em; }
+  footer { margin-top: 3.2em; padding-top: 1.4em; border-top: 1px solid var(--line); color: #6b7280; font-size: .85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>omega-inference</h1>
+  <p class="lead">Reference implementations of exact integer decision certificates, bounded
+  ensemble early stopping and adaptive categorical sampling - with machine-checkable
+  guarantees instead of empirical speed claims.</p>
+
+  <div class="links">
+    <a href="https://github.com/bahira/omega-inference">GitHub</a>
+    <a href="https://github.com/bahira/omega-inference/releases/tag/v0.2.0">Release v0.2.0</a>
+    <a href="https://pypi.org/project/omega-inference/">PyPI</a>
+    <a href="https://doi.org/10.5281/zenodo.25119792">DOI</a>
+    <a href="https://github.com/bahira/xeno-lang">XL compiler</a>
+  </div>
+
+  <h2>The margin table, compiled with XL</h2>
+  <p>The hot primitive behind <code>certify</code>/<code>verify</code> was ported to
+  <a href="https://github.com/bahira/xeno-lang">XL</a>, a small AI-native language that
+  compiles to C99. Bit-identical to the Python path on the checked cases; median of 3 runs
+  on a loaded machine.</p>
+
+  <table>
+    <thead><tr><th>d</th><th>C</th><th>pure Python</th><th>numpy</th><th>XL kernel</th><th>XL vs pure</th><th>XL vs numpy</th></tr></thead>
+    <tbody>
+      <tr><td>64</td><td>32</td><td>99.1 ms</td><td>7.9 ms</td><td class="best">0.106 ms</td><td>936x</td><td>75x</td></tr>
+      <tr><td>128</td><td>64</td><td>419 ms</td><td>23.2 ms</td><td class="best">1.015 ms</td><td>413x</td><td>23x</td></tr>
+      <tr><td>256</td><td>128</td><td>3,638 ms</td><td>114 ms</td><td class="best">13.3 ms</td><td>274x</td><td>8.6x</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Only the batch table is ported, in the int64-safe regime (XL has no
+  arbitrary-precision integers). <code>acquire</code>'s incremental loop,
+  <code>expert_argmax</code> and the sampler stay in Python. Different languages and call
+  overheads: read the ratios as orders of magnitude, not as an end-to-end claim. Raw data:
+  <a href="https://github.com/bahira/omega-inference/blob/main/benchmarks/xl/results.json">benchmarks/xl/results.json</a>.</p>
+
+  <h2>Docs</h2>
+  <div class="cards">
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/xl-benchmarks.md"><strong>XL benchmark report</strong><span>Method, caveats, raw numbers</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/xl-applicability.md"><strong>What XL can and cannot do here</strong><span>Feature-by-feature applicability</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/xl-survey.md"><strong>XL survey</strong><span>Language, compiler, runtime, benchmark methodology</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/experiments.md"><strong>Experiments</strong><span>All measured tables and the optimization pass</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/PUBLICATION.md"><strong>Publication notes</strong><span>Links, thread, cross-posts</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/tree/main/benchmarks"><strong>Benchmarks</strong><span>CPU microbenchmark, external-model protocol, XL kernel</span></a>
+  </div>
+
+  <footer>Apache-2.0 for newly authored code. Research preview: no claim of production LLM
+  acceleration. Pure Python, stdlib only, with an optional exact numpy fast path.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,226 @@
+{
+  "note": "3 runs, median per cell; the machine was loaded, so ranges are wide",
+  "median": {
+    "64x32": {
+      "xl_ms": 0.1059,
+      "pure_ms": 99.1089,
+      "numpy_ms": 7.8992,
+      "xl_range_ms": [
+        0.0962,
+        0.1281
+      ],
+      "pure_range_ms": [
+        94.3786,
+        109.9422
+      ],
+      "numpy_range_ms": [
+        7.3936,
+        16.9039
+      ],
+      "xl_vs_pure": 935.9,
+      "xl_vs_numpy": 74.6
+    },
+    "128x64": {
+      "xl_ms": 1.015,
+      "pure_ms": 419.2694,
+      "numpy_ms": 23.2452,
+      "xl_range_ms": [
+        0.7278,
+        1.0985
+      ],
+      "pure_range_ms": [
+        296.4555,
+        959.269
+      ],
+      "numpy_range_ms": [
+        19.7091,
+        29.2988
+      ],
+      "xl_vs_pure": 413.1,
+      "xl_vs_numpy": 22.9
+    },
+    "256x128": {
+      "xl_ms": 13.2632,
+      "pure_ms": 3638.0961,
+      "numpy_ms": 114.2029,
+      "xl_range_ms": [
+        6.8337,
+        23.469
+      ],
+      "pure_range_ms": [
+        2616.1833,
+        6542.9839
+      ],
+      "numpy_range_ms": [
+        106.303,
+        280.2933
+      ],
+      "xl_vs_pure": 274.3,
+      "xl_vs_numpy": 8.6
+    }
+  },
+  "runs": [
+    {
+      "xl": [
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.1059,
+          "reps": 512,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 128,
+          "C": 64,
+          "median_ms": 0.7278,
+          "reps": 128,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 256,
+          "C": 128,
+          "median_ms": 6.8337,
+          "reps": 16,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.087,
+          "reps": 512,
+          "mismatch": 0,
+          "winner": 0,
+          "dominant": 1
+        }
+      ],
+      "python": {
+        "64x32": {
+          "pure_ms": 94.3786,
+          "numpy_ms": 7.8992
+        },
+        "128x64": {
+          "pure_ms": 296.4555,
+          "numpy_ms": 23.2452
+        },
+        "256x128": {
+          "pure_ms": 2616.1833,
+          "numpy_ms": 106.303
+        }
+      }
+    },
+    {
+      "xl": [
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.0962,
+          "reps": 512,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 128,
+          "C": 64,
+          "median_ms": 1.015,
+          "reps": 64,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 256,
+          "C": 128,
+          "median_ms": 13.2632,
+          "reps": 8,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.1893,
+          "reps": 256,
+          "mismatch": 0,
+          "winner": 0,
+          "dominant": 1
+        }
+      ],
+      "python": {
+        "64x32": {
+          "pure_ms": 99.1089,
+          "numpy_ms": 16.9039
+        },
+        "128x64": {
+          "pure_ms": 419.2694,
+          "numpy_ms": 19.7091
+        },
+        "256x128": {
+          "pure_ms": 3638.0961,
+          "numpy_ms": 114.2029
+        }
+      }
+    },
+    {
+      "xl": [
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.1281,
+          "reps": 512,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 128,
+          "C": 64,
+          "median_ms": 1.0985,
+          "reps": 64,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 256,
+          "C": 128,
+          "median_ms": 23.469,
+          "reps": 8,
+          "mismatch": 0,
+          "winner": -1,
+          "dominant": 0
+        },
+        {
+          "d": 64,
+          "C": 32,
+          "median_ms": 0.2874,
+          "reps": 128,
+          "mismatch": 0,
+          "winner": 0,
+          "dominant": 1
+        }
+      ],
+      "python": {
+        "64x32": {
+          "pure_ms": 109.9422,
+          "numpy_ms": 7.3936
+        },
+        "128x64": {
+          "pure_ms": 959.269,
+          "numpy_ms": 29.2988
+        },
+        "256x128": {
+          "pure_ms": 6542.9839,
+          "numpy_ms": 280.2933
+        }
+      }
+    }
+  ]
+}
