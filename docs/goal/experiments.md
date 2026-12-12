@@ -145,6 +145,27 @@ machine, so no cold number is reported rather than a guessed one. The dense
 float32 BLAS shortcut would be faster than the int64 dense path but would
 sample from a different, non-exact law. One prompt, one head.
 
+## 9. GPU (Colab T4) - measured by the user's run of `notebooks/colab_t4_full.ipynb`
+
+Python 3.13, torch 2.14.1+cu130, Tesla T4. torch has no int64 matmul on CUDA, so
+the device baseline is float64 (exact for these values, all < 2^53) and the
+device argmax is asserted equal to the exact integer reference (0 mismatches).
+
+| operation | CPU | T4 | speedup |
+|---|---:|---:|---:|
+| dense head matmul (V=151,936, H=896) | 124.7 ms | 5.0 ms | 24.8x |
+| page upper bounds (1187 pages, bit-equal to numpy) | 4.57 ms | 0.32 ms | 14.2x |
+| dense exact draw (matmul+clamp+cumsum+search) | 85.4 ms | 5.3 ms | 16.0x |
+
+The same T4 run measured the lazy exact draw (page hierarchy, one page read) at
+0.807 ms p50 on the CPU host: not reading the head beats reading it fast
+(~6.6x faster than the dense GPU draw). Different implementations, so this is an
+order-of-magnitude comparison, not a like-for-like benchmark.
+
+The GPU accelerates the dense baseline (up to 25x), as expected, but it does not
+change the conclusion: exact laziness wins by reading one page instead of the
+head, and the GPU has nothing to skip.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).
@@ -156,6 +177,8 @@ sample from a different, non-exact law. One prompt, one head.
   but is slower in wall-clock there.
 - On a real 0.5B LM head, neither the expert bound nor the XPv4 page bound prunes
   meaningfully. The mechanism is exact and measured, not a speed win there.
+- On a T4 the dense baseline is 15-25x faster than CPU, but the lazy draw (one
+  page) is still ~6.6x faster than the dense GPU draw.
 - Not measured: a tighter (learned or structured) bound, a batched GPU kernel, or
   a real LLM benchmark with structured/sparse weights. Those are next steps, not claims.
 
