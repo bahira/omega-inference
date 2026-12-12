@@ -1,0 +1,32 @@
+# Publication record
+
+All public artifacts of omega-inference, verified on 2026-12-12.
+
+| Artifact | Where | Status |
+|---|---|---|
+| Source + history | https://github.com/bahira/omega-inference | public, `main` |
+| Release | https://github.com/bahira/omega-inference/releases/tag/v0.1.0 (wheel attached) | published |
+| Package | https://pypi.org/project/omega-inference/0.1.0/ (`pip install omega-inference`) | published, verified |
+| Archive + DOI | https://zenodo.org/records/25119792 - **DOI 10.5281/zenodo.25119792** | published (source tarball + wheel, Apache-2.0) |
+| One-run notebook | https://colab.research.google.com/github/bahira/omega-inference/blob/main/notebooks/colab_t4_full.ipynb | executed on T4 (13/13 cells) |
+| Papers (sources) | `papers/` (Certified Stochastic Inference, Learning to Prove, Vocabulary Horizon) | in repo |
+
+## X post drafts (ready to send)
+
+**A - general**
+
+> Exact decisions without evaluating everything. Certified early stopping for bounded neural ensembles: the argmax is proven for all unobserved inputs, plus exact integer sampling.
+> pip install omega-inference
+> https://github.com/bahira/omega-inference
+> DOI 10.5281/zenodo.25119792
+
+**B - Learning to Prove paper**
+
+> Don't just predict early - prove it. Certificate-aware training cuts sensor reads 59 to 22 of 64 on Digits and makes certificates survive erasures 4.5x better. Exact integer certificates, not approximate early exits.
+> Paper + code: https://github.com/bahira/omega-inference
+
+**C - the measured use case**
+
+> Exact sampling from a 0.5B LM head that lives on flash: 0.8 ms instead of 146 ms, same exact law, one page read instead of 545 MB.
+> https://github.com/bahira/omega-inference
+> pip install omega-inference
