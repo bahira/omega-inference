@@ -22,8 +22,12 @@ READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 | M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | done |
 
 All milestones are done. Verified: 10/10 unit tests green, CI green (4 jobs), Pages
-deployed and served (200), the XL kernel bit-identical to Python on the checked cases,
-the xeno-lang README and showcase linking back (both commits pushed, Pages redeployed).
+deployed and served (200), the XL kernels bit-identical to Python (margin table,
+and acquire's reads/winners for fixed/impact/greedy), the xeno-lang README and
+showcase linking back (both commits pushed, Pages redeployed).
+
+The milestones are also mirrored as GitHub issues #3-#9, each closed with its
+deliverable.
 
 Quick wins first: M1 (survey) and M2 (analysis) are cheap and unblock the rest.
 
