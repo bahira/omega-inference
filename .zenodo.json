@@ -1,1 +1,33 @@
-{"title":"omega-inference: GROUNDED Research Artifact","description":"Experimental CPU-only research artifact. Review licensing and author attribution before public deposit. Not peer-reviewed.","creators":[{"name":"Abdel-Aal, Romain"}],"version":"0.1.0","upload_type":"software","keywords":["certified inference","adaptive computation","machine learning","reproducibility"]}
+{
+  "title": "omega-inference",
+  "description": "Exact integer decision certificates, bounded ensemble early stopping and adaptive categorical sampling. Research preview: pure-Python reference algorithms with machine-checkable guarantees, not a production LLM acceleration claim.",
+  "creators": [
+    {
+      "name": "Abdel-Aal, Romain"
+    }
+  ],
+  "license": "Apache-2.0",
+  "upload_type": "software",
+  "access_right": "open",
+  "version": "0.1.0",
+  "keywords": [
+    "certified inference",
+    "adaptive computation",
+    "exact integer arithmetic",
+    "categorical sampling",
+    "machine learning",
+    "reproducibility"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/bahira/omega-inference",
+      "scheme": "url"
+    },
+    {
+      "relation": "isAlternateIdentifier",
+      "identifier": "https://pypi.org/project/omega-inference/",
+      "scheme": "url"
+    }
+  ]
+}

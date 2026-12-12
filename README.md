@@ -1,5 +1,7 @@
 # omega-inference
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25119792.svg)](https://doi.org/10.5281/zenodo.25119792) [![PyPI](https://img.shields.io/pypi/v/omega-inference)](https://pypi.org/project/omega-inference/)
+
 Research preview. Reference implementations of **exact integer decision certificates**, **bounded ensemble early stopping**, and **adaptive categorical sampling** — with machine-checkable guarantees instead of empirical speed claims. No claim of production LLM acceleration; native kernels and historical benchmarks are separate research artifacts.
 
 ## What's inside
