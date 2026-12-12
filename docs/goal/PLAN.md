@@ -17,9 +17,13 @@ READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 | M2 | Applicability analysis | `docs/goal/xl-applicability.md`: each XL feature marked usable / usable with a limit / not applicable for omega-inference, with the reason | done |
 | M3 | Margin table as an XL kernel | `xl/margin_table.xl` compiles with `xlc.py`; the C driver's table is bit-identical to the Python `_table` on random cases | done |
 | M4 | Benchmark XL vs pure Python vs numpy | `docs/goal/xl-benchmarks.md` + committed raw JSON; same shapes as `benchmarks/core_microbench.py`, machine load stated | done |
-| M5 | README (quick win) | omega-inference README has a short XL section with the measured table and its limits | pending |
-| M6 | GitHub Pages | `https://bahira.github.io/omega-inference/` serves a page with the benchmark (docs/index.html + Pages workflow, deployed and verified 200) | pending |
-| M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | pending |
+| M5 | README (quick win) | omega-inference README has a short XL section with the measured table and its limits | done |
+| M6 | GitHub Pages | `https://bahira.github.io/omega-inference/` serves a page with the benchmark (docs/index.html + Pages workflow, deployed and verified 200) | done |
+| M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | done |
+
+All milestones are done. Verified: 10/10 unit tests green, CI green (4 jobs), Pages
+deployed and served (200), the XL kernel bit-identical to Python on the checked cases,
+the xeno-lang README and showcase linking back (both commits pushed, Pages redeployed).
 
 Quick wins first: M1 (survey) and M2 (analysis) are cheap and unblock the rest.
 
