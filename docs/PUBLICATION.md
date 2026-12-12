@@ -8,7 +8,7 @@ All public artifacts of omega-inference, verified on 2026-12-12.
 | Release | https://github.com/bahira/omega-inference/releases/tag/v0.1.0 (wheel attached) | published |
 | Release v0.2.0 | https://github.com/bahira/omega-inference/releases/tag/v0.2.0 (wheel attached) | published |
 | Package | https://pypi.org/project/omega-inference/ (`pip install omega-inference`) | published, verified: 0.1.0 and 0.2.0 |
-| Archive + DOI | https://zenodo.org/records/25119792 - **DOI 10.5281/zenodo.25119792** | published (source tarball + wheel, Apache-2.0) |
+| Archive + DOI | https://zenodo.org/records/25132490 - **DOI 10.5281/zenodo.25119791** | published (source tarball + wheel, Apache-2.0) |
 | One-run notebook | https://colab.research.google.com/github/bahira/omega-inference/blob/main/notebooks/colab_t4_full.ipynb | executed on T4 (13/13 cells) |
 | Papers (sources) | `papers/` (Certified Stochastic Inference, Learning to Prove, Vocabulary Horizon) | in repo |
 
@@ -34,7 +34,7 @@ Title: `omega-inference: certified early stopping for bounded neural ensembles (
 >
 > Honest limit: on dense weights, exact bounds prune almost nothing for argmax - the win comes from structure (sparsity, bounded experts, flash-backed heads).
 >
-> Code: https://github.com/bahira/omega-inference - pip install omega-inference - DOI 10.5281/zenodo.25119792
+> Code: https://github.com/bahira/omega-inference - pip install omega-inference - DOI 10.5281/zenodo.25119791
 
 **Reddit r/LocalLLaMA**
 
@@ -58,7 +58,7 @@ Title: `Show HN: Omega-inference - exact decisions without evaluating everything
 > - 11-19% fewer feature reads with adaptive ordering, same exact answer
 > - 97-99% fewer expert evaluations with the exact C kernel on trained heads
 > - exact sampling from a 0.5B LM head on flash: 0.8 ms instead of 146 ms
-> Code: https://github.com/bahira/omega-inference | DOI 10.5281/zenodo.25119792
+> Code: https://github.com/bahira/omega-inference | DOI 10.5281/zenodo.25119791
 
 ## X post drafts (used for the thread above)
 
@@ -67,7 +67,7 @@ Title: `Show HN: Omega-inference - exact decisions without evaluating everything
 > Exact decisions without evaluating everything. Certified early stopping for bounded neural ensembles: the argmax is proven for all unobserved inputs, plus exact integer sampling.
 > pip install omega-inference
 > https://github.com/bahira/omega-inference
-> DOI 10.5281/zenodo.25119792
+> DOI 10.5281/zenodo.25119791
 
 **B - Learning to Prove paper**
 
