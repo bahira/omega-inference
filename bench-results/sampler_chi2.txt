@@ -1,0 +1,19 @@
+weights [1, 3, 6, 2, 5, 4], envelope [2, 6, 12, 4, 10, 8], 200000 draws per run, df 5
+cap 64 seed 0: counts [9525, 28636, 57505, 18924, 47446, 37964] chi2   4.32
+cap 64 seed 1: counts [9571, 28508, 57317, 18884, 47487, 38233] chi2   3.18
+cap 64 seed 2: counts [9534, 28384, 57163, 18944, 47542, 38433] chi2   4.93
+cap 64 seed 3: counts [9488, 28583, 57158, 18978, 47860, 37933] chi2   2.31
+cap 64 seed 4: counts [9723, 28395, 57231, 18976, 47611, 38064] chi2   5.69
+cap 64: max chi2 over 5 runs 5.69 | below 0.05 crit 11.07: True | below 0.001 crit 20.515: True
+cap  2 seed 0: counts [9430, 28683, 57084, 19075, 47784, 37944] chi2   2.63
+cap  2 seed 1: counts [9525, 28582, 57218, 18921, 47495, 38259] chi2   1.97
+cap  2 seed 2: counts [9652, 28486, 57052, 18978, 47578, 38254] chi2   3.08
+cap  2 seed 3: counts [9437, 28448, 57192, 19288, 47862, 37773] chi2   8.37
+cap  2 seed 4: counts [9589, 28630, 56955, 19107, 47687, 38032] chi2   1.57
+cap  2: max chi2 over 5 runs 8.37 | below 0.05 crit 11.07: True | below 0.001 crit 20.515: True
+cap  0 seed 0: counts [9473, 28734, 57290, 19275, 47391, 37837] chi2   7.13
+cap  0 seed 1: counts [9541, 28578, 57174, 18804, 47929, 37974] chi2   5.57
+cap  0 seed 2: counts [9497, 28378, 56991, 18943, 47773, 38418] chi2   5.60
+cap  0 seed 3: counts [9507, 28632, 56807, 19224, 47741, 38089] chi2   4.08
+cap  0 seed 4: counts [9620, 28564, 57164, 19011, 47632, 38009] chi2   1.25
+cap  0: max chi2 over 5 runs 7.13 | below 0.05 crit 11.07: True | below 0.001 crit 20.515: True

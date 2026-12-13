@@ -1,0 +1,142 @@
+{
+  "accept": {
+    "d8_C4": {
+      "trials": 100,
+      "accepted_q2": 100,
+      "accepted_q65536": 100,
+      "nonzero_row_sums": 4,
+      "row_sum_equals_C_s_a_minus_sum_s": true
+    },
+    "d32_C16": {
+      "trials": 100,
+      "accepted_q2": 100,
+      "accepted_q65536": 100,
+      "nonzero_row_sums": 16,
+      "row_sum_equals_C_s_a_minus_sum_s": true
+    },
+    "d128_C64": {
+      "trials": 100,
+      "accepted_q2": 100,
+      "accepted_q65536": 100,
+      "nonzero_row_sums": 64,
+      "row_sum_equals_C_s_a_minus_sum_s": true
+    }
+  },
+  "rejection": {
+    "one_entry_plus_1_q2": {
+      "trials": 1000,
+      "structural_reject": true,
+      "predicted_full_reject": 1.0,
+      "measured_full_reject": 1.0,
+      "predicted_projection_reject": 0.5,
+      "measured_projection_reject": 0.508
+    },
+    "skew_pair_pm_1_q2": {
+      "trials": 1000,
+      "structural_reject": false,
+      "predicted_full_reject": 0.75,
+      "measured_full_reject": 0.764,
+      "predicted_projection_reject": 0.75,
+      "measured_projection_reject": 0.764
+    },
+    "one_entry_plus_1_q3": {
+      "trials": 1000,
+      "structural_reject": true,
+      "predicted_full_reject": 1.0,
+      "measured_full_reject": 1.0,
+      "predicted_projection_reject": 0.6667,
+      "measured_projection_reject": 0.662
+    },
+    "skew_pair_pm_1_q3": {
+      "trials": 1000,
+      "structural_reject": false,
+      "predicted_full_reject": 0.8889,
+      "measured_full_reject": 0.882,
+      "predicted_projection_reject": 0.8889,
+      "measured_projection_reject": 0.882
+    },
+    "one_entry_plus_1_q65536": {
+      "trials": 1000,
+      "structural_reject": true,
+      "predicted_full_reject": 1.0,
+      "measured_full_reject": 1.0,
+      "predicted_projection_reject": 1.0,
+      "measured_projection_reject": 1.0
+    },
+    "skew_pair_pm_1_q65536": {
+      "trials": 1000,
+      "structural_reject": false,
+      "predicted_full_reject": 1.0,
+      "measured_full_reject": 1.0,
+      "predicted_projection_reject": 1.0,
+      "measured_projection_reject": 1.0
+    }
+  },
+  "timing": {
+    "d64_C32": {
+      "verify_ms": 0.322,
+      "recompute_ms": 0.793,
+      "verify_np_scores_ms": 0.273,
+      "scores_ms": 0.133,
+      "scores_np_ms": 0.084,
+      "recompute_pure_ms": 5.591,
+      "speedup_vs_pure": 17.4,
+      "speedup_vs_numpy": 2.46,
+      "theory_speedup_dC_over_d_plus_C": 21.3,
+      "np_projection_us": 1.9,
+      "np_scores_speedup": 1.18,
+      "verify_np_vs_pure": 20.5,
+      "verify_np_vs_numpy": 2.9
+    },
+    "d128_C64": {
+      "verify_ms": 1.088,
+      "recompute_ms": 3.173,
+      "verify_np_scores_ms": 1.065,
+      "scores_ms": 0.425,
+      "scores_np_ms": 0.256,
+      "recompute_pure_ms": 44.302,
+      "speedup_vs_pure": 40.7,
+      "speedup_vs_numpy": 2.92,
+      "theory_speedup_dC_over_d_plus_C": 42.7,
+      "np_projection_us": 4.1,
+      "np_scores_speedup": 1.02,
+      "verify_np_vs_pure": 41.6,
+      "verify_np_vs_numpy": 2.98
+    },
+    "d256_C128": {
+      "verify_ms": 3.901,
+      "recompute_ms": 23.229,
+      "verify_np_scores_ms": 3.301,
+      "scores_ms": 1.551,
+      "scores_np_ms": 0.901,
+      "recompute_pure_ms": 366.166,
+      "speedup_vs_pure": 93.9,
+      "speedup_vs_numpy": 5.95,
+      "theory_speedup_dC_over_d_plus_C": 85.3,
+      "np_projection_us": 13.1,
+      "np_scores_speedup": 1.18,
+      "verify_np_vs_pure": 110.9,
+      "verify_np_vs_numpy": 7.04
+    }
+  },
+  "certificate": {
+    "d32_C16": {
+      "winner_from_T": 6,
+      "winner_from_certify": 6,
+      "T_winner_matches_certify": true,
+      "T_winner_is_first_argmax_of_s": true,
+      "cert_verifies": true,
+      "corrupted_tables_with_other_winner": 2,
+      "those_certs_rejected": 2
+    },
+    "d128_C64": {
+      "winner_from_T": 35,
+      "winner_from_certify": 35,
+      "T_winner_matches_certify": true,
+      "T_winner_is_first_argmax_of_s": true,
+      "cert_verifies": true,
+      "corrupted_tables_with_other_winner": 2,
+      "those_certs_rejected": 2
+    }
+  }
+}

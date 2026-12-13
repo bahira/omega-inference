@@ -1,0 +1,16 @@
+{'d': 4, 'C': 2, 'fixed_mean': 2.74, 'fixed_worst': 4, 'impact_mean': 1.63, 'impact_worst': 4, 'greedy_mean': 1.63, 'greedy_worst': 4, 'optimal_mean': 1.63, 'optimal_worst': 4}
+{'d': 4, 'C': 2, 'fixed_mean': 0.0, 'fixed_worst': 0, 'impact_mean': 0.0, 'impact_worst': 0, 'greedy_mean': 0.0, 'greedy_worst': 0, 'optimal_mean': 0.0, 'optimal_worst': 0}
+{'d': 4, 'C': 3, 'fixed_mean': 2.7, 'fixed_worst': 4, 'impact_mean': 2.48, 'impact_worst': 4, 'greedy_mean': 2.48, 'greedy_worst': 4, 'optimal_mean': 2.15, 'optimal_worst': 4}
+{'d': 5, 'C': 3, 'fixed_mean': 2.33, 'fixed_worst': 3, 'impact_mean': 1.67, 'impact_worst': 3, 'greedy_mean': 1.33, 'greedy_worst': 2, 'optimal_mean': 1.33, 'optimal_worst': 2}
+{'d': 5, 'C': 3, 'fixed_mean': 4.21, 'fixed_worst': 5, 'impact_mean': 2.88, 'impact_worst': 5, 'greedy_mean': 2.86, 'greedy_worst': 5, 'optimal_mean': 2.86, 'optimal_worst': 5}
+{'d': 4, 'C': 2, 'fixed_mean': 0.0, 'fixed_worst': 0, 'impact_mean': 0.0, 'impact_worst': 0, 'greedy_mean': 0.0, 'greedy_worst': 0, 'optimal_mean': 0.0, 'optimal_worst': 0}
+{'d': 5, 'C': 2, 'fixed_mean': 3.73, 'fixed_worst': 5, 'impact_mean': 2.77, 'impact_worst': 5, 'greedy_mean': 2.77, 'greedy_worst': 5, 'optimal_mean': 2.77, 'optimal_worst': 5}
+{'d': 4, 'C': 3, 'fixed_mean': 0.0, 'fixed_worst': 0, 'impact_mean': 0.0, 'impact_worst': 0, 'greedy_mean': 0.0, 'greedy_worst': 0, 'optimal_mean': 0.0, 'optimal_worst': 0}
+{'d': 4, 'C': 3, 'fixed_mean': 3.59, 'fixed_worst': 4, 'impact_mean': 3.22, 'impact_worst': 4, 'greedy_mean': 3.19, 'greedy_worst': 4, 'optimal_mean': 3.0, 'optimal_worst': 4}
+{'d': 5, 'C': 2, 'fixed_mean': 3.21, 'fixed_worst': 5, 'impact_mean': 3.21, 'impact_worst': 5, 'greedy_mean': 3.21, 'greedy_worst': 5, 'optimal_mean': 3.21, 'optimal_worst': 5}
+{'d': 5, 'C': 3, 'fixed_mean': 4.56, 'fixed_worst': 5, 'impact_mean': 2.84, 'impact_worst': 5, 'greedy_mean': 2.84, 'greedy_worst': 5, 'optimal_mean': 2.84, 'optimal_worst': 5}
+{'d': 5, 'C': 3, 'fixed_mean': 3.65, 'fixed_worst': 5, 'impact_mean': 3.47, 'impact_worst': 5, 'greedy_mean': 3.4, 'greedy_worst': 5, 'optimal_mean': 3.37, 'optimal_worst': 5}
+
+mean reads: fixed 2.56 | impact 2.01 | greedy 1.98 | optimal 1.93
+worst reads: fixed 5 | impact 5 | greedy 5 | optimal 5
+greedy above the optimal mean on 3/12 instances
