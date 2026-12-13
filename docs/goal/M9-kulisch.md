@@ -70,6 +70,7 @@ parallel, so the speed below varied by run (see limits).
 | interval S=2^14, Sx=2^10: violations | 0/164; max E 2.213e+06; max \|exact-center\|/E 0.064 |
 | exact scores | 2^-60 <= 2^e2 <= 2^-44; max numerator 64 bits |
 | extrapolated full scan | V/62 = 2448 s (~41 min); at 102 tokens/s: 1485 s |
+| **full scan (run)** | **2,132.8 s at 86 tokens/s: exact argmax 12095 = float argmax** |
 
 Reading: the exact value uses at most 12% (at 2^21) and 6% (at 2^24) of the proven
 error term `E` - the M8 bound is sound but pessimistic by roughly 8x / 16x on this
@@ -79,12 +80,13 @@ bit-identical.
 
 ## Honest limits
 
-- **Subset only.** The full 151936-token exact scan was not run (extrapolated
-  41 min at 62 tokens/s). `--full` runs it exactly but is not asserted by default.
-  The exact argmax is therefore proven for the subset, not for the whole vocabulary;
-  the whole-vocabulary argmax is what M8's interval certificate proves.
+- **The full scan is done, not asserted by default.** `--full` over all 151,936
+  tokens ran in **2,132.8 s (~36 min)** at 86 tokens/s: the exact argmax is
+  **12095, equal to the float argmax** - the whole-vocabulary argmax is now
+  proven exactly, with no error term, not only on the subset. It is a timed run,
+  not part of the default command (the default scans the 164-token subset).
 - **Speed.** Pure-Python big-integer accumulation, ~62-102 tokens/s on this loaded
-  CPU; a whole-vocabulary exact scan is feasible but slow. The two speeds differ
+  CPU; a whole-vocabulary exact scan is feasible but slow. The speeds differ
   only because of machine load, not because of the algorithm.
 - **Same `h`.** Exactness is over the float64 values the model produced; it does not
   change the float32 forward pass that computed `h`. A different prompt or a
