@@ -101,7 +101,9 @@ value; there is no epsilon anywhere.
   score is compared with `exact_dot_py` and with M9's `exact_score`, as exact
   rational values.
 - Speed: wall time of the 164 exact scores for both implementations on the same
-  machine, then extrapolated to the full vocabulary.
+  machine, extrapolated to the full vocabulary - then the full scan itself, all V
+  tokens with `exact_dot_np` and an exact dyadic comparison for the argmax
+  (script kept outside the repo, at `%TEMP%\opencode\kulisch_full_np.py`).
 
 Reproduce:
 
@@ -135,12 +137,15 @@ Real head (Qwen2.5-0.5B, V = 151936, H = 896, 164 tokens = top 64 + 100 random):
 | time for 164 tokens | 1.753 s | 0.328 s |
 | tokens/s | 94 | 500 |
 | extrapolated full vocabulary | 1624 s (~27 min) | 304 s (~5 min) |
+| **full vocabulary (run)** | 2133 s (M9) | **449.6 s, 338 tokens/s** |
 
 | check | value |
 |---|---|
 | np-vs-py mismatches | 0 / 164 |
 | np-vs-M9 `exact_score` mismatches | 0 / 164 |
 | subset exact argmax (py / np / float) | 12095 / 12095 / 12095 |
+| full-vocabulary exact argmax (np) | **12095 = float argmax** |
+| full-vocabulary np-vs-py agreement | 21 / 21 (winner + 20 random) |
 
 Reading: the numpy bucket accumulator is **5.3x** faster than the Python big-int
 accumulator on the 896-dim head, with bit-identical exact scores (0 mismatches
@@ -148,7 +153,13 @@ against both the reference and M9's independent implementation). On short random
 rows (average 200 terms) there is no gain - numpy's fixed per-call overhead is
 of the same order as the whole Python loop - so the win is specific to the long
 rows that matter here. The full-vocabulary exact scan drops from ~27 min to
-~5 min by extrapolation.
+~5 min by extrapolation - and when run, it took **449.6 s (338 tokens/s)** for all
+151,936 tokens, with the exact argmax 12095 equal to the float argmax (and 21/21
+agreement with the Python big-int reference on the winner plus 20 random tokens).
+Its first run reported a wrong argmax (894): the script compared the dyadic
+`(numerator, exponent)` pairs lexicographically instead of aligning exponents. The
+bug was in the comparison, not in `exact_dot_np`; with an exact comparison the
+result matches.
 
 ## Honest limits
 
@@ -157,8 +168,10 @@ rows that matter here. The full-vocabulary exact scan drops from ~27 min to
 - **Same `h`.** Exactness is over the float64 values the model produced; the
   float32 forward pass that computed `h` is unchanged. A different prompt or `h`
   changes the answer.
-- **Subset for the real head.** The full 151936-token scan is extrapolated from
-  the subset, not run; the exactness comparison covers the 164 sampled tokens.
+- **The full scan is now run, not just extrapolated.** `449.6 s` on the loaded
+  machine, exact argmax 12095 = float argmax; the extrapolation (~5 min) was close.
+  The exactness comparison covers the 21 cross-checked tokens (the scan itself
+  covers all V with `exact_dot_np`).
 - **Speed of the reference.** `exact_dot_py` is the M9 algorithm measured in this
   script; M9's own run reported ~62-102 tokens/s under different load.
 - **Exponent span.** The bucket array has one slot per distinct exponent value in
