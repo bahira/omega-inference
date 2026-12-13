@@ -22,6 +22,8 @@ each linked document.
 | 14 | Vocabulary reordering before paging | SimHash+Gray order evaluates 1.0-1.1 points fewer tokens than a projection sort (97.5% vs 98.5% at page size 32) and cuts the widest page by 8-13%, though the mean page width does not shrink | [`goal/M13-reorder.md`](goal/M13-reorder.md) |
 | 15 | Optimal adaptive read order | exact minimax DP on small instances: `greedy` is within 2.5% of the optimal expected reads (1.98 vs 1.93) and equal in the worst case (5), so scheduling has little left | [`goal/M21-optimal-order.md`](goal/M21-optimal-order.md) |
 | 16 | Exact sampler law (chi-square) | 200k draws per run, 5 seeds, caps 64/2/0 (the fallback included): every chi-square below the 0.05 critical value (max 8.37 vs 11.07, df 5) | [`../benchmarks/sampler_chi2.py`](../benchmarks/sampler_chi2.py) |
+| 17 | XL int64 kernels | XL emits no i64 SIMD (its backend only knows f32/i32); gcc's auto-vectorizer gives 1.17-2.29x on the max, and the dot is memory-bound | [`goal/M18-xl-int64.md`](goal/M18-xl-int64.md) |
+| 18 | Numpy-bucket Kulisch exact dot | 5.3x faster (94 to 500 tokens/s), 0 mismatches on 200 adversarial rows and on the real head | [`goal/M20-kulisch-numpy.md`](goal/M20-kulisch-numpy.md) |
 
 ## Supporting documents
 
