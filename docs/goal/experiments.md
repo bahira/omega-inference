@@ -263,10 +263,12 @@ Measured on Qwen2.5-0.5B's head (V = 151,936, H = 896), prompt "The capital of F
 | 2^14 | 2^11 | **yes** | +25,384,615 | 1 | 4.35e6 | 0/21 |
 | 2^16 | 2^12 | **yes** | +254,506,038 | 1 | 9.01e6 | 0/21 |
 
-The float argmax (token 12095) is *proved* from S*Sx = 2^23 on, by integer comparisons
+The float argmax (token 12095) is *proved* from S*Sx = 2^22 on, by integer comparisons
 only, and the interval is checked to contain the exact rational score (computed with
-`Fraction`) on 21 sampled tokens at every scale. Below 2^23 the error term swallows the
-margin: the answer is still right, but only empirically.
+`Fraction`) on 21 sampled tokens at every scale. Below that the error term swallows the
+margin: the answer is still right, but only empirically. A finer probe shows the split
+matters, not only the product: at S*Sx = 2^22, (S, Sx) = (2^13, 2^9) proves (gap
++2,093,215) while (2^12, 2^10) does not (gap -251,816), and 2^21 fails either way.
 
 Cost: after a one-time quantization of the weights, one certificate is an int64 matmul
 plus O(V) work: 1.44-1.68 s per query, against **114 ms** for the dense float head
