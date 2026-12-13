@@ -140,7 +140,8 @@ def main():
                    "rivals_above_lo_a": r["rivals_above_lo_a"],
                    "max_E": r["max_E"], "median_E": r["median_E"],
                    "top2_gap": gap, "top2_winner": t1, "top2_runner_up": t2,
-                   "gap_over_2E": gap > 2 * r["max_E"]}
+                   # E is in scaled integer units, the gap in float64 score units
+                   "gap_over_2E": gap * S * Sx > 2 * r["max_E"]}
             rows.append(row)
             results["per_prompt"].append(row)
         proven = [x for x in rows if x["proven"]]

@@ -76,6 +76,14 @@ What XL offers and what does not transfer is in
 python benchmarks/xl/run_xl_bench.py --xeno-lang <path to a xeno-lang checkout>
 ```
 
+## Research notes
+
+[`docs/research.md`](docs/research.md) indexes every experiment with its measured headline. On the real Qwen2.5-0.5B head (CPU):
+
+- the full-vocabulary argmax (151,936 tokens) is *proven* exactly with a Kulisch accumulator in 2,133 s - no error term, exact rational arithmetic;
+- a proven rounding-error certificate decides the same argmax by integer comparisons alone from `S*Sx = 2^22`, at 13.8x the cost of the dense head (a proof, not a speedup);
+- the exact sampler's law passes a chi-square test (200k draws per run, max 8.37 against the 11.07 critical value at df 5).
+
 ## Guarantees, and what they rest on
 
 All guarantees are conditional on truthful inputs; the library checks what a skipping algorithm *can* check:
