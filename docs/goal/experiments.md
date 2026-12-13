@@ -268,6 +268,11 @@ only, and the interval is checked to contain the exact rational score (computed 
 `Fraction`) on 21 sampled tokens at every scale. Below 2^23 the error term swallows the
 margin: the answer is still right, but only empirically.
 
+Cost: after a one-time quantization of the weights, one certificate is an int64 matmul
+plus O(V) work: 1.44-1.68 s per query, against **114 ms** for the dense float head
+(13.8x slower) - int64 matmul gets no BLAS. So the certificate is a *proof*, not a
+speedup; what it buys is a decision with no floating-point assumption.
+
 Inspired by `xeno-exact-numerics` (Kulisch accumulation, exact dot products),
 `xpv4` (proven AABB page bound including rounding error) and `xeno-photon`
 (signed-interval pruning): the point is that the error bound is *proven*, not measured.
