@@ -20,6 +20,8 @@ each linked document.
 | 12 | Kulisch exact LM-head scores | exact scores (no error term) confirm the M8 interval with 0/164 violations and use only 6-12% of it; exact argmax on the scanned subset; full vocabulary extrapolated at ~41 min | [`goal/M9-kulisch.md`](goal/M9-kulisch.md) |
 | 13 | XL float kernels | XL's SIMD matcher fires on 5 of 6 float loops: 1.65-2.20x over GCC's SSE on reductions, 4.7-6.0x over scalar; the softmax `exp` pass is not vectorized | [`goal/M11-xl-float.md`](goal/M11-xl-float.md) |
 | 14 | Vocabulary reordering before paging | SimHash+Gray order evaluates 1.0-1.1 points fewer tokens than a projection sort (97.5% vs 98.5% at page size 32) and cuts the widest page by 8-13%, though the mean page width does not shrink | [`goal/M13-reorder.md`](goal/M13-reorder.md) |
+| 15 | Optimal adaptive read order | exact minimax DP on small instances: `greedy` is within 2.5% of the optimal expected reads (1.98 vs 1.93) and equal in the worst case (5), so scheduling has little left | [`goal/M21-optimal-order.md`](goal/M21-optimal-order.md) |
+| 16 | Exact sampler law (chi-square) | 200k draws per run, 5 seeds, caps 64/2/0 (the fallback included): every chi-square below the 0.05 critical value (max 8.37 vs 11.07, df 5) | [`../benchmarks/sampler_chi2.py`](../benchmarks/sampler_chi2.py) |
 
 ## Supporting documents
 
