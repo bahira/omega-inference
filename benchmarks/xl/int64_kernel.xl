@@ -1,0 +1,40 @@
+// Integer-domain kernels for omega-inference, to test whether XL's SIMD
+// pattern matcher fires on i64 (xlc.py's vtype/vload/vbin only know f32 and
+// i32, and reductions/running max require the f32 vector kind):
+//   - int64 dot product    acc += w[i] * x[i]
+//   - int64 running max    if x[i] > m { m = x[i] }
+//   - Freivalds projection out[a] = sum_j T[a][j] * r[j]   (C x C matrix)
+//
+// N = 2^18 i64 elements (2 MB per array) keeps a run short.
+// C = 128 rows/cols, the matrix size Freivalds checks use.
+
+const N: usize = 262144
+const C: usize = 128
+
+// dot product of two i64 vectors
+@export
+fn i64_dot(w: i64[N], x: i64[N]) -> i64 {
+  let acc: i64 = 0
+  for i in 0..N { acc += w[i] * x[i] }
+  return acc
+}
+
+// running max over an i64 vector
+@export
+fn i64_max(x: i64[N]) -> i64 {
+  let m: i64 = x[0]
+  for i in 0..N {
+    if x[i] > m { m = x[i] }
+  }
+  return m
+}
+
+// the Freivalds projection for every row: out[a] = sum_j T[a][j] * r[j]
+@export
+fn i64_proj(out: i64[C], T: i64[C][C], r: i64[C]) -> void {
+  for a in 0..C {
+    let acc: i64 = 0
+    for j in 0..C { acc += T[a, j] * r[j] }
+    out[a] = acc
+  }
+}

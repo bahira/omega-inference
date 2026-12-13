@@ -6,15 +6,6 @@ All notable changes to omega-inference. This project follows
 
 ## [Unreleased]
 
-### Fixed
-- `expert_argmax`'s center (ball) bound could be smaller than the true maximum
-  score when the center was not the midpoint (it subtracted the center twice),
-  which could certify a wrong winner. It now uses the sound bound
-  `g*(c_j - c_a) + g*floor(sqrt(2)*R2)`, covered by
-  `test_center_ball_bound_is_sound`.
-- `benchmarks/lazy_head.c` and `lazy_head_batch.c`: the same unsound ball bound
-  (`c[j] + (R - |c[j]|)`) is now `c[j] + R`.
-
 ### Added
 - `benchmarks/real_model_rounded_bounds.py`: the Qwen2.5-0.5B head argmax is
   *proven* by integer-only comparisons from `S*Sx = 2^22` (favorable split;
@@ -27,6 +18,20 @@ All notable changes to omega-inference. This project follows
   2^63 (6.7x the i64 cost).
 - CI matrix extended to Windows and macOS.
 - `publish.yml`: PyPI trusted publishing (OIDC), no stored token.
+
+## [0.2.1] - 2026-12-13
+
+### Fixed
+- `expert_argmax`'s center (ball) bound could be smaller than the true maximum
+  score when the center was not the midpoint (it subtracted the center twice),
+  which could certify a wrong winner. It now uses the sound bound
+  `g*(c_j - c_a) + g*floor(sqrt(2)*R2)`, covered by
+  `test_center_ball_bound_is_sound`.
+- `benchmarks/lazy_head.c` and `lazy_head_batch.c`: the same unsound ball bound
+  (`c[j] + (R - |c[j]|)`) is now `c[j] + R`.
+
+### Added
+- Tests for the `acquire` API edges and for forged certificates.
 
 ## [0.2.0] - 2026-12-12
 

@@ -1,0 +1,131 @@
+# M20 - Kulisch dot product in numpy int64 exponent buckets
+
+`benchmarks/kulisch_numpy.py` (this milestone's artifact).
+
+## Hypothesis
+
+The exact (Kulisch) dot product of float64 values can be made much faster than the
+per-term Python big-int accumulator of M9 by doing the mantissa arithmetic in numpy
+`int64`, bucketing terms by exponent, and combining the buckets with Python ints
+only at the end - while staying **bit-exact**.
+
+M9 (`benchmarks/real_model_kulisch.py`) accumulates `{exponent: big int}` with one
+big-int multiply per term and reaches ~62-102 tokens/s on the Qwen2.5-0.5B head
+(896-dim rows), i.e. ~41 min for the full vocabulary. The bottleneck is the Python
+loop with a big-int multiply and a dict update per term. Numpy can multiply whole
+vectors at once; the only obstacle is that a product of two 53-bit mantissas needs
+up to 106 bits and does not fit in `int64`.
+
+## Derivation
+
+### Exact dyadics
+
+Every float64 `x` is `x = m * 2^e` with `m` an integer, `|m| < 2^53`. `np.frexp`
+gives `x = frac * 2^exp` with `frac` in `[0.5, 1)`, and `frac` has at most 53
+significant bits, so `m = frac * 2^53` is an exact integer (`np.ldexp(frac, 53)`)
+and `e = exp - 53`. No rounding happens in this step. For the dot product
+
+```
+s_j = b_j + sum_i W[j,i] * h[i]
+```
+
+each term is `m_W * m_h * 2^(e_W + e_h)`, so the exact sum is obtained by
+accumulating `m_W * m_h` into the bucket `e = e_W + e_h` and normalizing once.
+
+### Splitting the mantissa product
+
+A 53-bit mantissa splits into two 27-bit limbs, `m = hi*2^27 + lo` with
+`lo = m & (2^27-1)` in `[0, 2^27)` and `hi = m >> 27` in `[-2^26, 2^26)`. Then
+
+```
+m_W * m_h = L2*2^54 + L1*2^27 + L0
+L2 = hi_W*hi_h            |L2| < 2^52
+L1 = hi_W*lo_h + lo_W*hi_h  |L1| < 2^54
+L0 = lo_W*lo_h            |L0| < 2^54
+```
+
+Each limb product fits comfortably in `int64`, and the identity holds for
+negative mantissas too (the floor decomposition `m = (m>>27)*2^27 + (m & mask)`
+is exact in two's-complement arithmetic).
+
+### Overflow bound and chunking
+
+For a bucket, the int64 accumulator sums the limb products over all terms in that
+bucket. With `H` terms in one bucket the worst case is `H * 2^54`. `int64` holds
+up to `2^63 - 1`, so a chunk of `CHUNK` terms is safe iff
+
+```
+CHUNK * 2^54 < 2^63   <=>   CHUNK < 2^9 = 512.
+```
+
+The implementation uses `CHUNK = 256`, i.e. `256 * 2^54 = 2^62 < 2^63`: at most
+half the int64 range, so even a bucket that receives every term of the chunk
+cannot overflow. `|L2| < 2^52` is far below this bound.
+
+### Why chunking is exact
+
+Addition of integers is associative and exact as long as no intermediate sum
+leaves the int64 range, which the bound above guarantees. For each chunk and each
+bucket, the three int64 limb sums `S0, S1, S2` satisfy
+
+```
+sum_terms (m_W * m_h) = S2*2^54 + S1*2^27 + S0
+```
+
+exactly (the identity is linear, and `S2*2^54 + S1*2^27 + S0` is evaluated as a
+Python int, so overlapping carries between limbs are handled without loss). Each
+chunk's contribution is added to the Python-int dict `acc[e]`, and the final
+normalization
+
+```
+e_min = min(acc);  total = sum_e acc[e] << (e - e_min)
+```
+
+is again exact - Python ints are unbounded. Hence the result is the exact dyadic
+value; there is no epsilon anywhere.
+
+## Method
+
+- Reference `exact_dot_py`: the M9 scheme - `as_integer_ratio` per term, one
+  big-int multiply, one dict update.
+- Fast `exact_dot_np`: `frexp/ldexp` mantissas, 27-bit limb split, int64 bucket
+  sums in chunks of 256, Python-int fold.
+- Both return a canonical dyadic `(num, e)` with common factors of 2 stripped, so
+  two equal values compare as equal tuples regardless of representation.
+- Random exactness: 200 adversarial rows (random length 1-400, signs, sparse
+  zeros, exact subnormals, exponents in `[-1060, 1000]`), `exact_dot_np` vs
+  `exact_dot_py` on every row; a `fractions.Fraction` sum on the first 20 rows.
+- Real head: `Qwen/Qwen2.5-0.5B` (cached, `local_files_only=True`), prompt
+  `"The capital of France is"`, `h` (H = 896) and the LM head `W` (V = 151936);
+  164 tokens = top 64 by float logit + 100 random. For each token the numpy exact
+  score is compared with `exact_dot_py` and with M9's `exact_score`, as exact
+  rational values.
+- Speed: wall time of the 164 exact scores for both implementations on the same
+  machine, then extrapolated to the full vocabulary.
+
+Reproduce:
+
+```
+python benchmarks/kulisch_numpy.py
+python benchmarks/kulisch_numpy.py --real
+```
+
+## Measured (this machine)
+
+<!--MEASURED-->
+
+## Honest limits
+
+- **Loaded machine.** Timings are wall-clock on a shared CPU; absolute tokens/s
+  move with machine load. Only the ratio on the same run is meaningful.
+- **Same `h`.** Exactness is over the float64 values the model produced; the
+  float32 forward pass that computed `h` is unchanged. A different prompt or `h`
+  changes the answer.
+- **Subset for the real head.** The full 151936-token scan is extrapolated from
+  the subset, not run; the exactness comparison covers the 164 sampled tokens.
+- **Speed of the reference.** `exact_dot_py` is the M9 algorithm measured in this
+  script; M9's own run reported ~62-102 tokens/s under different load.
+- **Exponent span.** The bucket array has one slot per distinct exponent value in
+  a row; for pathological spans (thousands of bits, subnormals) the arrays are
+  larger but still exact. The int64 chunk bound does not depend on the span.
+- 0.5B head; cost is linear in V for fixed H.

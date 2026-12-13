@@ -24,6 +24,10 @@ READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 | M9 | Kulisch exact head scores | `benchmarks/real_model_kulisch.py`: exact scores confirm the interval (0/164 violations, 6-12% of it used) and the subset argmax; full scan extrapolated at ~41 min | done |
 | M10 | Freivalds verification | `benchmarks/freivalds_verify.py`: O(dC+C^2) check, one-sided 1/q error, measured rejection rates match theory, 37-62x faster than pure recompute | done (follow-up: numpy score path) |
 | M11 | XL float SIMD kernel | `benchmarks/xl/float_kernel.xl`: XL emits AVX2 for 5 of 6 float loops; 1.65-2.20x over GCC SSE on reductions, 4.7-6.0x over scalar | done |
+| M12 | Survey the bahira repos for untapped ideas | `docs/goal/M12-repos-survey.md` ranks 5 candidates with evidence tags and falsifiers; the Hölder bound was tested and rejected | done |
+| M13 | Vocabulary reordering before paging | `benchmarks/real_model_reorder.py`: SimHash+Gray evaluates 1.0-1.1 points fewer tokens and cuts the widest page by 8-13% | done |
+| M14 | Certified polynomial activations | `benchmarks/certified_activation.py`: interval image of a polynomial activation with a rigorous remainder; 0 false proofs vs the oracle | in progress |
+| M15 | Error-aware page pruning of the real head | `benchmarks/real_model_error_pages.py`: proven page bound (box + rounding error), tokens evaluated far below V, 0 unproven prompts | in progress |
 
 All milestones are done. Verified: 10/10 unit tests green, CI green (4 jobs), Pages
 deployed and served (200), the XL kernels bit-identical to Python (margin table,

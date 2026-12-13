@@ -2,9 +2,9 @@ cff-version: 1.2.0
 message: "If you use this research artifact, please cite it."
 title: "omega-inference"
 type: software
-version: 0.2.0
+version: 0.2.1
 doi: 10.5281/zenodo.25119791
-date-released: 2026-12-12
+date-released: 2026-12-13
 license: Apache-2.0
 repository-code: "https://github.com/bahira/omega-inference"
 authors:
