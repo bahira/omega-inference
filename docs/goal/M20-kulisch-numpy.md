@@ -112,7 +112,43 @@ python benchmarks/kulisch_numpy.py --real
 
 ## Measured (this machine)
 
-<!--MEASURED-->
+Machine: Intel64 Family 6 Model 142, Windows, Python 3.10.4, numpy 2.2.6,
+torch 2.9.1+cpu, transformers 5.15.0. CPU only, and **many other jobs were running
+on the same machine** (several python benchmarks, model loads), so absolute
+timings varied by a factor of several between runs; the py/np ratio below comes
+from one single run on the same load.
+
+Random exactness (200 rows, 40195 terms total):
+
+| quantity | value |
+|---|---|
+| np-vs-py mismatches | 0 / 200 |
+| Fraction cross-check | 20 rows, 0 mismatches |
+| forced chunked path (600 terms, one bucket) | equal |
+| exact_dot_py | 1.531 s |
+| exact_dot_np | 1.408 s |
+
+Real head (Qwen2.5-0.5B, V = 151936, H = 896, 164 tokens = top 64 + 100 random):
+
+| quantity | exact_dot_py | exact_dot_np |
+|---|---|---|
+| time for 164 tokens | 1.753 s | 0.328 s |
+| tokens/s | 94 | 500 |
+| extrapolated full vocabulary | 1624 s (~27 min) | 304 s (~5 min) |
+
+| check | value |
+|---|---|
+| np-vs-py mismatches | 0 / 164 |
+| np-vs-M9 `exact_score` mismatches | 0 / 164 |
+| subset exact argmax (py / np / float) | 12095 / 12095 / 12095 |
+
+Reading: the numpy bucket accumulator is **5.3x** faster than the Python big-int
+accumulator on the 896-dim head, with bit-identical exact scores (0 mismatches
+against both the reference and M9's independent implementation). On short random
+rows (average 200 terms) there is no gain - numpy's fixed per-call overhead is
+of the same order as the whole Python loop - so the win is specific to the long
+rows that matter here. The full-vocabulary exact scan drops from ~27 min to
+~5 min by extrapolation.
 
 ## Honest limits
 

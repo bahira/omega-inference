@@ -283,18 +283,31 @@ def check_real(top_k=64, n_random=100, seed=0, results=None):
           f"| agree {subset[win_py] == subset[win_np]}")
     assert mism == 0 and mism_m9 == 0, "real-model exactness check failed"
 
+    if results is not None:
+        results["real"] = dict(V=int(V), H=int(H), load_s=load, subset=n,
+                               dt_py=dt_py, dt_np=dt_np, mismatches=mism,
+                               mismatches_m9=mism_m9,
+                               argmax_py=subset[win_py], argmax_np=subset[win_np],
+                               float_argmax=int(np.argmax(logits)))
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", action="store_true", help="also verify on the Qwen2.5-0.5B head")
     ap.add_argument("--trials", type=int, default=200)
+    ap.add_argument("--json", help="also write the raw measurements to this JSON file")
     a = ap.parse_args()
 
     print(f"machine {platform.processor() or platform.machine()} | {platform.system()} "
           f"| python {platform.python_version()} | numpy {np.__version__}")
-    check_random(trials=a.trials)
+    results = {"numpy": np.__version__, "python": platform.python_version()}
+    check_random(trials=a.trials, results=results)
     if a.real:
-        check_real()
+        check_real(results=results)
+    if a.json:
+        import json
+        Path(a.json).write_text(json.dumps(results, indent=2))
+        print(f"[json] raw measurements written to {a.json}")
 
 
 if __name__ == "__main__":
