@@ -17,9 +17,9 @@ All notable changes to omega-inference. This project follows
 
 ### Added
 - `benchmarks/real_model_rounded_bounds.py`: the Qwen2.5-0.5B head argmax is
-  *proven* by integer-only comparisons from `S*Sx = 2^23`, with a proven
-  rounding-error term checked against exact rational scores (13.8x the cost of
-  the dense head: a proof, not a speedup).
+  *proven* by integer-only comparisons from `S*Sx = 2^22` (favorable split;
+  `2^21` fails), with a proven rounding-error term checked against exact
+  rational scores (13.8x the cost of the dense head: a proof, not a speedup).
 - `benchmarks/qwen_tok_s.py`: decode tokens/s on Qwen2.5-0.5B (CPU), the head's
   share of a step, and the certified head in the decode loop.
 - XL port of the exact envelope sampler (same draws and reads with the same RNG
