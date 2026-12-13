@@ -16,6 +16,7 @@ each linked document.
 | 8 | XL (xeno-lang) kernels | margin table 402-548x vs pure Python (10-49x vs numpy), `acquire` 79-187x with identical reads, exact sampler 345x (same draws); a hand-written 128-bit integer table is exact 13x beyond 2^63 at 6.7x the i64 cost | [`goal/xl-benchmarks.md`](goal/xl-benchmarks.md) |
 | 9 | Token decoding on Qwen2.5-0.5B | 3.58 tok/s baseline on CPU; the head is 18.5% of a step (ceiling x1.23); the certified head loop is 0.15 tok/s | [`goal/experiments.md`](goal/experiments.md) section 11 |
 | 10 | Proven float argmax with integer-only arithmetic | the Qwen2.5-0.5B head argmax is *proven* from S*Sx = 2^23 with a proven rounding-error term; 0 interval violations vs exact rational scores | [`goal/experiments.md`](goal/experiments.md) section 12 |
+| 11 | Freivalds verification of a margin table | O(dC + C^2) check with one-sided error 1/q: 37-62x faster than pure-Python recompute, 2.5-5.5x vs numpy; measured rejection rates match the predictions | [`goal/M10-freivalds.md`](goal/M10-freivalds.md) |
 
 ## Supporting documents
 

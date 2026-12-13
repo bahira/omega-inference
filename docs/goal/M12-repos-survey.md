@@ -152,7 +152,7 @@ re-measured - all quoted figures come from the repos' own READMEs.
 
 ## Outcome (measured, after the survey)
 
-### 3. H?lder exponent bound - tested and rejected
+### 3. Hölder exponent bound - tested and rejected
 
 Implemented as a third sound bound in `expert_argmax` (`|<q,x-c>| <= min(2|g|*Rinf, |g|*R1)`,
 q = g*(e_j - e_a)), then measured against the box+ball bounds on 2000 random instances
@@ -161,8 +161,10 @@ q = g*(e_j - e_a)), then measured against the box+ball bounds on 2000 random ins
 5,602 vs 5,602), 0 oracle mismatches. The falsifier set in the design ("no gain over the
 current bounds means drop it") was hit, so the change was reverted. Reason: with these
 boxes the plain box bound `hi[j]-lo[a]` already dominates both the L2 ball and the
-H?lder bound.
+Hölder bound.
 
 ### 1. Kulisch exact accumulation and 2. Freivalds verification
 
-Being implemented and measured in parallel (`M9-kulisch.md`, `M10-freivalds.md`).
+Freivalds verification is done and measured in `M10-freivalds.md` (one-sided
+error `1/q`, 37-62x faster than recomputing in pure Python). Kulisch exact
+accumulation is being implemented and measured in parallel (`M9-kulisch.md`).
