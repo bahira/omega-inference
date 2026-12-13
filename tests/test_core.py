@@ -137,4 +137,17 @@ class Tests(unittest.TestCase):
    try: slow=m._table(obs)
    finally: core._np=saved
    self.assertEqual(fast,slow)
+ def test_huge_integers_stay_exact(self):
+  # arbitrary precision: far beyond int64, the numpy path must fall back
+  r=random.Random(25)
+  for _ in range(30):
+   d,C=r.randrange(1,6),r.randrange(1,5)
+   big=1<<r.randrange(64,130)
+   m=AffineModel([[r.randint(-5,5)*big for i in range(d)] for j in range(C)],[r.randrange(-3,4)*big for j in range(C)],[0]*d,[2]*d)
+   obs={i:r.randrange(3) for i in range(d) if r.random()<.6}
+   T=m._table(obs)
+   want=[[m.bias[a]-m.bias[j]+sum((m.weights[a][i]-m.weights[j][i])*(obs[i] if i in obs else (m.lower[i] if m.weights[a][i]>=m.weights[j][i] else m.upper[i])) for i in range(d)) for j in range(C)] for a in range(C)]
+   self.assertEqual(T,want)
+   c=m.certify(obs)
+   if c is not None: self.assertTrue(m.verify(c))
 if __name__=='__main__':unittest.main()
