@@ -87,25 +87,34 @@ wrong table was accepted in 1000 trials.
 
 ### 3. Cost: verification vs full recomputation
 
-One complete observation per model, median of 3 runs, model caches warmed.
-"pure" forces the library's pure-Python table (`core._np = None`); "numpy" is
-the library default.
+One complete observation per model, model caches warmed. Each sample is the mean
+of 20 calls (5 for the numpy recompute, 1 for the pure recompute); the reported
+value is the median of 3 samples. "pure" forces the library's pure-Python table
+(`core._np = None`); "numpy" is the library default. `verify + np s` is
+`verify_table(..., use_numpy=True)`: the same check with `s` computed by an int64
+`W @ x` (the exact Python path stays the default and the fallback).
 
-| d | C | verify (pure, ms) | recompute pure (ms) | recompute numpy (ms) | speedup vs pure | speedup vs numpy | theory `d*C/(d+C)` |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 4.697 | 174.490 | 25.944 | **37.1x** | **5.52x** | 21.3 |
-| 128 | 64 | 31.649 | 1951.417 | 84.771 | **61.7x** | **2.68x** | 42.7 |
-| 256 | 128 | 183.525 | 9863.565 | 462.869 | **53.7x** | **2.52x** | 85.3 |
+| d | C | verify pure (ms) | verify + np s (ms) | recompute pure (ms) | recompute numpy (ms) | v+np vs pure | v+np vs numpy | theory `d*C/(d+C)` |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 32 | 7.319 | 6.784 | 275.977 | 18.015 | **40.7x** | **2.66x** | 21.3 |
+| 128 | 64 | 15.092 | 10.220 | 738.036 | 56.067 | **72.2x** | **5.49x** | 42.7 |
+| 256 | 128 | 81.697 | 62.649 | 14194.410 | 372.133 | **226.6x** | **5.94x** | 85.3 |
 
-numpy projection `Ta @ ra` alone, arrays pre-built: 30.4 / 88.9 / 197.7 us.
+Pure verifier alone, for comparison: 37.7x / 2.46x, 48.9x / 3.72x and 173.7x /
+4.56x against the pure and numpy recompute. The score call in isolation,
+`2.650 -> 1.497`, `8.119 -> 5.547`, `35.191 -> 25.722` ms (pure -> numpy,
+1.77x / 1.46x / 1.37x here; 1.2x-3.6x across runs). numpy projection `Ta @ ra`
+alone, arrays pre-built: 16.0 / 34.9 / 121.4 us.
 
 Reading: against the pure-Python table the verifier wins by roughly the predicted
 asymptotic factor (a bit more, because the table's inner loop does more work per
-term: a sign branch and two list updates). Against the numpy table the win is
-only ~2.5x: `_table` is already vectorized per feature, and verification's
-`O(d*C)` score computation is still pure Python, so it now dominates the
-`O(C^2)` projection. The asymptotic advantage is in `d`; the constant is in the
-backend.
+term: a sign branch and two list updates). Against the numpy table it wins by
+2.7x-5.9x. The numpy score path is a modest further win (1.08x-1.48x inside the
+verifier here): it is faster than the Python loop, but converting `W` to an int64
+array costs `O(d*C)` on every call and eats most of it (with prebuilt arrays the
+matmul is microseconds). The asymptotic advantage is in `d`; the constant is in
+the backend and in that conversion. Absolute timings on this shared machine swing
+several-fold between runs; ratios are the stable quantity.
 
 ### 4. Argmax certificate path, end to end
 
@@ -135,14 +144,18 @@ certificate is rejected by `m.verify`.
 - **Structural checks are incomplete.** Zero diagonal plus skew-symmetry does
   not make a matrix a margin table; the projection is what catches the rest
   (with probability `>= 1 - 1/q`).
-- **Integer overflow.** The reference verifier uses Python ints, which never
-  overflow, and `r` entries are small (`r < q`). A numpy `int64` projection needs
-  `|T|max * (q-1) * C < 2^63`: for `d=256, C=128, q=2^16`, `|T| <= 5126` gives
-  about `4.3e10`, far below `2^63`. Larger weights or `q` must stay in Python.
+- **Integer overflow.** The reference path uses Python ints, which never
+  overflow, and `r` entries are small (`r < q`). The optional numpy score path
+  only runs when `d*max|W|*max|x| + max|b| < 2^62` (checked from int64
+  reductions) and otherwise falls back to Python; the guard is conservative, so
+  it can decline a case that would not actually overflow. A numpy `int64`
+  projection needs `|T|max * (q-1) * C < 2^63`: for `d=256, C=128, q=2^16`,
+  `|T| <= 5126` gives about `4.3e10`, far below `2^63`. Larger weights or `q`
+  must stay in Python.
 - **The end-to-end fast path** is `verify_table` + `_winner(T)`; `m.verify(cert)`
   itself recomputes the full table, so it is the baseline being beaten, not the
   fast path. The natural fit is `acquire`, which already maintains `T` in
   `O(C^2)` per read.
 - **Not checked:** adversarial `T` chosen after seeing `r`; partial observations;
-  numpy-accelerated score computation (only the projection was timed in numpy);
-  other tie rules; `C = 1` (the only table is `[[0]]`, trivially accepted).
+  other tie rules; `C = 1` (the only table is `[[0]]`, trivially accepted);
+  caching the int64 `W` array between calls (the conversion is paid every call).

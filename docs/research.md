@@ -19,6 +19,7 @@ each linked document.
 | 11 | Freivalds verification of a margin table | O(dC + C^2) check with one-sided error 1/q: 37-62x faster than pure-Python recompute, 2.5-5.5x vs numpy; measured rejection rates match the predictions | [`goal/M10-freivalds.md`](goal/M10-freivalds.md) |
 | 12 | Kulisch exact LM-head scores | exact scores (no error term) confirm the M8 interval with 0/164 violations and use only 6-12% of it; exact argmax on the scanned subset; full vocabulary extrapolated at ~41 min | [`goal/M9-kulisch.md`](goal/M9-kulisch.md) |
 | 13 | XL float kernels | XL's SIMD matcher fires on 5 of 6 float loops: 1.65-2.20x over GCC's SSE on reductions, 4.7-6.0x over scalar; the softmax `exp` pass is not vectorized | [`goal/M11-xl-float.md`](goal/M11-xl-float.md) |
+| 14 | Vocabulary reordering before paging | SimHash+Gray order evaluates 1.0-1.1 points fewer tokens than a projection sort (97.5% vs 98.5% at page size 32) and cuts the widest page by 8-13%, though the mean page width does not shrink | [`goal/M13-reorder.md`](goal/M13-reorder.md) |
 
 ## Supporting documents
 

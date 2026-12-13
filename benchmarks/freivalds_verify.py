@@ -46,13 +46,38 @@ except ImportError:  # pragma: no cover
     np = None
 
 
-def scores(model, obs):
-    """s = b + W x in O(d*C); obs must cover every feature."""
+def _scores_np(model, xs):
+    """int64 s = b + W x, or None when a value could overflow (scores falls back)."""
+    try:
+        W = np.array(model.weights, dtype=np.int64)
+        b = np.array(model.bias, dtype=np.int64)
+        x = np.array(xs, dtype=np.int64)
+    except OverflowError:  # an entry does not fit int64
+        return None
+    # exact |.| bound without a Python scan: max(v) and -min(v) as Python ints
+    wmax = max(int(W.max()), -int(W.min()))
+    xmax = max(int(x.max()), -int(x.min()))
+    bmax = max(int(b.max()), -int(b.min()))
+    if len(xs) * wmax * xmax + bmax >= 2 ** 62:
+        return None
+    return (b + W @ x).tolist()
+
+
+def scores(model, obs, use_numpy=False):
+    """s = b + W x in O(d*C); obs must cover every feature.
+
+    use_numpy takes the int64 fast path only when numpy is installed and every
+    intermediate fits int64; the exact Python path is the default and fallback.
+    """
     obs = model._observations(obs)
     d = len(model.lower)
     if len(obs) != d:
         raise ValueError("scores needs every feature observed")
     xs = [obs[i] for i in range(d)]
+    if use_numpy and np is not None:
+        fast = _scores_np(model, xs)
+        if fast is not None:
+            return fast
     return [b + sum(w * x for w, x in zip(row, xs)) for row, b in zip(model.weights, model.bias)]
 
 
@@ -79,11 +104,12 @@ def projection_ok(T, s, r):
     return all(sum(t * rj for t, rj in zip(row, r)) == sa * total - dot for row, sa in zip(T, s))
 
 
-def verify_table(model, obs, T, r, q):
+def verify_table(model, obs, T, r, q, use_numpy=False):
     """Probabilistic check of a claimed margin table.
 
     True is certain for a correct T; for a wrong T it returns False with
-    probability >= 1 - 1/q. r must have C entries in [0, q).
+    probability >= 1 - 1/q. r must have C entries in [0, q). use_numpy only
+    selects the int64 score path (see scores); the check itself is unchanged.
     """
     C = len(model.bias)
     r = list(r)
@@ -91,7 +117,7 @@ def verify_table(model, obs, T, r, q):
         raise ValueError("bad r/q")
     if not structure_ok(T, C):
         return False
-    return projection_ok(T, scores(model, obs), r)
+    return projection_ok(T, scores(model, obs, use_numpy=use_numpy), r)
 
 
 def make_model(rng, d, C):
@@ -173,7 +199,12 @@ def exp_rejection(trials=1000):
 
 
 def exp_timing():
-    """verify_table vs full recomputation, pure Python and numpy paths."""
+    """verify_table vs full recomputation, pure Python and numpy paths.
+
+    Each sample is the mean of number calls (20 for the verifier and scores,
+    5 for the numpy recompute, 1 for the pure recompute); the reported value
+    is the median of 3 samples.
+    """
     import omega_inference.core as core
     out = {}
     q = 1 << 16
@@ -184,11 +215,19 @@ def exp_timing():
         T = m._table(obs)
         r = [rng.randrange(q) for _ in range(C)]
         assert verify_table(m, obs, T, r, q)
+        if np is not None:
+            assert scores(m, obs, use_numpy=True) == scores(m, obs)
+            assert verify_table(m, obs, T, r, q, use_numpy=True)
         m._table(obs)  # warm the model's caches
         row = {
-            "verify_ms": ms(timeit(lambda: verify_table(m, obs, T, r, q))),
-            "recompute_ms": ms(timeit(lambda: m._table(obs))),
+            "verify_ms": ms(timeit(lambda: verify_table(m, obs, T, r, q), number=20)),
+            "recompute_ms": ms(timeit(lambda: m._table(obs), number=5)),
         }
+        if np is not None:
+            row["verify_np_scores_ms"] = ms(timeit(lambda: verify_table(m, obs, T, r, q, use_numpy=True), number=20))
+        row["scores_ms"] = ms(timeit(lambda: scores(m, obs), number=20))
+        if np is not None:
+            row["scores_np_ms"] = ms(timeit(lambda: scores(m, obs, use_numpy=True), number=20))
         saved, core._np = core._np, None
         try:
             row["recompute_pure_ms"] = ms(timeit(lambda: m._table(obs)))
@@ -200,7 +239,14 @@ def exp_timing():
         if np is not None:
             Ta, ra = np.array(T, dtype=np.int64), np.array(r, dtype=np.int64)
             row["np_projection_us"] = round(timeit(lambda: Ta @ ra, number=1000) * 1e6, 1)
+            row["np_scores_speedup"] = round(row["verify_ms"] / row["verify_np_scores_ms"], 2)
+            row["verify_np_vs_pure"] = round(row["recompute_pure_ms"] / row["verify_np_scores_ms"], 1)
+            row["verify_np_vs_numpy"] = round(row["recompute_ms"] / row["verify_np_scores_ms"], 2)
         out[f"d{d}_C{C}"] = row
+    # the int64 guard must fall back to the exact path instead of overflowing
+    if np is not None:
+        big = AffineModel([[2 ** 62, -2 ** 62]], [0], [0, 0], [1, 1])
+        assert scores(big, {0: 1, 1: 1}, use_numpy=True) == scores(big, {0: 1, 1: 1}) == [0]
     return out
 
 
