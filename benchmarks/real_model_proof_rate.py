@@ -65,6 +65,30 @@ PROMPTS = [
 SCALES = [(2 ** 13, 2 ** 9), (2 ** 14, 2 ** 10)]
 
 
+class CachedProver(HeadProver):
+    """HeadProver with the weight-only quantization shared across prompts.
+
+    Same math: wq, o and row_abs depend only on W, b and the scales, so they are
+    computed once per (S, Sx) instead of once per prompt. certify() is unchanged.
+    """
+
+    _wq, _o, _row_abs = {}, {}, {}
+
+    def __init__(self, h, W, b, S, Sx):
+        self.S, self.Sx = S, Sx
+        self.V, self.H = W.shape
+        if S not in CachedProver._wq:
+            CachedProver._wq[S] = np.rint(W * S).astype(np.int64)
+            CachedProver._row_abs = np.abs(W).sum(axis=1)
+        if (S, Sx) not in CachedProver._o:
+            CachedProver._o[(S, Sx)] = np.rint(b * S * Sx).astype(np.int64)
+        self.wq = CachedProver._wq[S]
+        self.o = CachedProver._o[(S, Sx)]
+        self.row_abs = CachedProver._row_abs
+        self.hq = np.rint(h * Sx).astype(np.int64)
+        self.h_abs = np.abs(h).sum()
+
+
 def load_all(prompts):
     """Last-position hidden state and float32 logits of every prompt, plus W, b."""
     tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
@@ -132,7 +156,7 @@ def main():
             w64 = int(np.argmax(s64))
             w32 = int(np.argmax(logits32[p]))
             t1, t2, gap = top2(s64)
-            r = HeadProver(h, W, b, S, Sx).certify()
+            r = CachedProver(h, W, b, S, Sx).certify()
             row = {"prompt": p, "S": S, "Sx": Sx, "proven": bool(r["proven"]),
                    "winner": r["winner"], "winner_is_float64_argmax": r["winner"] == w64,
                    "winner_is_float32_argmax": r["winner"] == w32,
@@ -188,7 +212,7 @@ def main():
         for k in range(20, 25):
             for a in range(max(8, k - 14), min(17, k - 5) + 1, 2):
                 S, Sx = 2 ** a, 2 ** (k - a)
-                r = HeadProver(h, W, b, S, Sx).certify()
+                r = CachedProver(h, W, b, S, Sx).certify()
                 row = {"product_log2": k, "S_log2": a, "Sx_log2": k - a,
                        "proven": bool(r["proven"]), "tightest_gap": r["tightest_gap"],
                        "rivals_above_lo_a": r["rivals_above_lo_a"], "max_E": r["max_E"]}
@@ -221,7 +245,7 @@ def main():
     dense32 = median_ms(lambda: W32 @ h32)
     cert = {}
     for S, Sx in SCALES:
-        prover = HeadProver(h, W, b, S, Sx)
+        prover = CachedProver(h, W, b, S, Sx)
         cert[f"2^{int(math.log2(S * Sx))}"] = median_ms(prover.certify, repeat=5)
     results["cost"] = {"dense_float64_ms": dense64, "dense_float32_ms": dense32,
                        "certify_ms": cert,
