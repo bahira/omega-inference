@@ -17,6 +17,8 @@ each linked document.
 | 9 | Token decoding on Qwen2.5-0.5B | 3.58 tok/s baseline on CPU; the head is 18.5% of a step (ceiling x1.23); the certified head loop is 0.15 tok/s | [`goal/experiments.md`](goal/experiments.md) section 11 |
 | 10 | Proven float argmax with integer-only arithmetic | the Qwen2.5-0.5B head argmax is *proven* from S*Sx = 2^23 with a proven rounding-error term; 0 interval violations vs exact rational scores | [`goal/experiments.md`](goal/experiments.md) section 12 |
 | 11 | Freivalds verification of a margin table | O(dC + C^2) check with one-sided error 1/q: 37-62x faster than pure-Python recompute, 2.5-5.5x vs numpy; measured rejection rates match the predictions | [`goal/M10-freivalds.md`](goal/M10-freivalds.md) |
+| 12 | Kulisch exact LM-head scores | exact scores (no error term) confirm the M8 interval with 0/164 violations and use only 6-12% of it; exact argmax on the scanned subset; full vocabulary extrapolated at ~41 min | [`goal/M9-kulisch.md`](goal/M9-kulisch.md) |
+| 13 | XL float kernels | XL's SIMD matcher fires on 5 of 6 float loops: 1.65-2.20x over GCC's SSE on reductions, 4.7-6.0x over scalar; the softmax `exp` pass is not vectorized | [`goal/M11-xl-float.md`](goal/M11-xl-float.md) |
 
 ## Supporting documents
 
@@ -26,6 +28,8 @@ each linked document.
   runtime, benchmark methodology).
 - [`goal/xl-applicability.md`](goal/xl-applicability.md): what transfers to
   omega-inference and what does not.
+- [`goal/M12-repos-survey.md`](goal/M12-repos-survey.md): techniques from the other
+  `bahira` repositories, ranked, with the ones tested and rejected.
 - [`PUBLICATION.md`](PUBLICATION.md): the public artifacts (PyPI, DOI, releases).
 
 ## Reproduce

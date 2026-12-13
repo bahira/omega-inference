@@ -1,0 +1,63 @@
+// Float-domain kernels for omega-inference: the passes of a softmax over a
+// vocabulary, and the weighted sums built on them.
+//
+// XL's SIMD matcher vectorizes a for loop only when its whole body is one
+// recognized pattern (xlc.py: vplan / gen_vec_for):
+//   reduction    acc += f(i)
+//   running max  if f(i) > m { m = f(i) }
+//   store        out[... + i] = f(i)   or   out[... + i] += f(i)
+// with element loads at `... + i` and elementwise float ops (+ - * /, casts,
+// fabs, round, clamp). Each loop below is deliberately one such pattern, so it
+// should get an AVX2 body; vexp is the counter-example (exp is a libm call,
+// outside the whitelist).
+//
+// N = 2^20: one f32 per vocabulary entry, the array size the benchmark uses.
+
+const N: usize = 1048576
+
+// max pass of a numerically stable softmax: m = max_i x[i]
+@export
+fn vmax(x: f32[N]) -> f32 {
+  let m: f32 = -3.402823466e38
+  for i in 0..N {
+    if x[i] > m { m = x[i] }
+  }
+  return m
+}
+
+// denominator pass: sum_i x[i] (x already exponentiated)
+@export
+fn vsum(x: f32[N]) -> f32 {
+  let acc: f32 = 0.0
+  for i in 0..N { acc += x[i] }
+  return acc
+}
+
+// weighted sum: sum_i w[i] * x[i] (expectation over the vocabulary)
+@export
+fn vdot(w: f32[N], x: f32[N]) -> f32 {
+  let acc: f32 = 0.0
+  for i in 0..N { acc += w[i] * x[i] }
+  return acc
+}
+
+// normalize probabilities in place-ish: out[i] = x[i] * s  (s = 1/Z)
+@export
+fn vscale(out: f32[N], x: f32[N], s: f32) -> void {
+  for i in 0..N { out[i] = x[i] * s }
+}
+
+// accumulate a weighted value: out[i] += w[i] * x[i]
+@export
+fn vaxpy(out: f32[N], w: f32[N], x: f32[N]) -> void {
+  for i in 0..N { out[i] += w[i] * x[i] }
+}
+
+// the exp pass of softmax: NOT vectorized by XL, exp is a libm call and the
+// matcher only knows fabs / round / clamp. Kept as the honest counter-example.
+@export
+fn vexp(x: f32[N], m: f32) -> f32 {
+  let acc: f32 = 0.0
+  for i in 0..N { acc += exp(x[i] - m) }
+  return acc
+}
