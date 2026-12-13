@@ -44,16 +44,16 @@ intrinsics - GCC auto-vectorizes what it can.
 | XL feature | Verdict for omega-inference | Why |
 |---|---|---|
 | Static array shapes + shape generics (`f32[S][S]`, monomorphization) | **usable** | one source kernel for d/C = 64/32, 128/64, 256/128; the C symbol is generated per shape |
-| `i64` integer arithmetic | **usable with a limit** | same contract as the numpy fast path in `core.py`: the caller must keep values below 2^63. XL has no arbitrary precision, so the pure-Python path stays the reference |
+| `i64` integer arithmetic | **usable with a limit, improvable** | same contract as the numpy fast path in `core.py`: the caller must keep values below 2^63. XL has no builtin bigint, but `margin_table_i128.xl` builds a 128-bit integer from i64 words and reproduces the exact Python table 13x beyond 2^63 (6.7x the i64 cost); a variable-width bigint would be the same struct with more words. The pure-Python path stays the reference |
 | Compiles to C99, `@export` manifest | **usable** | a C driver (or a Python `ctypes` binding) can call the kernel; `benchmarks/xl/driver.c` does |
 | AVX2/FMA SIMD codegen | **does not apply to this kernel** | the generated C contains no `_mm256` intrinsics from XL: its pattern matcher targets float map/reduction loops, not an integer table update. GCC still auto-vectorizes the emitted C (`-fopt-info-vec`: inner loop vectorized with 32-byte vectors), and that is where the speed comes from |
 | `@align(n)` struct-of-arrays | **usable later** | would give cache-line-aligned planes if the table ever becomes a struct-based state |
 | Parity-before-timing benchmark methodology | **usable now** | already adopted here: `driver.c` compares the XL table to the C reference before timing; omega's own suite compares to dense oracles |
 | Exact fixed-width accumulators (Kulisch / bf16 buckets) | **interesting, not needed yet** | relevant to exact float sampling, not to integer margins |
 | `lib/xpv4.xl` proven AABB bound | **conceptually relevant** | a bound that includes rounding error is the same certificate template as the affine margin bound |
-| Arbitrary-precision integers | **not available** | widest XL scalar is `u64/i64`; a bigint margin table would need a hand-written multi-word integer layer |
+| Arbitrary-precision integers | **not builtin, but buildable** | widest XL scalar is `u64/i64`; `benchmarks/xl/margin_table_i128.xl` implements an exact 128-bit integer from i64 words (add, neg, mul, compare) and matches Python beyond 2^63. True arbitrary precision needs a variable-width representation |
 | Dict-based observations (`obs: dict[int, int]`) | **not available** | the kernel takes flat arrays plus a `known` mask; the caller converts |
-| Closures / first-class functions | **not available** | `expert_argmax` takes expert callbacks, so it cannot be ported without restructuring |
+| Closures / first-class functions | **not available** | `expert_argmax` takes expert callbacks, so it cannot be ported without changing its interface (eager arrays lose the skipping); XL has no function pointers |
 | Dynamic shapes | **not available** | every shape is a compile-time constant: one instantiation per (d, C), which is fine for a benchmark but not for a general library |
 | Incremental acquisition (`acquire`) | **ported** | the three strategies are reimplemented in XL and match Python's reads and winner; no dict and no lazy floor cache (the floor is recomputed inline, a `[D][C][C]` cache would not fit on the stack at d=128, C=64) |
 

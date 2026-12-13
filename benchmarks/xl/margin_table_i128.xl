@@ -1,0 +1,102 @@
+// Margin table with a hand-written 128-bit signed integer, to test XL's real
+// integer limit: XL has no bigint type, but nothing stops a library from
+// building one out of i64/u64 words (the same move as the Kulisch accumulator in
+// bench/kernels.xl).
+//
+// I128 = { hi: i64, lo: u64 } is the two's-complement value hi*2^64 + lo.
+// Operations: from i64, add, neg, mul of two i64 (32-bit split, exact in u64),
+// compare. The table below mirrors core.py's AffineModel._table in I128:
+//   T[a][j] = b[a]-b[j] + sum_i (W[a][i]-W[j][i]) * x_i
+// and the winner uses the same tie rule, from I128 comparisons only.
+//
+// The caller still has to bound the range (I128 is fixed width), but the range
+// is 2^126 around zero instead of 2^62: the same table works with weights like
+// 2^60 that make the i64 kernel overflow.
+
+struct I128 { hi: i64 lo: u64 }
+
+fn from_i64(x: i64) -> I128 {
+  let r: I128
+  r.hi = x >= 0 ? 0 : -1
+  r.lo = u64(x)
+  return r
+}
+
+fn neg(a: I128) -> I128 {
+  let r: I128
+  r.lo = ~a.lo + 1
+  r.hi = ~a.hi + (r.lo == 0 ? 1 : 0)
+  return r
+}
+
+fn add(a: I128, b: I128) -> I128 {
+  let r: I128
+  r.lo = a.lo + b.lo
+  r.hi = a.hi + b.hi + (r.lo < a.lo ? 1 : 0)
+  return r
+}
+
+fn sub(a: I128, b: I128) -> I128 { return add(a, neg(b)) }
+
+fn lt(a: I128, b: I128) -> bool {
+  if a.hi != b.hi { return a.hi < b.hi }
+  return a.lo < b.lo
+}
+
+fn le(a: I128, b: I128) -> bool { return !lt(b, a) }
+
+// exact i64*i64 in I128: magnitudes split in 32-bit halves, all products < 2^64
+fn mul(x: i64, y: i64) -> I128 {
+  let negx: bool = x < 0
+  let negy: bool = y < 0
+  let a: u64 = negx ? u64(-x) : u64(x)
+  let b: u64 = negy ? u64(-y) : u64(y)
+  let al: u64 = a & 0xFFFFFFFF
+  let ah: u64 = a >> 32
+  let bl: u64 = b & 0xFFFFFFFF
+  let bh: u64 = b >> 32
+  let p0: u64 = al * bl
+  let p1: u64 = ah * bl
+  let p2: u64 = al * bh
+  let p3: u64 = ah * bh
+  let mid: u64 = (p0 >> 32) + (p1 & 0xFFFFFFFF) + (p2 & 0xFFFFFFFF)
+  let r: I128
+  r.lo = (p0 & 0xFFFFFFFF) | (mid << 32)
+  r.hi = i64(p3 + (p1 >> 32) + (p2 >> 32) + (mid >> 32))
+  if negx != negy { return neg(r) }
+  return r
+}
+
+fn pick<C: usize>(T: I128[C][C]) -> i32 {
+  for a in 0..C {
+    let ok: bool = true
+    for j in 0..C {
+      // T[a, j] >= (j < a) : the same fixed tie rule as _winner
+      if lt(T[a, j], from_i64(j < a ? 1 : 0)) { ok = false }
+    }
+    if ok { return i32(a) }
+  }
+  return -1
+}
+
+// d=64, C=32: fills hi_out/lo_out (row-major C*C) and returns the winner
+@export
+fn table_i128_64_32(hi_out: i64[32][32], lo_out: u64[32][32], WT: i64[64][32], b: i64[32], lo: i64[64], hi: i64[64], obs: i64[64], known: u8[64]) -> i32 {
+  let T: I128[32][32]
+  for a in 0..32 {
+    for j in 0..32 { T[a, j] = from_i64(b[a] - b[j]) }
+  }
+  for i in 0..64 {
+    for a in 0..32 {
+      for j in 0..32 {
+        let dd: i64 = WT[i, a] - WT[i, j]
+        let x: i64 = known[i] != 0 ? obs[i] : (dd >= 0 ? lo[i] : hi[i])
+        T[a, j] = add(T[a, j], mul(dd, x))
+      }
+    }
+  }
+  for a in 0..32 {
+    for j in 0..32 { hi_out[a, j] = T[a, j].hi lo_out[a, j] = T[a, j].lo }
+  }
+  return pick(T)
+}

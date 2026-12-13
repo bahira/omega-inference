@@ -93,15 +93,18 @@ def python_sampler_ms(work):
 
 def build_and_run(xeno_lang):
     work = Path(tempfile.mkdtemp(prefix="xl_bench_"))
-    subprocess.run(
-        [sys.executable, str(xeno_lang / "xlc.py"), str(HERE / "margin_table.xl"),
-         "-o", str(work / "margin_table.c"), "--manifest", str(work / "margin_table.json")],
-        check=True, cwd=work,
-    )
+    sources = []
+    for name in ("margin_table", "margin_table_i128"):
+        subprocess.run(
+            [sys.executable, str(xeno_lang / "xlc.py"), str(HERE / f"{name}.xl"),
+             "-o", str(work / f"{name}.c"), "--manifest", str(work / f"{name}.json")],
+            check=True, cwd=work,
+        )
+        sources.append(str(work / f"{name}.c"))
     exe = work / ("xl_bench.exe" if sys.platform == "win32" else "xl_bench")
     subprocess.run(
         ["gcc", "-std=c11", "-O3", "-mavx2", "-mfma", "-ffast-math", "-fopenmp-simd",
-         "-I", str(xeno_lang / "runtime"), str(work / "margin_table.c"),
+         "-I", str(xeno_lang / "runtime"), *sources,
          str(HERE / "driver.c"), "-lm", "-o", str(exe)],
         check=True, cwd=work,
     )
@@ -162,6 +165,14 @@ def main():
     xl_draw = next(r["median_ms_per_draw"] for r in xl if r["kind"] == "sampler")
     print(f"| 64 | {1e3 / py_draw:.0f} draws/s | {1e3 / xl_draw:.0f} draws/s | {py_draw / xl_draw:.1f}x |")
     results["python"]["sampler"] = {"draws_per_s": round(1e3 / py_draw)}
+    i128 = next(r["median_ms"] for r in xl if r["kind"] == "i128")
+    i64 = certify[(64, 32)]
+    print("\n128-bit integer table (hand-written I128, weights scaled by 2^59: the i64 table overflows)")
+    print(f"| d | C | i64 table | I128 table | cost |")
+    print("|---:|---:|---:|---:|---:|")
+    print(f"| 64 | 32 | {i64:.4f} ms | {i128:.4f} ms | {i128 / i64:.1f}x slower |")
+    results["i128"] = {"d": 64, "C": 32, "xl_i64_ms": round(i64, 4), "xl_i128_ms": round(i128, 4),
+                       "cost_vs_i64": round(i128 / i64, 2)}
     if a.json:
         Path(a.json).write_text(json.dumps(results, indent=2))
         print(f"\nwrote {a.json}")

@@ -96,6 +96,28 @@ def check_sampler(path):
     print(f"OK {path}: {len(draws)} draws identical (index and weight reads)")
 
 
+def check_i128(path):
+    """The 128-bit XL table against exact Python integers."""
+    d, C, W, b, values, rest = parse(path)
+    assert rest[0][0] == "winner"
+    winner = int(rest[0][1])
+    assert rest[1] == ["T"]
+    T_xl = []
+    for a in range(C):
+        row = rest[2 + a]
+        assert len(row) == 2 * C
+        T_xl.append([int(row[2 * j]) * 2 ** 64 + int(row[2 * j + 1]) for j in range(C)])
+    model = AffineModel(W, b, values["lo"], values["hi"])
+    obs = {i: x for i, (x, k) in enumerate(zip(values["obs"], values["known"])) if k}
+    T_py = model._table(obs)
+    assert T_py == T_xl, "128-bit margin table differs"
+    cert = model.certify(obs)
+    winner_py = -1 if cert is None else cert.winner
+    assert winner_py == winner, f"winner differs: python {winner_py} vs xl {winner}"
+    assert max(abs(v) for row in T_py for v in row) > 2 ** 63, "the i64 table would not overflow: weak case"
+    print(f"OK {path}: d={d} C={C} winner={winner} 128-bit table identical (max |T| = {max(abs(v) for row in T_py for v in row):.3e})")
+
+
 def main():
     cases = sorted(Path(".").glob("xl_case_*.txt"))
     assert cases, "no xl_case_*.txt: run the XL driver first"
@@ -105,6 +127,8 @@ def main():
         check_acquire(p)
     for p in sorted(Path(".").glob("xl_sampler.txt")):
         check_sampler(p)
+    for p in sorted(Path(".").glob("xl_i128.txt")):
+        check_i128(p)
 
 
 if __name__ == "__main__":

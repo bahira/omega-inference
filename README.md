@@ -57,16 +57,18 @@ ratios move up to 3x with the load; full method and caveats in
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 29.2 ms | 2.53 ms | **0.059 ms** | 493x | 43x |
-| 128 | 64 | 278 ms | 9.13 ms | **0.531 ms** | 524x | 17x |
-| 256 | 128 | 1,830 ms | 69.5 ms | **4.22 ms** | 434x | 16x |
+| 64 | 32 | 79.7 ms | 9.50 ms | **0.194 ms** | 410x | 49x |
+| 128 | 64 | 676 ms | 29.2 ms | **1.235 ms** | 548x | 24x |
+| 256 | 128 | 7,254 ms | 185 ms | **18.04 ms** | 402x | 10x |
 
-`acquire` (same read sequence as Python, 56-122 reads): XL is 88-317x faster than
-Python. Envelope sampler (64 draws, same RNG stream): 19,772 draws/s in Python vs
-4.75M draws/s in XL (241x).
+`acquire` (same read sequence as Python, 56-122 reads): XL is 79-187x faster than
+Python. Envelope sampler (64 draws, same RNG stream): 5,410 draws/s in Python vs
+1.87M draws/s in XL (345x). A hand-written 128-bit integer table (`I128`, exact
+beyond 2^63) matches Python bit for bit at 6.7x the cost of the i64 table.
 
-The margin table and `acquire` are ported in the int64-safe regime (XL has no
-arbitrary-precision integers); `expert_argmax` stays in Python.
+The margin table and `acquire` use i64 (XL has no built-in bigint, but
+`margin_table_i128.xl` shows a 128-bit integer built from i64 words);
+`expert_argmax` stays in Python (it needs expert callbacks).
 What XL offers and what does not transfer is in
 [`docs/goal/xl-applicability.md`](docs/goal/xl-applicability.md). Reproduce with:
 

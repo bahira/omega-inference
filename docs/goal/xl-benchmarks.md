@@ -9,9 +9,9 @@ run on a more loaded machine is summarized in the ranges below).
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 29.2 ms | 2.53 ms | **0.059 ms** | **493x** | **43x** |
-| 128 | 64 | 278 ms | 9.13 ms | **0.531 ms** | **524x** | **17x** |
-| 256 | 128 | 1,830 ms | 69.5 ms | **4.22 ms** | **434x** | **16x** |
+| 64 | 32 | 79.7 ms | 9.50 ms | **0.194 ms** | **410x** | **49x** |
+| 128 | 64 | 676 ms | 29.2 ms | **1.235 ms** | **548x** | **24x** |
+| 256 | 128 | 7,254 ms | 185 ms | **18.04 ms** | **402x** | **10x** |
 
 ## acquire (adaptive reads until certified)
 
@@ -20,27 +20,45 @@ this compares only the cost of the same read sequence.
 
 | d | C | strategy | reads | Python | XL | XL vs Python |
 |---:|---:|---|---:|---:|---:|---:|
-| 64 | 32 | fixed | 62 | 57.5 ms | **0.532 ms** | **108x** |
-| 64 | 32 | impact | 61 | 66.6 ms | **0.706 ms** | **94x** |
-| 64 | 32 | greedy | 56 | 68.5 ms | **0.777 ms** | **88x** |
-| 128 | 64 | fixed | 122 | 1,353 ms | **4.27 ms** | **317x** |
-| 128 | 64 | impact | 122 | 963 ms | **4.80 ms** | **201x** |
-| 128 | 64 | greedy | 113 | 1,260 ms | **5.91 ms** | **213x** |
+| 64 | 32 | fixed | 62 | 210 ms | **2.21 ms** | **95x** |
+| 64 | 32 | impact | 61 | 221 ms | **1.95 ms** | **114x** |
+| 64 | 32 | greedy | 56 | 353 ms | **2.72 ms** | **130x** |
+| 128 | 64 | fixed | 122 | 1,279 ms | **16.26 ms** | **79x** |
+| 128 | 64 | impact | 122 | 1,537 ms | **13.21 ms** | **116x** |
+| 128 | 64 | greedy | 113 | 2,293 ms | **12.27 ms** | **187x** |
 
 ## envelope sampler (exact draws, n=64, cap=64, same RNG stream)
 
 | n | Python | XL | XL vs Python |
 |---:|---:|---:|---:|
-| 64 | 19,772 draws/s | **4.75M draws/s** | **241x** |
+| 64 | 5,410 draws/s | **1.87M draws/s** | **345x** |
 
 All 64 draws return the same index and the same number of weight reads as
 `envelope_sample` with a splitmix64 RNG (`check_against_python.py`).
 
+
+## 128-bit integers: is i64 really a wall? (`margin_table_i128.xl`)
+
+XL has no bigint type, but nothing stops a library from building one from
+`i64`/`u64` words, the same move as the Kulisch accumulator in XL's own
+`bench/kernels.xl`. `I128 = { hi: i64, lo: u64 }` implements from-i64, add, neg,
+exact i64*i64 (32-bit split), and compare; the margin table and the winner are
+computed entirely in I128.
+
+| d | C | i64 table | I128 table | cost |
+|---:|---:|---:|---:|---:|
+| 64 | 32 | 0.194 ms | 1.303 ms | 6.7x slower |
+
+With weights scaled by 2^59 the i64 table overflows (max |T| = 1.20e20, 13.1x above 2^63)
+while the I128 table matches the exact Python integers bit for bit (13.1x above 2^63, winner identical). So the limit is the *width of the library*, not the
+language: a fixed-width bigint costs ~7x here, and arbitrary precision would be
+a variable-width version of the same struct.
+
 ## Why the numbers move between runs
 
 The machine is shared, and the Python numbers swing by up to 3x between runs
-(the XL kernels are far more stable). Across three runs: `certify` 64x32 was
-346x-493x vs pure Python, `acquire` 30x-317x, sampler ~241x. Read the ratios as
+(the XL kernels are far more stable). Across four runs: `certify` 64x32 was
+346x-493x vs pure Python, `acquire` 79x-317x, sampler 241x-345x. Read the ratios as
 orders of magnitude, not as precise claims.
 
 ## What is compared, and what is verified

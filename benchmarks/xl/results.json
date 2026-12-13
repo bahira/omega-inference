@@ -2,72 +2,80 @@
   "note": "one full run, same session for XL and Python; the machine load moves the Python throughput by up to 3x between runs, so read ratios as orders of magnitude",
   "certify": {
     "64x32": {
-      "xl_ms": 0.0593,
-      "pure_ms": 29.2356,
-      "numpy_ms": 2.5326,
-      "xl_vs_pure": 493.0,
-      "xl_vs_numpy": 42.7
+      "xl_ms": 0.1943,
+      "pure_ms": 79.6894,
+      "numpy_ms": 9.4959,
+      "xl_vs_pure": 410.1,
+      "xl_vs_numpy": 48.9
     },
     "128x64": {
-      "xl_ms": 0.5312,
-      "pure_ms": 278.2535,
-      "numpy_ms": 9.1252,
-      "xl_vs_pure": 523.8,
-      "xl_vs_numpy": 17.2
+      "xl_ms": 1.2349,
+      "pure_ms": 676.4887,
+      "numpy_ms": 29.2457,
+      "xl_vs_pure": 547.8,
+      "xl_vs_numpy": 23.7
     },
     "256x128": {
-      "xl_ms": 4.2219,
-      "pure_ms": 1830.1335,
-      "numpy_ms": 69.4963,
-      "xl_vs_pure": 433.5,
-      "xl_vs_numpy": 16.5
+      "xl_ms": 18.0363,
+      "pure_ms": 7254.4317,
+      "numpy_ms": 184.7587,
+      "xl_vs_pure": 402.2,
+      "xl_vs_numpy": 10.2
     }
   },
   "acquire": {
     "64x32_fixed": {
       "reads": 62,
-      "python_ms": 57.4728,
-      "xl_ms": 0.5324,
-      "xl_vs_python": 108.0
+      "python_ms": 209.9356,
+      "xl_ms": 2.2144,
+      "xl_vs_python": 94.8
     },
     "64x32_impact": {
       "reads": 61,
-      "python_ms": 66.6406,
-      "xl_ms": 0.7057,
-      "xl_vs_python": 94.4
+      "python_ms": 221.008,
+      "xl_ms": 1.9451,
+      "xl_vs_python": 113.6
     },
     "64x32_greedy": {
       "reads": 56,
-      "python_ms": 68.5163,
-      "xl_ms": 0.7766,
-      "xl_vs_python": 88.2
+      "python_ms": 352.5797,
+      "xl_ms": 2.7201,
+      "xl_vs_python": 129.6
     },
     "128x64_fixed": {
       "reads": 122,
-      "python_ms": 1353.0326,
-      "xl_ms": 4.2715,
-      "xl_vs_python": 316.8
+      "python_ms": 1278.526,
+      "xl_ms": 16.2562,
+      "xl_vs_python": 78.6
     },
     "128x64_impact": {
       "reads": 122,
-      "python_ms": 963.1558,
-      "xl_ms": 4.7961,
-      "xl_vs_python": 200.8
+      "python_ms": 1537.4759,
+      "xl_ms": 13.2124,
+      "xl_vs_python": 116.4
     },
     "128x64_greedy": {
       "reads": 113,
-      "python_ms": 1260.1163,
-      "xl_ms": 5.912,
-      "xl_vs_python": 213.1
+      "python_ms": 2292.6635,
+      "xl_ms": 12.274,
+      "xl_vs_python": 186.8
     }
   },
   "sampler": {
     "n": 64,
     "draws": 64,
     "cap": 64,
-    "xl_draws_per_s": 4754360,
-    "python_draws_per_s": 19772,
-    "xl_vs_python": 240.5
+    "xl_draws_per_s": 1865964,
+    "python_draws_per_s": 5410,
+    "xl_vs_python": 344.9
+  },
+  "i128_table": {
+    "d": 64,
+    "C": 32,
+    "xl_ms": 1.3031,
+    "i64_table_ms": 0.1943,
+    "cost_vs_i64": 6.71,
+    "note": "weights scaled by 2^59; the i64 table overflows, the I128 table matches Python exactly"
   },
   "run": {
     "xl": [
@@ -75,7 +83,7 @@
         "kind": "certify",
         "d": 64,
         "C": 32,
-        "median_ms": 0.0593,
+        "median_ms": 0.1943,
         "mismatch": 0,
         "winner": -1
       },
@@ -83,7 +91,7 @@
         "kind": "certify",
         "d": 128,
         "C": 64,
-        "median_ms": 0.5312,
+        "median_ms": 1.2349,
         "mismatch": 0,
         "winner": -1
       },
@@ -91,7 +99,7 @@
         "kind": "certify",
         "d": 256,
         "C": 128,
-        "median_ms": 4.2219,
+        "median_ms": 18.0363,
         "mismatch": 0,
         "winner": -1
       },
@@ -100,7 +108,7 @@
         "d": 64,
         "C": 32,
         "strategy": 0,
-        "median_ms": 0.5324,
+        "median_ms": 2.2144,
         "reads": 62,
         "winner": 19
       },
@@ -109,7 +117,7 @@
         "d": 64,
         "C": 32,
         "strategy": 1,
-        "median_ms": 0.7057,
+        "median_ms": 1.9451,
         "reads": 61,
         "winner": 19
       },
@@ -118,7 +126,7 @@
         "d": 64,
         "C": 32,
         "strategy": 2,
-        "median_ms": 0.7766,
+        "median_ms": 2.7201,
         "reads": 56,
         "winner": 19
       },
@@ -127,7 +135,7 @@
         "d": 128,
         "C": 64,
         "strategy": 0,
-        "median_ms": 4.2715,
+        "median_ms": 16.2562,
         "reads": 122,
         "winner": 37
       },
@@ -136,7 +144,7 @@
         "d": 128,
         "C": 64,
         "strategy": 1,
-        "median_ms": 4.7961,
+        "median_ms": 13.2124,
         "reads": 122,
         "winner": 37
       },
@@ -145,7 +153,7 @@
         "d": 128,
         "C": 64,
         "strategy": 2,
-        "median_ms": 5.912,
+        "median_ms": 12.274,
         "reads": 113,
         "winner": 37
       },
@@ -154,54 +162,68 @@
         "n": 64,
         "draws": 64,
         "cap": 64,
-        "median_ms_per_draw": 0.00021,
-        "draws_per_s": 4754360
+        "median_ms_per_draw": 0.000536,
+        "draws_per_s": 1865964
+      },
+      {
+        "kind": "i128",
+        "d": 64,
+        "C": 32,
+        "median_ms": 1.3031,
+        "winner": -1
       }
     ],
     "python": {
       "certify": {
         "64x32": {
-          "pure_ms": 29.2356,
-          "numpy_ms": 2.5326
+          "pure_ms": 79.6894,
+          "numpy_ms": 9.4959
         },
         "128x64": {
-          "pure_ms": 278.2535,
-          "numpy_ms": 9.1252
+          "pure_ms": 676.4887,
+          "numpy_ms": 29.2457
         },
         "256x128": {
-          "pure_ms": 1830.1335,
-          "numpy_ms": 69.4963
+          "pure_ms": 7254.4317,
+          "numpy_ms": 184.7587
         }
       },
       "acquire": {
         "64x32:fixed": {
-          "ms": 57.4728,
+          "ms": 209.9356,
           "reads": 62
         },
         "64x32:impact": {
-          "ms": 66.6406,
+          "ms": 221.008,
           "reads": 61
         },
         "64x32:greedy": {
-          "ms": 68.5163,
+          "ms": 352.5797,
           "reads": 56
         },
         "128x64:fixed": {
-          "ms": 1353.0326,
+          "ms": 1278.526,
           "reads": 122
         },
         "128x64:impact": {
-          "ms": 963.1558,
+          "ms": 1537.4759,
           "reads": 122
         },
         "128x64:greedy": {
-          "ms": 1260.1163,
+          "ms": 2292.6635,
           "reads": 113
         }
       },
       "sampler": {
-        "draws_per_s": 19772
+        "draws_per_s": 5410
       }
+    },
+    "i128": {
+      "d": 64,
+      "C": 32,
+      "xl_i64_ms": 0.1943,
+      "xl_i128_ms": 1.3031,
+      "cost_vs_i64": 6.71
     }
   }
 }

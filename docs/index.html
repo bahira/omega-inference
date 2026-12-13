@@ -57,13 +57,14 @@
   <table>
     <thead><tr><th>d</th><th>C</th><th>pure Python</th><th>numpy</th><th>XL kernel</th><th>XL vs pure</th><th>XL vs numpy</th></tr></thead>
     <tbody>
-      <tr><td>64</td><td>32</td><td>29.2 ms</td><td>2.53 ms</td><td class="best">0.059 ms</td><td>493x</td><td>43x</td></tr>
-      <tr><td>128</td><td>64</td><td>278 ms</td><td>9.13 ms</td><td class="best">0.531 ms</td><td>524x</td><td>17x</td></tr>
-      <tr><td>256</td><td>128</td><td>1,830 ms</td><td>69.5 ms</td><td class="best">4.22 ms</td><td>434x</td><td>16x</td></tr>
+      <tr><td>64</td><td>32</td><td>79.7 ms</td><td>9.50 ms</td><td class="best">0.194 ms</td><td>410x</td><td>49x</td></tr>
+      <tr><td>128</td><td>64</td><td>676 ms</td><td>29.2 ms</td><td class="best">1.235 ms</td><td>548x</td><td>24x</td></tr>
+      <tr><td>256</td><td>128</td><td>7,254 ms</td><td>185 ms</td><td class="best">18.04 ms</td><td>402x</td><td>10x</td></tr>
     </tbody>
   </table>
-  <p class="note">acquire (same read sequence as Python): 88-317x faster in XL. Envelope
-  sampler (same RNG stream): 19,772 draws/s in Python vs 4.75M in XL. Ratios move up to 3x
+  <p class="note">acquire (same read sequence as Python): 79-187x faster in XL. Envelope
+  sampler (same RNG stream): 5,410 draws/s in Python vs 1.87M in XL. A
+  hand-written 128-bit integer table is exact beyond 2^63 at 6.7x the i64 cost. Ratios move up to 3x
   with machine load, and the languages have different call overheads: read them as orders
   of magnitude, not as an end-to-end claim. Raw data:
   <a href="https://github.com/bahira/omega-inference/blob/main/benchmarks/xl/results.json">benchmarks/xl/results.json</a>.</p>

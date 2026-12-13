@@ -115,6 +115,8 @@ typedef void (*acquire_fn)(int64_t *, int64_t *, int64_t *, int64_t *,
 
 extern void xl_envelope_sample_64(int64_t *, int64_t *, int64_t *, size_t,
                                   uint64_t, size_t, int64_t *);
+extern int32_t xl_table_i128_64_32(int64_t *, uint64_t *, int64_t *, int64_t *,
+                                  int64_t *, int64_t *, int64_t *, uint8_t *);
 
 extern int32_t xl_certify_64_32(int64_t *, int64_t *, int64_t *, int64_t *,
                                int64_t *, int64_t *, uint8_t *);
@@ -231,6 +233,39 @@ static void dump_header(FILE *f, int d, int C, const int64_t *WT,
            (N), (DRAWS), (CAP), per, 1000.0 / per);                           \
   } while (0)
 
+// 128-bit margin table: weights scaled by 2^60 so the i64 table would overflow.
+// The table is dumped as (hi, lo) pairs for check_against_python.py.
+#define BENCH_I128(D, C)                                                     \
+  do {                                                                       \
+    int64_t WT[D][C], b[C], lo[D], hi[D], obs[D];                             \
+    uint8_t known[D];                                                        \
+    int64_t hout[C][C];                                                      \
+    uint64_t lout[C][C];                                                      \
+    for (int i = 0; i < (D); i++) {                                           \
+      lo[i] = 0;                                                             \
+      hi[i] = 2;                                                             \
+      obs[i] = rnd_range(0, 2);                                               \
+      known[i] = (uint8_t)(rnd_u64() & 1);                                    \
+      for (int a = 0; a < (C); a++) WT[i][a] = rnd_range(-5, 5) << 59;        \
+    }                                                                        \
+    for (int a = 0; a < (C); a++) b[a] = rnd_range(-3, 3) << 59;              \
+    int32_t w = xl_table_i128_64_32(&hout[0][0], &lout[0][0], &WT[0][0], b,   \
+                                   lo, hi, obs, known);                      \
+    FILE *f = fopen("xl_i128.txt", "w");                                      \
+    dump_header(f, (D), (C), &WT[0][0], b, lo, hi, obs, known);               \
+    fprintf(f, "winner %d\nT\n", (int)w);                                     \
+    for (int a = 0; a < (C); a++) {                                           \
+      for (int j = 0; j < (C); j++)                                           \
+        fprintf(f, "%lld %llu ", (long long)hout[a][j], (unsigned long long)lout[a][j]); \
+      fputc('\n', f);                                                        \
+    }                                                                        \
+    fclose(f);                                                               \
+    TIME(50.0, xl_table_i128_64_32(&hout[0][0], &lout[0][0], &WT[0][0], b,    \
+                                   lo, hi, obs, known));                     \
+    printf("{\"kind\": \"i128\", \"d\": %d, \"C\": %d, \"median_ms\": %.4f, " \
+           "\"winner\": %d}\n", (D), (C), time_median_ms, (int)w);            \
+  } while (0)
+
 int main(void) {
   BENCH(64, 32, xl_certify_64_32);
   BENCH(128, 64, xl_certify_128_64);
@@ -238,5 +273,7 @@ int main(void) {
   BENCH_ACQ(64, 32, xl_acquire_64_32);
   BENCH_ACQ(128, 64, xl_acquire_128_64);
   BENCH_SAMPLER(64, 64, 64);
+  BENCH_I128(64, 32);
   return 0;
 }
+
