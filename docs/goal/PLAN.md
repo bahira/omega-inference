@@ -20,6 +20,7 @@ READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 | M5 | README (quick win) | omega-inference README has a short XL section with the measured table and its limits | done |
 | M6 | GitHub Pages | `https://bahira.github.io/omega-inference/` serves a page with the benchmark (docs/index.html + Pages workflow, deployed and verified 200) | done |
 | M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | done |
+| M8 | Precursor experiment: proven float argmax | `benchmarks/real_model_rounded_bounds.py`: the Qwen2.5-0.5B head argmax is *proven* by integer comparisons from S*Sx = 2^23, with the interval checked against exact rational scores | done |
 
 All milestones are done. Verified: 10/10 unit tests green, CI green (4 jobs), Pages
 deployed and served (200), the XL kernels bit-identical to Python (margin table,

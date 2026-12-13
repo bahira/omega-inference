@@ -238,6 +238,45 @@ now `c[j] + R`, and the same class of error in `expert_argmax`'s center bound
 (`csum - 2*cg[a] + g*rad`) was fixed in `core.py` and covered by
 `test_center_ball_bound_is_sound`.
 
+## 12. Proven argmax of a real float LM head with integer-only arithmetic - `benchmarks/real_model_rounded_bounds.py`
+
+Hypothesis: an affine certificate computed on a *rounded integer* model is valid for the
+float model whenever the integer margin exceeds the accumulated rounding error, because
+every float is an exact rational. Then exact integer machinery can certify a float neural
+network decision without any floating-point interval arithmetic.
+
+For scores `s_j = b_j + sum_i W[j,i] h[i]`, with `W = wq/S + ew` (`|ew| <= 1/(2S)`) and
+`h = hq/Sx + eh` (`|eh| <= 1/(2Sx)`), the integer score `z_j = sum_i wq[j,i] hq[i]`
+satisfies `|s_j - b_j - z_j/(S*Sx)| <= E_j = sum_i (|W[j,i]|/(2Sx) + |h[i]|/(2S) + 1/(4 S Sx))`.
+With `o_j = round(b_j S Sx)`, the true scaled score lies in
+`[z_j + o_j - E'_j, z_j + o_j + E'_j]`, `E'_j = ceil(E_j S Sx) + 1`. The candidate `a`
+(integer argmax, same tie rule) is **proven** when its lower end clears every other
+token's upper end.
+
+Measured on Qwen2.5-0.5B's head (V = 151,936, H = 896), prompt "The capital of France is":
+
+| S | Sx | proven | tightest gap | rivals above a's lower end | max E' | exact-interval violations |
+|---:|---:|---|---:|---:|---:|---:|
+| 2^12 | 2^9 | no | -146,079 | 2 | 1.09e6 | 0/21 |
+| 2^13 | 2^10 | **yes** | +4,266,664 | 1 | 2.17e6 | 0/21 |
+| 2^14 | 2^10 | **yes** | +12,609,164 | 1 | 2.25e6 | 0/21 |
+| 2^14 | 2^11 | **yes** | +25,384,615 | 1 | 4.35e6 | 0/21 |
+| 2^16 | 2^12 | **yes** | +254,506,038 | 1 | 9.01e6 | 0/21 |
+
+The float argmax (token 12095) is *proved* from S*Sx = 2^23 on, by integer comparisons
+only, and the interval is checked to contain the exact rational score (computed with
+`Fraction`) on 21 sampled tokens at every scale. Below 2^23 the error term swallows the
+margin: the answer is still right, but only empirically.
+
+Inspired by `xeno-exact-numerics` (Kulisch accumulation, exact dot products),
+`xpv4` (proven AABB page bound including rounding error) and `xeno-photon`
+(signed-interval pruning): the point is that the error bound is *proven*, not measured.
+
+Honest limits: one prompt, one head, CPU; the certificate proves the argmax of the
+quantized metric with a proven error term, not that torch's float forward is itself
+correctly rounded; the bound is pessimistic (a Kulisch exact dot product would certify
+with no error term at all).
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).

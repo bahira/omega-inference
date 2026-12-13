@@ -16,6 +16,9 @@ All notable changes to omega-inference. This project follows
   (`c[j] + (R - |c[j]|)`) is now `c[j] + R`.
 
 ### Added
+- `benchmarks/real_model_rounded_bounds.py`: the Qwen2.5-0.5B head argmax is
+  *proven* by integer-only comparisons from `S*Sx = 2^23`, with a proven
+  rounding-error term checked against exact rational scores.
 - `benchmarks/qwen_tok_s.py`: decode tokens/s on Qwen2.5-0.5B (CPU), the head's
   share of a step, and the certified head in the decode loop.
 - XL port of the exact envelope sampler (same draws and reads with the same RNG
