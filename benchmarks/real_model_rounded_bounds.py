@@ -44,9 +44,9 @@ MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPT = "The capital of France is"
 
 
-def head():
-    tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
-    model = AutoModelForCausalLM.from_pretrained(MODEL, local_files_only=True, dtype=torch.float32)
+def head(model_id=MODEL):
+    tok = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(model_id, local_files_only=True, dtype=torch.float32)
     model.eval()
     ids = tok(PROMPT, return_tensors="pt").input_ids
     with torch.no_grad():
@@ -132,14 +132,18 @@ def median_ms(fn, repeat=5):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
+    ap.add_argument("--model", default=MODEL, help="a locally cached causal LM")
+    ap.add_argument("--quick", action="store_true", help="only the 2^21 and 2^22 scales")
     a = ap.parse_args()
-    h, W, b, logits = head()
+    h, W, b, logits = head(a.model)
     V, H = W.shape
     ref = int(np.argmax(logits))
-    print(f"model {MODEL} | V {V} | H {H} | float argmax {ref}")
-    results = {"model": MODEL, "V": V, "H": H, "float_argmax": ref, "scales": []}
-    for S, Sx in [(2 ** 12, 2 ** 9), (2 ** 13, 2 ** 10), (2 ** 14, 2 ** 10),
-                  (2 ** 14, 2 ** 11), (2 ** 16, 2 ** 12)]:
+    print(f"model {a.model} | V {V} | H {H} | float argmax {ref}")
+    results = {"model": a.model, "V": V, "H": H, "float_argmax": ref, "scales": []}
+    scales = [(2 ** 12, 2 ** 9), (2 ** 13, 2 ** 9)] if a.quick else [
+        (2 ** 12, 2 ** 9), (2 ** 13, 2 ** 10), (2 ** 14, 2 ** 10),
+        (2 ** 14, 2 ** 11), (2 ** 16, 2 ** 12)]
+    for S, Sx in scales:
         prover = HeadProver(h, W, b, S, Sx)
         r = prover.certify()
         r["S"] = S

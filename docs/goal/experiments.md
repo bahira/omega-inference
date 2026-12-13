@@ -275,6 +275,11 @@ plus O(V) work: 1.44-1.68 s per query, against **114 ms** for the dense float he
 (13.8x slower) - int64 matmul gets no BLAS. So the certificate is a *proof*, not a
 speedup; what it buys is a decision with no floating-point assumption.
 
+`--model` runs the same certificate on another cached head. On Qwen2-0.5B-Instruct the
+same scales do **not** prove: at S*Sx = 2^21 the tightest gap is -1,313,571 (3 rivals)
+and at 2^22 it is -691,782 (2 rivals) - the winner matches the float argmax but is not
+certified. The margin, not the implementation, decides.
+
 Inspired by `xeno-exact-numerics` (Kulisch accumulation, exact dot products),
 `xpv4` (proven AABB page bound including rounding error) and `xeno-photon`
 (signed-interval pruning): the point is that the error bound is *proven*, not measured.
