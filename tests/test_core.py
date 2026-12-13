@@ -75,6 +75,22 @@ class Tests(unittest.TestCase):
   raw=[m.bias[a]-m.bias[j]+sum((m.weights[a][i]-m.weights[j][i])*obs[i] if i in obs else min((m.weights[a][i]-m.weights[j][i])*m.lower[i],(m.weights[a][i]-m.weights[j][i])*m.upper[i]) for i in range(3)) for a in range(2) for j in range(2)]
   T=m._table(obs)
   self.assertEqual(raw,[T[a][j] for a in range(2) for j in range(2)])
+ def test_center_ball_bound_is_sound(self):
+  # regression: the ball bound used to subtract the center twice, making it
+  # smaller than the true max (a corner center with negative coordinates)
+  lo,hi=[-4,-4,-6,-6],[-1,1,-5,-5]
+  a,_=expert_argmax([3],[lambda:[-1,1,-5,-5]],0,[0,0,0,0],boxes=[(lo,hi)],centers=[lo])
+  self.assertEqual(a,1)
+  r=random.Random(24)
+  for _ in range(150):
+   n=r.randrange(2,4); K=r.randrange(1,3)
+   lo=[r.randrange(-6,2) for _ in range(n)]; hi=[x+r.randrange(1,7) for x in lo]
+   e=[[r.randrange(l,h+1) for l,h in zip(lo,hi)] for _ in range(K)]
+   g=[r.randrange(1,4) for _ in range(K)]; o=[r.randrange(-5,6) for _ in range(n)]
+   dense=max(range(n),key=lambda j:o[j]+sum(gg*v[j] for gg,v in zip(g,e)))
+   for centers in ([lo]*K,[hi]*K,[[r.randrange(l,h+1) for l,h in zip(lo,hi)] for _ in range(K)]):
+    a,_=expert_argmax(g,[lambda v=v:v for v in e],0,o,boxes=[(lo,hi)]*K,centers=centers)
+    self.assertEqual(a,dense)
  def test_acquire_strategies(self):
   r=random.Random(21); tot={"fixed":0,"impact":0,"greedy":0}
   for _ in range(200):

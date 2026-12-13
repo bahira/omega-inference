@@ -209,6 +209,35 @@ elsewhere and already measured: ~220x for exact sampling from a flash-backed hea
 No claim of 99.9% CPU/RAM/storage reduction is made: the head weights dominate storage
 and bandwidth in the real workload, and only the bytes actually read are saved.
 
+## 11. Token decoding on a real model: Qwen2.5-0.5B - `benchmarks/qwen_tok_s.py`
+
+CPU (no CUDA on this machine), fp32, batch 1, greedy, prompt "The capital of
+France is", 16 new tokens, median of 3 runs after a warmup. Machine loaded, so
+the absolute tok/s is a floor, not a best case.
+
+| measurement | value |
+|---|---:|
+| baseline decode | **3.58 tok/s** (3.77-4.49 s for 16 tokens) |
+| prefill | 0.66 s |
+| LM head share of one decode step | **18.5%** |
+| ceiling for any head-only optimization | **x1.23 tok/s** |
+| decode loop with the certified head (lazy C kernel, K=8 shards, integer bounds) | **0.15 tok/s** |
+| head token evaluations skipped | 10,939,392 of 19,447,808 (44%) |
+| steps where the quantized argmax differs from the float argmax | 2 of 16 |
+
+Verdict: on this model the LM head is a minority of the decode step, so even a
+free head caps the gain at 1.23x - there is no tok/s win to claim from expert
+skipping here, and the certified loop is 24x *slower* than baseline because
+deriving the exact per-token bounds (a K x V x H integer pass) costs more than
+the dense head it replaces. The skipping itself works (44% of head evaluations
+avoided, exact winner every step) but that is not where decoding time goes.
+
+Found while running it: `lazy_head.c` / `lazy_head_batch.c` used an unsound
+ball bound (`c[j] + (R - |c[j]|)`, which can fall below the true score); it is
+now `c[j] + R`, and the same class of error in `expert_argmax`'s center bound
+(`csum - 2*cg[a] + g*rad`) was fixed in `core.py` and covered by
+`test_center_ball_bound_is_sound`.
+
 ## Honest verdict
 
 - Exactness holds everywhere (0 mismatches across all runs).

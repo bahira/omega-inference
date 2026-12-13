@@ -7,11 +7,20 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ubuntu-latest]
         python: ["3.10", "3.12"]
         numpy: [with, without]
+        include:
+          # portability: one full job per extra OS (Windows, macOS)
+          - os: windows-latest
+            python: "3.12"
+            numpy: with
+          - os: macos-latest
+            python: "3.12"
+            numpy: with
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,9 +29,9 @@ jobs:
       - name: install
         run: |
           python -m pip install -e .
-          if [ "${{ matrix.numpy }}" = "with" ]; then python -m pip install numpy; fi
+          python -c "import sys; sys.exit(0 if '${{ matrix.numpy }}' == 'without' else 1)" || python -m pip install numpy
       - name: unit tests
         run: python -m unittest discover -s tests -v
       - name: no read-count regression
-        if: matrix.numpy == 'with'
+        if: matrix.numpy == 'with' && matrix.os == 'ubuntu-latest'
         run: python benchmarks/core_microbench.py --baseline benchmarks/core_baseline.json --check

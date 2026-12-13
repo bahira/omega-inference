@@ -26,7 +26,7 @@ static int64_t clip(int64_t x,int64_t lo,int64_t hi){return x<lo?lo:x>hi?hi:x;}
 static void add_bounds(int64_t*smax,int64_t*smin,const int64_t*g,const int64_t*lo,const int64_t*hi,const int64_t*ctr,const int64_t*rad,int k,int sign){
  const int64_t*c=ctr+k*V; int64_t R=rad[k];
  for(int j=0;j<V;j++){
-  int64_t aj=c[j]<0?-c[j]:c[j], ub=hi[k*V+j], ball=c[j]+(R-aj);
+  int64_t ub=hi[k*V+j], ball=c[j]+R;  /* x_j <= c_j + R for any R >= max |x-c| */
   if(ball<ub)ub=ball;
   if(g[k]>=0){smax[j]+=sign*g[k]*ub; smin[j]+=sign*g[k]*lo[k*V+j];}
   else{smax[j]+=sign*g[k]*lo[k*V+j]; smin[j]+=sign*g[k]*ub;}
@@ -45,7 +45,7 @@ void lazy_argmax_batch(int n,const int64_t*h,const int64_t*g,const int64_t*w,con
  for(int k=0;k<K;k++){
   const int64_t*c=ctr+k*V; int64_t R=rad[k], t=0;
   for(int j=0;j<V;j++){
-   int64_t aj=c[j]<0?-c[j]:c[j], bb=hi[k*V+j], ball=c[j]+(R-aj);
+   int64_t bb=hi[k*V+j], ball=c[j]+R;
    if(ball<bb)bb=ball;
    int64_t s=g[k]>=0?g[k]*bb:g[k]*lo[k*V+j];
    if(s>t)t=s;

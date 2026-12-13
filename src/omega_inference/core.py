@@ -182,10 +182,10 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
     per-expert (lo, hi) box when boxes is given. Checked only for evaluated experts.
 
     Skipping combines two sound integer upper bounds per remaining expert:
-    the box bound hi[j]-lo[a], and, when centers is given (integer centroid of
-    each expert's range), the ball bound <c,q>+|q|*R with R=isqrt(sum r_d^2),
-    where q_d = +/-1 is the worst direction and r_d=(hi_d-lo_d)/2. The minimum
-    of both is used, and the most threatening expert is evaluated first
+    the box bound hi[j]-lo[a], and, when centers is given (integer point of
+    each expert's range), the ball bound <v,c_j-c_a>+g*floor(sqrt(2)*R2) with
+    R2 the max Euclidean reach of the box from the center. The minimum of
+    both is used, and the most threatening expert is evaluated first
     (XPv4-style bound-driven order)."""
     g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts)
     if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs): raise ValueError('invalid experts')
@@ -210,12 +210,14 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
         plo[i]=[gi*lo[k] for k in range(n)]; phi[i]=[gi*hi[k] for k in range(n)]
         if cs[i] is not None:
             cg[i]=[gi*cs[i][k] for k in range(n)]; csum[i]=sum(cg[i])
-            rad[i]=isqrt(sum((hi[k]-lo[k])**2 for k in range(n)))
+            # reach of the box from the center, then rad = floor(sqrt(2)*R2):
+            # |<e_j-e_a, x-c>| <= sqrt(2)*R2 for every x in the box
+            rad[i]=isqrt(2*sum(max(cs[i][k]-lo[k],hi[k]-cs[i][k])**2 for k in range(n)))
     def bound(i,j,a):
         ensure(i)
         b=phi[i][j]-plo[i][a]
         if cg[i] is not None:
-            ball=csum[i]-2*cg[i][a]+g[i]*rad[i]
+            ball=cg[i][j]-cg[i][a]+g[i]*rad[i]
             if ball<b: b=ball
         return b
     # slack[j] = sum over unused experts of an upper bound on score[j] - score[a] for the current leader a

@@ -6,6 +6,21 @@ All notable changes to omega-inference. This project follows
 
 ## [Unreleased]
 
+### Fixed
+- `expert_argmax`'s center (ball) bound could be smaller than the true maximum
+  score when the center was not the midpoint (it subtracted the center twice),
+  which could certify a wrong winner. It now uses the sound bound
+  `g*(c_j - c_a) + g*floor(sqrt(2)*R2)`, covered by
+  `test_center_ball_bound_is_sound`.
+- `benchmarks/lazy_head.c` and `lazy_head_batch.c`: the same unsound ball bound
+  (`c[j] + (R - |c[j]|)`) is now `c[j] + R`.
+
+### Added
+- `benchmarks/qwen_tok_s.py`: decode tokens/s on Qwen2.5-0.5B (CPU), the head's
+  share of a step, and the certified head in the decode loop.
+- CI matrix extended to Windows and macOS.
+- `publish.yml`: PyPI trusted publishing (OIDC), no stored token.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
