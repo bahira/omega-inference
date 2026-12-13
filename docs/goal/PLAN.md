@@ -15,8 +15,8 @@ READMEs and GitHub Pages. Every number must come from a run; limits are stated.
 |---|---|---|---|
 | M1 | Survey what XL offers (quick win) | `docs/goal/xl-survey.md` lists the language/compiler/runtime/benchmark features with file references | done |
 | M2 | Applicability analysis | `docs/goal/xl-applicability.md`: each XL feature marked usable / usable with a limit / not applicable for omega-inference, with the reason | done |
-| M3 | Margin table and acquire as XL kernels | `benchmarks/xl/margin_table.xl` compiles with `xlc.py`; the margin table is bit-identical to the Python `_table`, and `acquire` returns the same reads and winner as Python for all three strategies | done |
-| M4 | Benchmark XL vs pure Python vs numpy | `docs/goal/xl-benchmarks.md` + committed raw JSON for both primitives; same inputs for each pair, machine load stated | done |
+| M3 | Margin table, acquire and sampler as XL kernels | `benchmarks/xl/margin_table.xl` compiles with `xlc.py`; the margin table is bit-identical to the Python `_table`, `acquire` returns the same reads and winner as Python for all three strategies, and the sampler returns the same draws and reads for the same RNG stream | done |
+| M4 | Benchmark XL vs pure Python vs numpy | `docs/goal/xl-benchmarks.md` + committed raw JSON for the three primitives; same inputs for each pair, machine load stated | done |
 | M5 | README (quick win) | omega-inference README has a short XL section with the measured table and its limits | done |
 | M6 | GitHub Pages | `https://bahira.github.io/omega-inference/` serves a page with the benchmark (docs/index.html + Pages workflow, deployed and verified 200) | done |
 | M7 | Verify and ship | full test suite green, all links 200, PLAN.md ticked, committed and pushed | done |

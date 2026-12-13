@@ -113,6 +113,9 @@ typedef int32_t (*certify_fn)(int64_t *, int64_t *, int64_t *, int64_t *,
 typedef void (*acquire_fn)(int64_t *, int64_t *, int64_t *, int64_t *,
                            int64_t *, uint8_t *, int32_t, int32_t *);
 
+extern void xl_envelope_sample_64(int64_t *, int64_t *, int64_t *, size_t,
+                                  uint64_t, size_t, int64_t *);
+
 extern int32_t xl_certify_64_32(int64_t *, int64_t *, int64_t *, int64_t *,
                                int64_t *, int64_t *, uint8_t *);
 extern int32_t xl_certify_128_64(int64_t *, int64_t *, int64_t *, int64_t *,
@@ -200,11 +203,40 @@ static void dump_header(FILE *f, int d, int C, const int64_t *WT,
     }                                                                        \
   } while (0)
 
+// envelope sampler: 64 vocabulary entries, 64 draws with seeds 0..63. The draws
+// are dumped so check_against_python.py can replay the same RNG stream.
+#define BENCH_SAMPLER(N, DRAWS, CAP)                                          \
+  do {                                                                       \
+    int64_t lo[N], hi[N], w[N];                                               \
+    for (int i = 0; i < (N); i++) {                                           \
+      hi[i] = rnd_range(1, 8);                                                \
+      lo[i] = rnd_range(0, (int)hi[i]);                                       \
+      w[i] = rnd_range((int)lo[i], (int)hi[i]);                               \
+    }                                                                        \
+    FILE *f = fopen("xl_sampler.txt", "w");                                   \
+    for (int i = 0; i < (N); i++) fprintf(f, "%lld %lld %lld\n", (long long)lo[i], (long long)hi[i], (long long)w[i]); \
+    int64_t res[4];                                                          \
+    for (int s = 0; s < (DRAWS); s++) {                                       \
+      xl_envelope_sample_64(lo, hi, w, (N), (uint64_t)s, (CAP), res);         \
+      fprintf(f, "draw %d j %lld reads %lld attempts %lld dense %lld\n", s,   \
+              (long long)res[0], (long long)res[1], (long long)res[2], (long long)res[3]); \
+    }                                                                        \
+    fclose(f);                                                               \
+    TIME(20.0,                                                               \
+         for (int s = 0; s < (DRAWS); s++)                                    \
+           xl_envelope_sample_64(lo, hi, w, (N), (uint64_t)s, (CAP), res));   \
+    double per = time_median_ms / (DRAWS);                                    \
+    printf("{\"kind\": \"sampler\", \"n\": %d, \"draws\": %d, \"cap\": %d, "  \
+           "\"median_ms_per_draw\": %.6f, \"draws_per_s\": %.0f}\n",          \
+           (N), (DRAWS), (CAP), per, 1000.0 / per);                           \
+  } while (0)
+
 int main(void) {
   BENCH(64, 32, xl_certify_64_32);
   BENCH(128, 64, xl_certify_128_64);
   BENCH(256, 128, xl_certify_256_128);
   BENCH_ACQ(64, 32, xl_acquire_64_32);
   BENCH_ACQ(128, 64, xl_acquire_128_64);
+  BENCH_SAMPLER(64, 64, 64);
   return 0;
 }

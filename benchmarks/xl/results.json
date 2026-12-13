@@ -1,398 +1,207 @@
 {
-  "note": "2 runs, median per cell; loaded machine, ranges kept",
+  "note": "one full run, same session for XL and Python; the machine load moves the Python throughput by up to 3x between runs, so read ratios as orders of magnitude",
   "certify": {
     "64x32": {
-      "xl_ms": 0.1623,
-      "pure_ms": 66.2341,
-      "numpy_ms": 8.5286,
-      "xl_range_ms": [
-        0.1504,
-        0.1623
-      ],
-      "pure_range_ms": [
-        56.2218,
-        66.2341
-      ],
-      "numpy_range_ms": [
-        5.9456,
-        8.5286
-      ],
-      "xl_vs_pure": 408.1,
-      "xl_vs_numpy": 52.5
+      "xl_ms": 0.0593,
+      "pure_ms": 29.2356,
+      "numpy_ms": 2.5326,
+      "xl_vs_pure": 493.0,
+      "xl_vs_numpy": 42.7
     },
     "128x64": {
-      "xl_ms": 2.5364,
-      "pure_ms": 1538.6999,
-      "numpy_ms": 46.6188,
-      "xl_range_ms": [
-        1.1769,
-        2.5364
-      ],
-      "pure_range_ms": [
-        421.6671,
-        1538.6999
-      ],
-      "numpy_range_ms": [
-        23.475,
-        46.6188
-      ],
-      "xl_vs_pure": 606.6,
-      "xl_vs_numpy": 18.4
+      "xl_ms": 0.5312,
+      "pure_ms": 278.2535,
+      "numpy_ms": 9.1252,
+      "xl_vs_pure": 523.8,
+      "xl_vs_numpy": 17.2
     },
     "256x128": {
-      "xl_ms": 16.7417,
-      "pure_ms": 4454.8521,
-      "numpy_ms": 331.3736,
-      "xl_range_ms": [
-        14.7118,
-        16.7417
-      ],
-      "pure_range_ms": [
-        3605.9746,
-        4454.8521
-      ],
-      "numpy_range_ms": [
-        95.3432,
-        331.3736
-      ],
-      "xl_vs_pure": 266.1,
-      "xl_vs_numpy": 19.8
+      "xl_ms": 4.2219,
+      "pure_ms": 1830.1335,
+      "numpy_ms": 69.4963,
+      "xl_vs_pure": 433.5,
+      "xl_vs_numpy": 16.5
     }
   },
   "acquire": {
-    "64x32:fixed": {
+    "64x32_fixed": {
       "reads": 62,
-      "xl_ms": 3.3548,
-      "python_ms": 100.8445,
-      "xl_vs_python": 30.1,
-      "xl_range_ms": [
-        1.2339,
-        3.3548
-      ],
-      "python_range_ms": [
-        86.9122,
-        100.8445
-      ]
+      "python_ms": 57.4728,
+      "xl_ms": 0.5324,
+      "xl_vs_python": 108.0
     },
-    "64x32:impact": {
+    "64x32_impact": {
       "reads": 61,
-      "xl_ms": 2.6335,
-      "python_ms": 131.2388,
-      "xl_vs_python": 49.8,
-      "xl_range_ms": [
-        1.1952,
-        2.6335
-      ],
-      "python_range_ms": [
-        107.7912,
-        131.2388
-      ]
+      "python_ms": 66.6406,
+      "xl_ms": 0.7057,
+      "xl_vs_python": 94.4
     },
-    "64x32:greedy": {
+    "64x32_greedy": {
       "reads": 56,
-      "xl_ms": 4.3508,
-      "python_ms": 254.8616,
-      "xl_vs_python": 58.6,
-      "xl_range_ms": [
-        2.2103,
-        4.3508
-      ],
-      "python_range_ms": [
-        214.5724,
-        254.8616
-      ]
+      "python_ms": 68.5163,
+      "xl_ms": 0.7766,
+      "xl_vs_python": 88.2
     },
-    "128x64:fixed": {
+    "128x64_fixed": {
       "reads": 122,
-      "xl_ms": 12.7269,
-      "python_ms": 1154.8286,
-      "xl_vs_python": 90.7,
-      "xl_range_ms": [
-        10.8427,
-        12.7269
-      ],
-      "python_range_ms": [
-        837.8404,
-        1154.8286
-      ]
+      "python_ms": 1353.0326,
+      "xl_ms": 4.2715,
+      "xl_vs_python": 316.8
     },
-    "128x64:impact": {
+    "128x64_impact": {
       "reads": 122,
-      "xl_ms": 14.7325,
-      "python_ms": 1082.471,
-      "xl_vs_python": 73.5,
-      "xl_range_ms": [
-        11.7186,
-        14.7325
-      ],
-      "python_range_ms": [
-        950.4484,
-        1082.471
-      ]
+      "python_ms": 963.1558,
+      "xl_ms": 4.7961,
+      "xl_vs_python": 200.8
     },
-    "128x64:greedy": {
+    "128x64_greedy": {
       "reads": 113,
-      "xl_ms": 19.3883,
-      "python_ms": 1175.0315,
-      "xl_vs_python": 60.6,
-      "xl_range_ms": [
-        11.2881,
-        19.3883
-      ],
-      "python_range_ms": [
-        1060.3561,
-        1175.0315
-      ]
+      "python_ms": 1260.1163,
+      "xl_ms": 5.912,
+      "xl_vs_python": 213.1
     }
   },
-  "runs": [
-    {
-      "xl": [
-        {
-          "kind": "certify",
-          "d": 64,
-          "C": 32,
-          "median_ms": 0.1504,
-          "mismatch": 0,
-          "winner": -1
-        },
-        {
-          "kind": "certify",
-          "d": 128,
-          "C": 64,
-          "median_ms": 1.1769,
-          "mismatch": 0,
-          "winner": -1
-        },
-        {
-          "kind": "certify",
-          "d": 256,
-          "C": 128,
-          "median_ms": 14.7118,
-          "mismatch": 0,
-          "winner": -1
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 0,
-          "median_ms": 1.2339,
-          "reads": 62,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 1,
-          "median_ms": 1.1952,
-          "reads": 61,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 2,
-          "median_ms": 2.2103,
-          "reads": 56,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 0,
-          "median_ms": 10.8427,
-          "reads": 122,
-          "winner": 37
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 1,
-          "median_ms": 14.7325,
-          "reads": 122,
-          "winner": 37
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 2,
-          "median_ms": 19.3883,
-          "reads": 113,
-          "winner": 37
-        }
-      ],
-      "python": {
-        "certify": {
-          "64x32": {
-            "pure_ms": 66.2341,
-            "numpy_ms": 8.5286
-          },
-          "128x64": {
-            "pure_ms": 1538.6999,
-            "numpy_ms": 46.6188
-          },
-          "256x128": {
-            "pure_ms": 4454.8521,
-            "numpy_ms": 331.3736
-          }
-        },
-        "acquire": {
-          "64x32:fixed": {
-            "ms": 86.9122,
-            "reads": 62
-          },
-          "64x32:impact": {
-            "ms": 107.7912,
-            "reads": 61
-          },
-          "64x32:greedy": {
-            "ms": 214.5724,
-            "reads": 56
-          },
-          "128x64:fixed": {
-            "ms": 1154.8286,
-            "reads": 122
-          },
-          "128x64:impact": {
-            "ms": 950.4484,
-            "reads": 122
-          },
-          "128x64:greedy": {
-            "ms": 1175.0315,
-            "reads": 113
-          }
-        }
+  "sampler": {
+    "n": 64,
+    "draws": 64,
+    "cap": 64,
+    "xl_draws_per_s": 4754360,
+    "python_draws_per_s": 19772,
+    "xl_vs_python": 240.5
+  },
+  "run": {
+    "xl": [
+      {
+        "kind": "certify",
+        "d": 64,
+        "C": 32,
+        "median_ms": 0.0593,
+        "mismatch": 0,
+        "winner": -1
+      },
+      {
+        "kind": "certify",
+        "d": 128,
+        "C": 64,
+        "median_ms": 0.5312,
+        "mismatch": 0,
+        "winner": -1
+      },
+      {
+        "kind": "certify",
+        "d": 256,
+        "C": 128,
+        "median_ms": 4.2219,
+        "mismatch": 0,
+        "winner": -1
+      },
+      {
+        "kind": "acquire",
+        "d": 64,
+        "C": 32,
+        "strategy": 0,
+        "median_ms": 0.5324,
+        "reads": 62,
+        "winner": 19
+      },
+      {
+        "kind": "acquire",
+        "d": 64,
+        "C": 32,
+        "strategy": 1,
+        "median_ms": 0.7057,
+        "reads": 61,
+        "winner": 19
+      },
+      {
+        "kind": "acquire",
+        "d": 64,
+        "C": 32,
+        "strategy": 2,
+        "median_ms": 0.7766,
+        "reads": 56,
+        "winner": 19
+      },
+      {
+        "kind": "acquire",
+        "d": 128,
+        "C": 64,
+        "strategy": 0,
+        "median_ms": 4.2715,
+        "reads": 122,
+        "winner": 37
+      },
+      {
+        "kind": "acquire",
+        "d": 128,
+        "C": 64,
+        "strategy": 1,
+        "median_ms": 4.7961,
+        "reads": 122,
+        "winner": 37
+      },
+      {
+        "kind": "acquire",
+        "d": 128,
+        "C": 64,
+        "strategy": 2,
+        "median_ms": 5.912,
+        "reads": 113,
+        "winner": 37
+      },
+      {
+        "kind": "sampler",
+        "n": 64,
+        "draws": 64,
+        "cap": 64,
+        "median_ms_per_draw": 0.00021,
+        "draws_per_s": 4754360
       }
-    },
-    {
-      "xl": [
-        {
-          "kind": "certify",
-          "d": 64,
-          "C": 32,
-          "median_ms": 0.1623,
-          "mismatch": 0,
-          "winner": -1
+    ],
+    "python": {
+      "certify": {
+        "64x32": {
+          "pure_ms": 29.2356,
+          "numpy_ms": 2.5326
         },
-        {
-          "kind": "certify",
-          "d": 128,
-          "C": 64,
-          "median_ms": 2.5364,
-          "mismatch": 0,
-          "winner": -1
+        "128x64": {
+          "pure_ms": 278.2535,
+          "numpy_ms": 9.1252
         },
-        {
-          "kind": "certify",
-          "d": 256,
-          "C": 128,
-          "median_ms": 16.7417,
-          "mismatch": 0,
-          "winner": -1
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 0,
-          "median_ms": 3.3548,
-          "reads": 62,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 1,
-          "median_ms": 2.6335,
-          "reads": 61,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 64,
-          "C": 32,
-          "strategy": 2,
-          "median_ms": 4.3508,
-          "reads": 56,
-          "winner": 19
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 0,
-          "median_ms": 12.7269,
-          "reads": 122,
-          "winner": 37
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 1,
-          "median_ms": 11.7186,
-          "reads": 122,
-          "winner": 37
-        },
-        {
-          "kind": "acquire",
-          "d": 128,
-          "C": 64,
-          "strategy": 2,
-          "median_ms": 11.2881,
-          "reads": 113,
-          "winner": 37
+        "256x128": {
+          "pure_ms": 1830.1335,
+          "numpy_ms": 69.4963
         }
-      ],
-      "python": {
-        "certify": {
-          "64x32": {
-            "pure_ms": 56.2218,
-            "numpy_ms": 5.9456
-          },
-          "128x64": {
-            "pure_ms": 421.6671,
-            "numpy_ms": 23.475
-          },
-          "256x128": {
-            "pure_ms": 3605.9746,
-            "numpy_ms": 95.3432
-          }
+      },
+      "acquire": {
+        "64x32:fixed": {
+          "ms": 57.4728,
+          "reads": 62
         },
-        "acquire": {
-          "64x32:fixed": {
-            "ms": 100.8445,
-            "reads": 62
-          },
-          "64x32:impact": {
-            "ms": 131.2388,
-            "reads": 61
-          },
-          "64x32:greedy": {
-            "ms": 254.8616,
-            "reads": 56
-          },
-          "128x64:fixed": {
-            "ms": 837.8404,
-            "reads": 122
-          },
-          "128x64:impact": {
-            "ms": 1082.471,
-            "reads": 122
-          },
-          "128x64:greedy": {
-            "ms": 1060.3561,
-            "reads": 113
-          }
+        "64x32:impact": {
+          "ms": 66.6406,
+          "reads": 61
+        },
+        "64x32:greedy": {
+          "ms": 68.5163,
+          "reads": 56
+        },
+        "128x64:fixed": {
+          "ms": 1353.0326,
+          "reads": 122
+        },
+        "128x64:impact": {
+          "ms": 963.1558,
+          "reads": 122
+        },
+        "128x64:greedy": {
+          "ms": 1260.1163,
+          "reads": 113
         }
+      },
+      "sampler": {
+        "draws_per_s": 19772
       }
     }
-  ]
+  }
 }

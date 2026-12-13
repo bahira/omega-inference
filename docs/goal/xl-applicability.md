@@ -23,11 +23,21 @@ expresses today.
   `core.py` (fixed order, static swing impact order, greedy), reading one input
   at a time and updating the margins incrementally; `acquire_64_32` and
   `acquire_128_64` export it.
+- `sm_next` / `envelope_sample_64` - the exact envelope sampler of `core.py`
+  with a splitmix64 RNG (XL has no closures, so the weight callback is an array
+  and the kernel counts the reads it would do lazily).
 
 Checked bit for bit against `AffineModel._table` / `certify` on every shape
 (`check_against_python.py`), against a plain C reference of the same formula in
-the driver, and `acquire`'s reads and winner against the Python `acquire` for all
-three strategies.
+the driver, `acquire`'s reads and winner against the Python `acquire` for all
+three strategies, and the sampler's draws and weight reads against
+`envelope_sample` for the same 64 RNG seeds.
+
+The sampler is also the one kernel where XL's SIMD domain (float loops) could
+have mattered: it does not, because the exact sampler is integer arithmetic, and
+XL's pattern matcher only vectorizes float map/reduction loops. Measured: the XL
+integer kernel is 241x faster than Python, and the generated C has no XL-emitted
+intrinsics - GCC auto-vectorizes what it can.
 
 ## Feature by feature
 
@@ -52,9 +62,8 @@ three strategies.
 - The **confidence primitive** (`certify`/`verify`) and the **adaptive reads**
   (`acquire`, all three strategies) have XL kernels today, with the same overflow
   caveat as the numpy path.
-- The **expert skipping** (`expert_argmax`) and the **sampler**
-  (`envelope_sample`) stay in Python for now: they depend on callbacks and an
-  ideal RNG that XL does not provide.
+- The **expert skipping** (`expert_argmax`) stays in Python for now: it depends
+  on expert callbacks that XL cannot express.
 - Shipping the XL kernel inside the Python package would need a compiled
   extension (ctypes/cffi plus a per-platform build), which would break the
   "stdlib only, pure Python" property. That is a deliberate product decision, not

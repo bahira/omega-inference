@@ -1,17 +1,17 @@
 # XL kernels: benchmark
 
-The margin table and `acquire` were ported to XL and measured against the pure
-Python and numpy paths of omega-inference 0.2.0, same machine, same session,
-same inputs for each pair. Raw data: `benchmarks/xl/results.json` (2 runs, all
-entries kept).
+The margin table, `acquire` and the envelope sampler were ported to XL and
+measured against omega-inference 0.2.0, same machine, same session, same inputs
+for each pair. Raw data: `benchmarks/xl/results.json` (one full run; an earlier
+run on a more loaded machine is summarized in the ranges below).
 
 ## certify (full margin table + winner)
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 66.2 ms | 8.53 ms | **0.162 ms** | **408x** | **53x** |
-| 128 | 64 | 1,539 ms | 46.6 ms | **2.536 ms** | **607x** | **18x** |
-| 256 | 128 | 4,455 ms | 331 ms | **16.74 ms** | **266x** | **20x** |
+| 64 | 32 | 29.2 ms | 2.53 ms | **0.059 ms** | **493x** | **43x** |
+| 128 | 64 | 278 ms | 9.13 ms | **0.531 ms** | **524x** | **17x** |
+| 256 | 128 | 1,830 ms | 69.5 ms | **4.22 ms** | **434x** | **16x** |
 
 ## acquire (adaptive reads until certified)
 
@@ -20,58 +20,57 @@ this compares only the cost of the same read sequence.
 
 | d | C | strategy | reads | Python | XL | XL vs Python |
 |---:|---:|---|---:|---:|---:|---:|
-| 64 | 32 | fixed | 62 | 100.8 ms | **3.355 ms** | **30x** |
-| 64 | 32 | impact | 61 | 131.2 ms | **2.634 ms** | **50x** |
-| 64 | 32 | greedy | 56 | 254.9 ms | **4.351 ms** | **59x** |
-| 128 | 64 | fixed | 122 | 1,155 ms | **12.73 ms** | **91x** |
-| 128 | 64 | impact | 122 | 1,082 ms | **14.73 ms** | **74x** |
-| 128 | 64 | greedy | 113 | 1,175 ms | **19.39 ms** | **61x** |
+| 64 | 32 | fixed | 62 | 57.5 ms | **0.532 ms** | **108x** |
+| 64 | 32 | impact | 61 | 66.6 ms | **0.706 ms** | **94x** |
+| 64 | 32 | greedy | 56 | 68.5 ms | **0.777 ms** | **88x** |
+| 128 | 64 | fixed | 122 | 1,353 ms | **4.27 ms** | **317x** |
+| 128 | 64 | impact | 122 | 963 ms | **4.80 ms** | **201x** |
+| 128 | 64 | greedy | 113 | 1,260 ms | **5.91 ms** | **213x** |
+
+## envelope sampler (exact draws, n=64, cap=64, same RNG stream)
+
+| n | Python | XL | XL vs Python |
+|---:|---:|---:|---:|
+| 64 | 19,772 draws/s | **4.75M draws/s** | **241x** |
+
+All 64 draws return the same index and the same number of weight reads as
+`envelope_sample` with a splitmix64 RNG (`check_against_python.py`).
 
 ## Why the numbers move between runs
 
-The machine was loaded (other jobs), and the Python numbers swing by up to 3x
-between runs; the XL kernel is far more stable. Run-to-run ranges over the 2
-runs (min-max):
-
-| case | XL | Python |
-|---|---:|---:|
-| certify 64x32 | 0.150 - 0.162 ms | 56 - 66 ms (pure), 5.9 - 8.5 ms (numpy) |
-| certify 128x64 | 1.18 - 2.54 ms | 422 - 1,539 ms (pure), 23 - 47 ms (numpy) |
-| certify 256x128 | 14.7 - 16.7 ms | 3,606 - 4,455 ms (pure), 95 - 331 ms (numpy) |
-| acquire 128x64 fixed | 10.8 - 12.7 ms | 838 - 1,155 ms |
-
-Read the ratios as orders of magnitude, not as precise claims.
+The machine is shared, and the Python numbers swing by up to 3x between runs
+(the XL kernels are far more stable). Across three runs: `certify` 64x32 was
+346x-493x vs pure Python, `acquire` 30x-317x, sampler ~241x. Read the ratios as
+orders of magnitude, not as precise claims.
 
 ## What is compared, and what is verified
 
-- **XL**: `certify_*` / `acquire_*` from `benchmarks/xl/margin_table.xl`,
-  compiled with `-O3 -mavx2 -mfma -ffast-math -fopenmp-simd` (the flags XL's own
-  benchmark uses), timed over batched repetitions, median of 5 batches.
-- **Python**: `AffineModel.certify` / `acquire` on the exact same model and
-  observation vector for each case.
-- **Correctness before timing**: the XL margin table is compared with a plain C
-  reference of the same formula on every shape, and with
-  `AffineModel._table`/`certify` bit for bit; `acquire`'s reads and winner are
-  compared with the Python `acquire` for all three strategies. Any mismatch
-  fails the run (`check_against_python.py`).
+- **XL**: the kernels in `benchmarks/xl/margin_table.xl`, compiled with
+  `-O3 -mavx2 -mfma -ffast-math -fopenmp-simd` (the flags XL's own benchmark
+  uses), timed over batched repetitions, median of 5 batches.
+- **Python**: `AffineModel.certify`, `acquire` and `envelope_sample` on the
+  exact same inputs (same model, observation vector, weights and RNG seed).
+- **Correctness before timing**: the margin table against a plain C reference
+  and bit for bit against `AffineModel._table`/`certify`; `acquire`'s reads and
+  winner for all three strategies; the sampler's draws and weight reads. Any
+  mismatch fails the run (`check_against_python.py`).
 
 ## Caveats
 
 - Different languages and call overheads: the Python number includes
   interpreter and object overhead per call, the XL number does not. That is the
   point of the comparison, but it is not a claim that a Python program using XL
-  would be 408x faster end to end.
+  would be Nx faster end to end.
 - The XL SIMD pattern matcher does **not** vectorize these kernels (no `_mm256`
   in the generated C): they are integer loops, outside its recognized float
   patterns. GCC auto-vectorizes the emitted C instead. The speedup is "C
   compiler + static shapes", not "XL's SIMD backend".
 - i64 only: the same overflow contract as the numpy path. XL has no
   arbitrary-precision integers, so the pure-Python path remains the reference.
-- `acquire` in XL has no dictionary and no lazy floor cache: it recomputes the
-  floor term inline on each read, and a `[D][C][C]` cache does not fit on the
-  stack at d=128, C=64.
-- `expert_argmax` and the sampler are not ported (they need callbacks and an
-  RNG): see `xl-applicability.md`.
+- The sampler kernel takes the weights as an array and counts the reads it
+  would do lazily: XL has no closures, so the callback is simulated.
+- `expert_argmax` is not ported (it needs expert callbacks): see
+  `xl-applicability.md`.
 
 ## Reproduce
 

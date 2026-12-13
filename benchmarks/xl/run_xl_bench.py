@@ -25,9 +25,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from omega_inference import AffineModel, acquire  # noqa: E402
+from omega_inference import AffineModel, acquire, envelope_sample  # noqa: E402
 import omega_inference.core as core  # noqa: E402
-from check_against_python import parse  # noqa: E402
+from check_against_python import SplitMix64, parse  # noqa: E402
 
 CERTIFY_SHAPES = [(64, 32), (128, 64), (256, 128)]
 ACQUIRE_SHAPES = [(64, 32), (128, 64)]
@@ -73,6 +73,22 @@ def python_acquire_ms(model, obs, strategy):
 
     reads = run()
     return median_ms(run), reads
+
+
+def python_sampler_ms(work):
+    """Envelope draws per second for the exact same 64 draws as the XL sampler."""
+    lines = [ln.split() for ln in (work / "xl_sampler.txt").read_text().splitlines() if ln.strip()]
+    head = [ln for ln in lines if ln[0] != "draw"]
+    seeds = [int(ln[1]) for ln in lines if ln[0] == "draw"]
+    lo = [int(x[0]) for x in head]
+    hi = [int(x[1]) for x in head]
+    w = [int(x[2]) for x in head]
+
+    def run():
+        for seed in seeds:
+            envelope_sample(lo, hi, w.__getitem__, rng=SplitMix64(seed), cap=64)
+
+    return median_ms(run) / len(seeds)
 
 
 def build_and_run(xeno_lang):
@@ -139,6 +155,13 @@ def main():
             assert py["reads"] == x["reads"], (py, x)
             print(f"| {d} | {C} | {strategy} | {py['reads']} | {x['reads']} | {py['ms']:.2f} ms | "
                   f"{x['median_ms']:.4f} ms | {py['ms'] / x['median_ms']:.1f}x |")
+    print("\nsampler (exact envelope draws, n=64, cap=64, same 64 draws)")
+    print("| n | Python | XL | XL vs Python |")
+    print("|---:|---:|---:|---:|")
+    py_draw = python_sampler_ms(work)
+    xl_draw = next(r["median_ms_per_draw"] for r in xl if r["kind"] == "sampler")
+    print(f"| 64 | {1e3 / py_draw:.0f} draws/s | {1e3 / xl_draw:.0f} draws/s | {py_draw / xl_draw:.1f}x |")
+    results["python"]["sampler"] = {"draws_per_s": round(1e3 / py_draw)}
     if a.json:
         Path(a.json).write_text(json.dumps(results, indent=2))
         print(f"\nwrote {a.json}")

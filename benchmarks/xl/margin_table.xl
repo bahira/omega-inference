@@ -127,6 +127,64 @@ fn acquire<D: usize, C: usize>(WT: i64[D][C], b: i64[C], lo: i64[D], hi: i64[D],
   res[1] = pick(T)
 }
 
+// splitmix64 in u64 arithmetic (wraps like C, exactly like the Python reference
+// used by check_against_python.py)
+fn sm_next(st: u64[1]) -> u64 {
+  st[0] = st[0] + 0x9E3779B97F4A7C15
+  let z: u64 = st[0]
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+  z = z ^ (z >> 31)
+  return z
+}
+
+// Exact envelope sampler, same algorithm as core.py's envelope_sample:
+// draw j with probability h[j]/sum(h), then t in [0, h[j]): accept j if
+// t < w[j] (reading w[j] at most once), else retry, cap times, then fall back
+// to a dense draw over w. res = [j, weight reads, attempts, dense fallback].
+@export
+fn envelope_sample_64(lo: i64[64], hi: i64[64], w: i64[64], n: usize, seed: u64, cap: usize, res: i64[4]) -> void {
+  let cum: i64[64]
+  let cache: i64[64]
+  let st: u64[1]
+  st[0] = seed
+  let acc: i64 = 0
+  for i in 0..n { acc = acc + hi[i] cum[i] = acc }
+  for i in 0..64 { cache[i] = -1 }
+  let reads: i64 = 0
+  let attempts: i64 = 0
+  let j: i64 = -1
+  while attempts < i64(cap) && j < 0 {
+    let r: u64 = sm_next(st) % u64(cum[n - 1])
+    let a: usize = 0
+    while a < n && u64(cum[a]) <= r { a = a + 1 }
+    attempts = attempts + 1
+    let t: u64 = sm_next(st) % u64(hi[a])
+    if i64(t) < lo[a] { j = i64(a) } else {
+      if cache[a] < 0 { cache[a] = w[a] reads = reads + 1 }
+      if i64(t) < cache[a] { j = i64(a) }
+    }
+  }
+  let dense: i32 = 0
+  if j < 0 {
+    let c: i64 = 0
+    for i in 0..n {
+      if cache[i] < 0 { cache[i] = w[i] reads = reads + 1 }
+      c = c + cache[i]
+    }
+    let r: u64 = sm_next(st) % u64(c)
+    let a: usize = 0
+    let run: i64 = 0
+    while a < n && u64(run + cache[a]) <= r { run = run + cache[a] a = a + 1 }
+    j = i64(a)
+    dense = 1
+  }
+  res[0] = j
+  res[1] = reads
+  res[2] = attempts
+  res[3] = i64(dense)
+}
+
 @export
 fn certify_64_32(T: i64[32][32], WT: i64[64][32], b: i64[32], lo: i64[64], hi: i64[64], obs: i64[64], known: u8[64]) -> i32 {
   table(T, WT, b, lo, hi, obs, known)

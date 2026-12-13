@@ -45,26 +45,28 @@ winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [
 idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
 ```
 
-## XL experiment: the margin table as a compiled kernel
+## XL experiment: the core primitives as compiled kernels
 
-The margin table (the hot primitive behind `certify`/`verify`) and `acquire` (all
-three strategies) were ported to
+The margin table (the hot primitive behind `certify`/`verify`), `acquire` (all three
+strategies) and the envelope sampler were ported to
 [XL](https://github.com/bahira/xeno-lang), a small AI-native language that compiles to C99,
-in [`benchmarks/xl/`](benchmarks/xl/). Both are bit-identical to the Python results
-(same reads, same winners) and much faster than both Python paths (median of 2 runs on a
-loaded machine; full method and caveats in
+in [`benchmarks/xl/`](benchmarks/xl/). All three are identical to the Python results
+(same reads, same winners, same draws) and much faster (one full run on a loaded machine,
+ratios move up to 3x with the load; full method and caveats in
 [`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 66.2 ms | 8.53 ms | **0.162 ms** | 408x | 53x |
-| 128 | 64 | 1,539 ms | 46.6 ms | **2.54 ms** | 607x | 18x |
-| 256 | 128 | 4,455 ms | 331 ms | **16.7 ms** | 266x | 20x |
+| 64 | 32 | 29.2 ms | 2.53 ms | **0.059 ms** | 493x | 43x |
+| 128 | 64 | 278 ms | 9.13 ms | **0.531 ms** | 524x | 17x |
+| 256 | 128 | 1,830 ms | 69.5 ms | **4.22 ms** | 434x | 16x |
 
-`acquire` (same read sequence as Python, 56-122 reads): XL is 30-91x faster than Python.
+`acquire` (same read sequence as Python, 56-122 reads): XL is 88-317x faster than
+Python. Envelope sampler (64 draws, same RNG stream): 19,772 draws/s in Python vs
+4.75M draws/s in XL (241x).
 
-Only the margin table and `acquire` are ported, in the int64-safe regime (XL has no
-arbitrary-precision integers); `expert_argmax` and the sampler stay in Python.
+The margin table and `acquire` are ported in the int64-safe regime (XL has no
+arbitrary-precision integers); `expert_argmax` stays in Python.
 What XL offers and what does not transfer is in
 [`docs/goal/xl-applicability.md`](docs/goal/xl-applicability.md). Reproduce with:
 

@@ -12,9 +12,25 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from omega_inference import AffineModel, acquire  # noqa: E402
+from omega_inference import AffineModel, acquire, envelope_sample  # noqa: E402
 
 STRATEGIES = ("fixed", "impact", "greedy")
+M64 = (1 << 64) - 1
+
+
+class SplitMix64:
+    """The same RNG as sm_next in margin_table.xl (u64 wraparound)."""
+
+    def __init__(self, seed):
+        self.s = seed & M64
+
+    def __call__(self, bound):
+        self.s = (self.s + 0x9E3779B97F4A7C15) & M64
+        z = self.s
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & M64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & M64
+        z ^= z >> 31
+        return z % bound
 
 
 def parse(path):
@@ -65,6 +81,21 @@ def check_acquire(path):
         print(f"OK {path}: d={d} C={C} {STRATEGIES[s]}: reads={reads} winner={cert.winner} identical")
 
 
+def check_sampler(path):
+    lines = [ln.split() for ln in Path(path).read_text().splitlines() if ln.strip()]
+    head = [ln for ln in lines if ln[0] != "draw"]
+    draws = [ln for ln in lines if ln[0] == "draw"]
+    lo = [int(x[0]) for x in head]
+    hi = [int(x[1]) for x in head]
+    w = [int(x[2]) for x in head]
+    for line in draws:
+        seed, j_xl, reads_xl = int(line[1]), int(line[3]), int(line[5])
+        j, reads = envelope_sample(lo, hi, w.__getitem__, rng=SplitMix64(seed), cap=64)
+        assert j == j_xl, f"seed {seed}: draw differs: python {j} vs xl {j_xl}"
+        assert reads == reads_xl, f"seed {seed}: reads differ: python {reads} vs xl {reads_xl}"
+    print(f"OK {path}: {len(draws)} draws identical (index and weight reads)")
+
+
 def main():
     cases = sorted(Path(".").glob("xl_case_*.txt"))
     assert cases, "no xl_case_*.txt: run the XL driver first"
@@ -72,6 +103,8 @@ def main():
         check_table(p)
     for p in sorted(Path(".").glob("xl_acquire_*.txt")):
         check_acquire(p)
+    for p in sorted(Path(".").glob("xl_sampler.txt")):
+        check_sampler(p)
 
 
 if __name__ == "__main__":

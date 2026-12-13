@@ -18,6 +18,8 @@ All notable changes to omega-inference. This project follows
 ### Added
 - `benchmarks/qwen_tok_s.py`: decode tokens/s on Qwen2.5-0.5B (CPU), the head's
   share of a step, and the certified head in the decode loop.
+- XL port of the exact envelope sampler (same draws and reads with the same RNG
+  stream), benchmarked at 241x the Python throughput.
 - CI matrix extended to Windows and macOS.
 - `publish.yml`: PyPI trusted publishing (OIDC), no stored token.
 

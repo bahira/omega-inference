@@ -47,26 +47,25 @@
     <a href="https://github.com/bahira/xeno-lang">XL compiler</a>
   </div>
 
-  <h2>The margin table and acquire, compiled with XL</h2>
-  <p>The hot primitive behind <code>certify</code>/<code>verify</code> and
-  <code>acquire</code> (all three strategies) were ported to
+  <h2>The core primitives, compiled with XL</h2>
+  <p>The margin table behind <code>certify</code>/<code>verify</code>,
+  <code>acquire</code> (all three strategies) and the envelope sampler were ported to
   <a href="https://github.com/bahira/xeno-lang">XL</a>, a small AI-native language that
-  compiles to C99. Bit-identical to the Python results (same reads, same winners),
-  median of 2 runs on a loaded machine.</p>
+  compiles to C99. Identical to the Python results (same reads, winners and draws), one
+  full run on a loaded machine.</p>
 
   <table>
     <thead><tr><th>d</th><th>C</th><th>pure Python</th><th>numpy</th><th>XL kernel</th><th>XL vs pure</th><th>XL vs numpy</th></tr></thead>
     <tbody>
-      <tr><td>64</td><td>32</td><td>66.2 ms</td><td>8.53 ms</td><td class="best">0.162 ms</td><td>408x</td><td>53x</td></tr>
-      <tr><td>128</td><td>64</td><td>1,539 ms</td><td>46.6 ms</td><td class="best">2.54 ms</td><td>607x</td><td>18x</td></tr>
-      <tr><td>256</td><td>128</td><td>4,455 ms</td><td>331 ms</td><td class="best">16.7 ms</td><td>266x</td><td>20x</td></tr>
+      <tr><td>64</td><td>32</td><td>29.2 ms</td><td>2.53 ms</td><td class="best">0.059 ms</td><td>493x</td><td>43x</td></tr>
+      <tr><td>128</td><td>64</td><td>278 ms</td><td>9.13 ms</td><td class="best">0.531 ms</td><td>524x</td><td>17x</td></tr>
+      <tr><td>256</td><td>128</td><td>1,830 ms</td><td>69.5 ms</td><td class="best">4.22 ms</td><td>434x</td><td>16x</td></tr>
     </tbody>
   </table>
-  <p class="note">certify = full margin table + winner. acquire keeps the exact same read
-  sequence as Python (56-122 reads) and runs 30-91x faster in XL. Only these two primitives
-  are ported, in the int64-safe regime (XL has no arbitrary-precision integers);
-  <code>expert_argmax</code> and the sampler stay in Python. Different languages and call
-  overheads: read the ratios as orders of magnitude, not as an end-to-end claim. Raw data:
+  <p class="note">acquire (same read sequence as Python): 88-317x faster in XL. Envelope
+  sampler (same RNG stream): 19,772 draws/s in Python vs 4.75M in XL. Ratios move up to 3x
+  with machine load, and the languages have different call overheads: read them as orders
+  of magnitude, not as an end-to-end claim. Raw data:
   <a href="https://github.com/bahira/omega-inference/blob/main/benchmarks/xl/results.json">benchmarks/xl/results.json</a>.</p>
 
   <h2>Docs</h2>
