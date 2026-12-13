@@ -7,7 +7,9 @@ benchmark, named after the script. The workflow summary shows the same files.
 What runs: `sampler_chi2.py` (the sampler's law), `optimal_order.py` (the exact
 DP against the ordering heuristics), `core_microbench.py` (read counts) and
 `freivalds_verify.py`. These report counts and exactness checks, which are
-identical on any machine.
+identical on any machine. `repro_manifest.py` then checks every headline the
+docs cite against these files (and runs the unit tests): it exits 1 on any
+mismatch, so a stale number in a doc fails CI.
 
 What does not run: the real-model scripts (`real_model_*.py`), which need the
 Qwen weights (a multi-GB download) and whose timings swing with machine load -

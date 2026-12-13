@@ -51,6 +51,11 @@ jobs:
           mkdir -p bench-results
           python benchmarks/freivalds_verify.py > bench-results/freivalds_verify.txt
 
+      # Every headline a doc cites, checked against the committed raw output.
+      - name: reproducibility manifest
+        run: |
+          python benchmarks/repro_manifest.py --json bench-results/repro_manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+
       # The real-model scripts need the Qwen weights; they are skipped here
       # (no network download of a multi-GB model on a free runner) and stay
       # local-only. Their docs record the local numbers.
