@@ -25,7 +25,7 @@ each linked document.
 | 17 | XL int64 kernels | XL emits no i64 SIMD (its backend only knows f32/i32); gcc's auto-vectorizer gives 1.17-2.29x on the max, and the dot is memory-bound | [`goal/M18-xl-int64.md`](goal/M18-xl-int64.md) |
 | 18 | Numpy-bucket Kulisch exact dot | 5.3x faster (94 to 500 tokens/s), 0 mismatches on 200 adversarial rows and on the real head; the full-vocabulary scan then ran in 450 s with the exact argmax = the float argmax | [`goal/M20-kulisch-numpy.md`](goal/M20-kulisch-numpy.md) |
 | 19 | Certificate proof rate | 15/24 prompts proven at S*Sx=2^22, 18/24 at 2^24, winner = float64 argmax 24/24; every failure is flat (top-2 gap <= 0.34 vs >= 0.63 for proofs), and a split sweep shows the budget belongs in S, not Sx | [`goal/M17-proof-rate.md`](goal/M17-proof-rate.md) |
-| 19 | Certificate proof rate | 15/24 prompts proven at S*Sx=2^22, 18/24 at 2^24, winner = float64 argmax 24/24; every failure is flat (top-2 gap <= 0.34 vs >= 0.63 for proofs), and a split sweep shows the budget belongs in S, not Sx | [`goal/M17-proof-rate.md`](goal/M17-proof-rate.md) |
+| 20 | Certificate compiled in C | identical certificate fields to Python (a non-proving case included), ~10x faster (1360 -> 129 ms), now 1.7-2.1x the dense float head instead of 14-23x; `-mavx2` does not help, the int64 matmul is bandwidth-bound | [`goal/M22-cert-c.md`](goal/M22-cert-c.md) |
 
 ## Supporting documents
 
