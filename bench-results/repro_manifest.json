@@ -1,0 +1,140 @@
+[
+  {
+    "name": "sampler max chi2 (doc vs CI file)",
+    "claimed": 8.37,
+    "measured": 8.37,
+    "ok": true
+  },
+  {
+    "name": "sampler: every run below the 0.05 critical value",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "sampler: 3 caps x 5 seeds",
+    "claimed": 15,
+    "measured": 15,
+    "ok": true
+  },
+  {
+    "name": "optimal-order: instance count",
+    "claimed": 12,
+    "measured": 12,
+    "ok": true
+  },
+  {
+    "name": "optimal-order: greedy mean (doc vs CI file)",
+    "claimed": 1.98,
+    "measured": 1.98,
+    "ok": true
+  },
+  {
+    "name": "optimal-order: optimal mean (doc vs CI file)",
+    "claimed": 1.93,
+    "measured": 1.93,
+    "ok": true
+  },
+  {
+    "name": "optimal-order: greedy within the claimed %",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "optimal-order: greedy never below the optimum",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "core: no read-count regression vs the baseline",
+    "claimed": 0,
+    "measured": 0,
+    "ok": true
+  },
+  {
+    "name": "core: greedy reads <= fixed reads at d32_C8",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "core: greedy reads <= fixed reads at d64_C32",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "core: greedy reads <= fixed reads at d128_C64",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "freivalds: d8_C4 accepted at q=2 and q=65536",
+    "claimed": [
+      100,
+      100
+    ],
+    "measured": [
+      100,
+      100
+    ],
+    "ok": true
+  },
+  {
+    "name": "freivalds: d8_C4 row-sum identity",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "freivalds: d32_C16 accepted at q=2 and q=65536",
+    "claimed": [
+      100,
+      100
+    ],
+    "measured": [
+      100,
+      100
+    ],
+    "ok": true
+  },
+  {
+    "name": "freivalds: d32_C16 row-sum identity",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "freivalds: d128_C64 accepted at q=2 and q=65536",
+    "claimed": [
+      100,
+      100
+    ],
+    "measured": [
+      100,
+      100
+    ],
+    "ok": true
+  },
+  {
+    "name": "freivalds: d128_C64 row-sum identity",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "unit tests: 14 pass",
+    "claimed": [
+      14,
+      0
+    ],
+    "measured": [
+      14,
+      0
+    ],
+    "ok": true
+  }
+]
