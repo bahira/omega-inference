@@ -84,6 +84,8 @@ python benchmarks/xl/run_xl_bench.py --xeno-lang <path to a xeno-lang checkout>
 - a proven rounding-error certificate decides the same argmax by integer comparisons alone from `S*Sx = 2^22`, at 13.8x the cost of the dense head (a proof, not a speedup);
 - the exact sampler's law passes a chi-square test (200k draws per run, max 8.37 against the 11.07 critical value at df 5).
 
+CI runs the deterministic benchmarks on a free runner and commits the raw output to [`bench-results/`](bench-results/) (counts and exactness only - timings from a shared runner are not stable).
+
 ## Guarantees, and what they rest on
 
 All guarantees are conditional on truthful inputs; the library checks what a skipping algorithm *can* check:
