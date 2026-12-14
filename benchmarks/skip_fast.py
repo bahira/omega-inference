@@ -60,19 +60,21 @@ def timed(fn, reps=3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompts", type=int, default=1)
+    ap.add_argument("--model", default=MODEL)
     ap.add_argument("--json")
     a = ap.parse_args()
 
-    tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
-    model = AutoModelForCausalLM.from_pretrained(MODEL, local_files_only=True, dtype=torch.float32)
+    tok = AutoTokenizer.from_pretrained(a.model, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(a.model, local_files_only=True, dtype=torch.float32)
     model.eval()
-    W = model.lm_head.weight.detach().float().numpy()
-    b = model.lm_head.bias.detach().float().numpy() if model.lm_head.bias is not None else np.zeros(W.shape[0])
+    head = model.get_output_embeddings()
+    W = head.weight.detach().float().numpy()
+    b = head.bias.detach().float().numpy() if head.bias is not None else np.zeros(W.shape[0])
     wq = np.rint(W * WS).astype(np.int64)
     bq = np.rint(b * WS).astype(np.int64)
     V, H = wq.shape
     Hs = H // K
-    print(f"model {MODEL} | V {V} | H {H} | K {K} shards of {Hs}")
+    print(f"model {a.model} | V {V} | H {H} | K {K} shards of {Hs}")
 
     hidden = []
     with torch.no_grad():
