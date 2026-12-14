@@ -372,13 +372,22 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
     if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs) or not 1<=k<=len(p):
         raise ValueError('invalid experts')
     n=len(p); K=len(g)
+    # numpy bookkeeping only when every bound is an exact box (no center ball) and
+    # the sum of magnitudes is proven to fit int64 - otherwise the pure path runs.
+    use_np=_np is not None and boxes is not None and centers is None
     if boxes is None: bx=[None]*K
     else:
         bx=[]
         for lo,hi in boxes:
-            lo,hi=bounds(lo,hi)
-            if len(lo)!=n: raise ValueError('box width')
-            bx.append((lo,hi))
+            if use_np and isinstance(lo,_np.ndarray) and isinstance(hi,_np.ndarray):
+                # same validation as bounds(), without the O(n) int() conversion
+                if len(lo)!=n or len(hi)!=n: raise ValueError('box width')
+                if bool((lo>hi).any()): raise ValueError('invalid bounds')
+                bx.append((lo,hi))
+            else:
+                lo,hi=bounds(lo,hi)
+                if len(lo)!=n: raise ValueError('box width')
+                bx.append((lo,hi))
     if centers is not None:
         cs=[ints(c) for c in centers]
         if len(cs)!=K or any(len(c)!=n for c in cs): raise ValueError('center width')
@@ -393,16 +402,22 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             cg[i]=[gi*cs[i][t] for t in range(n)]
             rad[i]=isqrt(2*sum(max(cs[i][t]-lo[t],hi[t]-cs[i][t])**2 for t in range(n)))
     done=[False]*K; count=0
-    # numpy bookkeeping only when every bound is an exact box (no center ball) and
-    # the sum of magnitudes is proven to fit int64 - otherwise the pure path runs.
-    use_np=_np is not None and boxes is not None and centers is None
     np_lo={}; np_hi={}; np_mag={}
     def ensure_np(i):
         if i not in np_mag:
-            ensure(i)
-            np_mag[i]=max([0,max(map(abs,plo[i])),max(map(abs,phi[i]))])
-            if np_mag[i]<2**63:
-                np_lo[i]=_np.asarray(plo[i],dtype=_np.int64); np_hi[i]=_np.asarray(phi[i],dtype=_np.int64)
+            lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
+            gi=g[i]
+            if isinstance(lo,_np.ndarray) and isinstance(hi,_np.ndarray):
+                raw=max([0,int(_np.abs(lo).max()),int(_np.abs(hi).max())])
+                np_mag[i]=gi*raw
+                if gi*raw<2**63:
+                    np_lo[i]=gi*lo; np_hi[i]=gi*hi
+            else:
+                ensure(i)
+                mag=max([0,max(map(abs,plo[i])),max(map(abs,phi[i]))])
+                np_mag[i]=mag
+                if mag<2**63:
+                    np_lo[i]=_np.asarray(plo[i],dtype=_np.int64); np_hi[i]=_np.asarray(phi[i],dtype=_np.int64)
     def lo_t(i,t):
         ensure(i); return plo[i][t]
     def hi_t(i,t):

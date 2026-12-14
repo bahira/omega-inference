@@ -60,10 +60,13 @@ def main():
     evals = []
     text = []
     float_text = []
-    for _ in range(a.tokens):
+    past = None
+    for step in range(a.tokens):
         t0 = time.perf_counter()
         with torch.no_grad():
-            h = model.model(seq).last_hidden_state[0, -1].numpy()
+            out = model.model(seq if step == 0 else seq[:, -1:], past_key_values=past, use_cache=True)
+            h = out.last_hidden_state[0, -1].numpy()
+            past = out.past_key_values
         fwd_ms.append(1000 * (time.perf_counter() - t0))
         hq = np.rint(h * HS).astype(np.int64)
 

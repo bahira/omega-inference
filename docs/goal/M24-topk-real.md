@@ -49,13 +49,14 @@ Reproduce: `python benchmarks/topk_real.py --prompts 1` (needs the Qwen weights)
 ## Follow-up: numpy bookkeeping (the shippable fast path)
 
 `certified_topk` now uses int64 numpy arrays for the split, the k-th best and
-exclusion pass, the shard choice and the final support sort, under the same
-magnitude guard as `expert_argmax` (it falls back to the pure path whenever an
-intermediate could overflow). Measured on the real head, same dumped boxes:
-**109 s pure -> 28 s numpy** (4x). The profile showed where it went: the shard
-choice alone was 194 s of 231 before being vectorised, the split 9 s. What is
-left is marshalling (`bounds`/`ints` conversions), which is why the whole loop in
-XL is 315 ms - an order of magnitude under the numpy path.
+exclusion pass, the shard choice, the box normalisation and the final support
+sort, under the same magnitude guard as `expert_argmax` (it falls back to the
+pure path whenever an intermediate could overflow). Measured on the real head,
+same dumped boxes: **109 s pure -> 3.8 s numpy** (29x). The profile drove every
+step of it: the shard choice alone was 194 s of 231 before being vectorised, the
+split 9 s, the box `bounds()` conversion 7.7 s, the expert-bound check 10 s. What
+is left is the expert output conversion, which is why the whole loop in XL is
+315 ms - 12x under the numpy path.
 
 Cross-checked, not assumed: the test asserts the numpy path returns exactly the
 pure path's (support, count) on every random case, plus a case at 2^61
