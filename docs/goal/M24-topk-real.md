@@ -52,7 +52,7 @@ Reproduce: `python benchmarks/topk_real.py --prompts 1` (needs the Qwen weights)
 exclusion pass, the shard choice, the box normalisation and the final support
 sort, under the same magnitude guard as `expert_argmax` (it falls back to the
 pure path whenever an intermediate could overflow). Measured on the real head,
-same dumped boxes: **109 s pure -> 3.8 s numpy** (29x). The profile drove every
+same dumped boxes: **109 s pure -> 3.8-5.4 s numpy** (20-29x, depends on the load). The profile drove every
 step of it: the shard choice alone was 194 s of 231 before being vectorised, the
 split 9 s, the box `bounds()` conversion 7.7 s, the expert-bound check 10 s. What
 is left is the expert output conversion, which is why the whole loop in XL is

@@ -13,7 +13,7 @@ All notable changes to omega-inference. This project follows
   the number of expert evaluations it took.
 - `certified_topk`'s bookkeeping is vectorized with numpy under the same int64
   magnitude guard as `expert_argmax` (pure-Python fallback above it): on the real
-  Qwen2.5-0.5B head, 109 s -> 3.8 s (M24).
+  Qwen2.5-0.5B head, 109 s -> 3.8-5.4 s (M24).
 - `expert_argmax`'s skipping bookkeeping is vectorized with numpy (kept as int64
   arrays end to end, exact Python fallback above the overflow guard): on the real
   Qwen2.5-0.5B head, 4-8x faster than the pure-Python bookkeeping (M23).

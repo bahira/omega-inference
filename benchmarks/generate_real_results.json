@@ -1,5 +1,5 @@
 {
-  "forward_ms": 230.2,
+  "forward_ms": 607.2,
   "tokens": 8,
   "text_dense": " Paris. It is the seat of the",
   "evals": [
@@ -13,16 +13,20 @@
     0
   ],
   "float": {
-    "mean_head_ms": 46.5,
-    "tokens_per_s": 3.614
+    "mean_head_ms": 76.4,
+    "tokens_per_s": 1.463
   },
   "dense_int": {
-    "mean_head_ms": 623.1,
-    "tokens_per_s": 1.172
+    "mean_head_ms": 872.0,
+    "tokens_per_s": 0.676
   },
   "certified": {
-    "mean_head_ms": 1086.7,
-    "tokens_per_s": 0.759
+    "mean_head_ms": 1830.8,
+    "tokens_per_s": 0.41
+  },
+  "certified_xl": {
+    "mean_head_ms": 1927.1,
+    "tokens_per_s": 0.395
   },
   "text_float": " Paris. It is the largest of the"
 }

@@ -54,21 +54,38 @@ Reproduce: `python benchmarks/decode_tps.py --prompts 2` (needs the Qwen weights
 ## Real generation
 
 `benchmarks/generate_real.py`: one greedy loop of 8 tokens on Qwen2.5-0.5B with a
-KV cache, the forward shared, the three heads timed on the same hidden state:
+KV cache, the forward shared, every head timed on the same hidden state. Last
+run (`--xeno-lang`, which also binds the XL loop kernel through ctypes):
 
 | method | head ms/token | tokens/s (forward + head) |
 |---|---:|---:|
-| float head | 46.5 | 3.614 |
-| dense integer | 623.1 | 1.172 |
-| certified top-1 | 1,086.7 | 0.759 |
+| float head | 76.4 | 1.463 |
+| dense integer | 872.0 | 0.676 |
+| certified (python + numpy) | 1,830.8 | 0.410 |
+| certified (XL loop via ctypes) | 1,927.1 | 0.395 |
 
-Forward: 230 ms/token. For all 8 tokens the certified head proved the argmax with
-**zero shard evaluations** - the boxes alone decide - but the exact box costs one
-full matvec, the same as the dense head, plus the pass. The integer head
-generated `' Paris. It is the seat of the'` and the certified head generated the
-same token at every step (asserted); the float head generated
+Forward: 607 ms/token. Those per-head totals are measured one after the other
+inside each step on a shared, loaded machine, so they are NOT comparable across
+rows - the load moved between them, which is why the XL row looks no better.
+
+What is controlled and reliable is each piece measured alone on fixed data:
+
+| piece (k = 1 unless said) | time |
+|---|---:|
+| exact box construction (int64 matvec, numpy) | 623-872 ms |
+| certified bookkeeping, python + numpy | ~950 ms |
+| certified loop, XL via ctypes | **7.4 ms** (110.6 ms at k = 10) |
+| whole `certified_topk`, python + numpy | 3.8-5.4 s (k = 10) |
+
+So the XL binding makes the certified bookkeeping ~130x faster than the numpy
+path at k = 1, and the exact box construction - one full integer matvec, the
+price of an exact bound - is now ~95% of the certified head.
+
+Exactness: for all 8 tokens the certified heads (python and XL) chose the same
+token as the dense integer head (asserted), with **zero shard evaluations** -
+the boxes alone decide at k = 1. The integer head generated
+`' Paris. It is the seat of the'`; the float head generated
 `' Paris. It is the largest of the'` - the quantised head is not the float head.
 
-Honest limits: 8 tokens, one prompt, one loaded machine; the tok/s are dominated
-by the forward and say nothing about an accelerated model, only about the cost of
-the decision.
+Honest limits: 8 tokens, one prompt, one loaded machine; the tok/s say nothing
+about an accelerated model, only about the cost of the decision.

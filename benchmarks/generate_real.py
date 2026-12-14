@@ -38,8 +38,16 @@ HS, WS, D, K = 2 ** 9, 2 ** 11, 1, 8
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tokens", type=int, default=8)
+    ap.add_argument("--xeno-lang", help="xeno-lang checkout: also run the certified head through the XL loop kernel")
     ap.add_argument("--json")
     a = ap.parse_args()
+
+    kernels = None
+    if a.xeno_lang:
+        import tempfile
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "xl"))
+        from topk_ctypes import TopkKernels, build
+        kernels = TopkKernels(build(a.xeno_lang, Path(tempfile.mkdtemp(prefix="xl_dll_"))))
 
     tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(MODEL, local_files_only=True, dtype=torch.float32)
@@ -57,16 +65,34 @@ def main():
     print(f"model {MODEL} | V {V} | H {H} | prompt {PROMPT!r} | greedy, {a.tokens} tokens")
 
     fwd_ms, heads = [], {"float": [], "dense_int": [], "certified": []}
+    if kernels:
+        heads["certified_xl"] = []
     evals = []
     text = []
     float_text = []
+    g_arr = np.ones(K, np.int64)
+    low = np.empty(V, np.int64)
+    up = np.empty(V, np.int64)
+    out = np.zeros(V, np.uint8)
+
+    def shard_boxes(hq):
+        lo = np.empty((K, V), np.int64)
+        hi = np.empty((K, V), np.int64)
+        zz = np.empty((K, V), np.int64)
+        for k in range(K):
+            sl = slice(k * Hs, (k + 1) * Hs)
+            zk = hq[sl] @ Wt[sl]
+            zz[k] = zk
+            lo[k] = zk - D * ra[k]
+            hi[k] = zk + D * ra[k]
+        return lo, hi, zz
     past = None
     for step in range(a.tokens):
         t0 = time.perf_counter()
         with torch.no_grad():
-            out = model.model(seq if step == 0 else seq[:, -1:], past_key_values=past, use_cache=True)
-            h = out.last_hidden_state[0, -1].numpy()
-            past = out.past_key_values
+            mo = model.model(seq if step == 0 else seq[:, -1:], past_key_values=past, use_cache=True)
+            h = mo.last_hidden_state[0, -1].numpy()
+            past = mo.past_key_values
         fwd_ms.append(1000 * (time.perf_counter() - t0))
         hq = np.rint(h * HS).astype(np.int64)
 
@@ -79,18 +105,20 @@ def main():
         heads["dense_int"].append(1000 * (time.perf_counter() - t0))
 
         t0 = time.perf_counter()
-        lo = np.empty((K, V), np.int64)
-        hi = np.empty((K, V), np.int64)
-        for k in range(K):
-            sl = slice(k * Hs, (k + 1) * Hs)
-            zk = hq[sl] @ Wt[sl]
-            lo[k] = zk - D * ra[k]
-            hi[k] = zk + D * ra[k]
+        lo, hi, _ = shard_boxes(hq)
         experts = [lambda k=k: hq[k * Hs:(k + 1) * Hs] @ Wt[k * Hs:(k + 1) * Hs] for k in range(K)]
         sup, cnt = certified_topk([1] * K, experts, 0, bq, 1, boxes=[(lo[k], hi[k]) for k in range(K)])
         heads["certified"].append(1000 * (time.perf_counter() - t0))
         evals.append(cnt)
         assert sup[0] == td, (sup, td)
+
+        if kernels:
+            t0 = time.perf_counter()
+            lo, hi, zz = shard_boxes(hq)
+            p = bq.copy()
+            r = kernels.run_loop(lo, hi, zz, bq, g_arr, p, low, up, out, 1)
+            heads["certified_xl"].append(1000 * (time.perf_counter() - t0))
+            assert int(np.flatnonzero(out)[0]) == td, (out.nonzero(), td)
 
         text.append(td)
         float_text.append(tf)
