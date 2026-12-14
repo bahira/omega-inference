@@ -27,6 +27,7 @@ each linked document.
 | 19 | Certificate proof rate | 15/24 prompts proven at S*Sx=2^22, 18/24 at 2^24, winner = float64 argmax 24/24; every failure is flat (top-2 gap <= 0.34 vs >= 0.63 for proofs), and a split sweep shows the budget belongs in S, not Sx | [`goal/M17-proof-rate.md`](goal/M17-proof-rate.md) |
 | 20 | Certificate compiled in C | identical certificate fields to Python (a non-proving case included), ~10x faster (1360 -> 129 ms), 1.7-2.1x the dense float head with int64; with int32 operands (exact int64 accumulation) 0.91-1.17x the dense head on the laptop (1.29x on a clean CI runner) and `-mavx2` gives 1.7-2.5x over the plain build there only | [`goal/M22-cert-c.md`](goal/M22-cert-c.md) |
 | 21 | Real-head expert skipping | K=8 shards of the Qwen head, corrected center bound: 24/24 winners exact on all 8 prompts (CI runner), 42% of shards skipped on average; the ball bound never beat the box; wall time 110x the dense float head, exactness does not yet buy speed | [`goal/M19-skip-real.md`](goal/M19-skip-real.md) |
+| 22 | Where the skipping time goes | with a fast contiguous evaluator: shard evals are 0.4-0.8 s of a 26-43 s total, ~99% is the pure-Python slack bookkeeping in `expert_argmax`; a cheap Cauchy-Schwarz box is 23x faster but too loose (0 shards skipped) | [`goal/M23-skip-fast.md`](goal/M23-skip-fast.md) |
 
 ## Supporting documents
 
