@@ -52,22 +52,29 @@ the k-th best value, its index and the excluded count must be identical.
 
 | k | XL kernel | Python | XL vs Python | excluded tokens |
 |---:|---:|---:|---:|---:|
-| 1 | 8.92 ms | 8,111 ms | 910x | 151935 |
-| 10 | 10.36 ms | 5,876 ms | 567x | 151925 |
-| 100 | 13.17 ms | 4,998 ms | 379x | 151828 |
+| 1 | 6.7 ms | 3,331 ms | 499x | 151935 |
+| 10 | 6.4 ms | 12,528 ms | 1946x | 151925 |
+| 100 | 7.2 ms | 4,083 ms | 569x | 151828 |
 
 The Python column swings with the machine load (k = 100 faster than k = 1 is
-load, not k), so read the ratio as three orders of magnitude, not as one exact
-factor; the XL column is 9-13 ms across runs.
+load, not k), so read the ratio as orders of magnitude, not as one exact factor;
+the XL column is 6-16 ms across runs.
 
 Then the whole `certified_topk` loop (same boxes, same shard scores, no centers,
-k = 10): **XL 163-315 ms vs Python 94-109 s across runs (350-580x)**, with the
-support (10 tokens) and the number of shard evaluations (8) identical. As a
-head-only decode rate that is 3-6 tok/s for XL against ~0.01 for Python - and,
-from `M26-decode-tps.md`, 1.2 tok/s for the dense integer argmax and 14.1 for the
-float head on the same kind of loaded machine. So once its bookkeeping is
-native, the certificate stops being slower than the dense integer head; it is
-still behind the float head.
+k = 10): **XL 82-315 ms vs Python 4.9-109 s across runs**, with the support (10
+tokens) and the number of shard evaluations (8) identical. Read the ratio
+carefully: the Python side is the numpy bookkeeping path now (M24), so 60x is
+against the fastest Python implementation; against the pure path (94-109 s) it
+was 350-580x. As a head-only decode rate the XL loop is 3-12 tok/s against
+~0.01-0.2 for Python - and, from `M26-decode-tps.md`, 1.2 tok/s for the dense
+integer argmax and 14.1 for the float head on the same kind of loaded machine.
+
+Finally the whole head in one XL kernel (`head_topk_8_151936`: the int32 shard
+scores with int64 accumulation, the exact boxes, the loop): **XL 648 ms vs
+Python + numpy 4.46 s (6.9x)**, identical support and evaluation count. The
+648 ms is the shard dot products - 545 MB of weights read per call, memory
+bound, and ~8x above that bound because the i32-to-i64 conversion keeps the
+inner loop scalar. Vectorising it is the next lever.
 
 The loop is exact by the same check as the pass: `run_topk_bench.py` runs
 `core.certified_topk` on the same boxes and shard scores and asserts the support

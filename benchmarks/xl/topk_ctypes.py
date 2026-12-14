@@ -39,10 +39,22 @@ class TopkKernels:
         self.loop = self.lib.xl_topk_loop_8_151936
         self.loop.argtypes = [ctypes.c_void_p] * 9 + [ctypes.c_size_t, ctypes.c_void_p]
         self.loop.restype = None
+        self.head = self.lib.xl_head_topk_8_151936
+        self.head.argtypes = ([ctypes.c_void_p] * 5 + [ctypes.c_int64] + [ctypes.c_void_p] * 7
+                              + [ctypes.c_size_t, ctypes.c_void_p])
+        self.head.restype = None
 
     def run_loop(self, lo, hi, zz, bq, g, p, low, up, out, k):
         res = np.zeros(3, np.int64)
         self.loop(lo.ctypes.data, hi.ctypes.data, zz.ctypes.data, bq.ctypes.data, g.ctypes.data,
                   p.ctypes.data, low.ctypes.data, up.ctypes.data, out.ctypes.data,
+                  ctypes.c_size_t(k), res.ctypes.data)
+        return res
+
+    def run_head(self, w, hq, bq, g, ra, radius, p, low, up, lo, hi, zz, out, k):
+        res = np.zeros(3, np.int64)
+        self.head(w.ctypes.data, hq.ctypes.data, bq.ctypes.data, g.ctypes.data, ra.ctypes.data,
+                  ctypes.c_int64(radius), p.ctypes.data, low.ctypes.data, up.ctypes.data,
+                  lo.ctypes.data, hi.ctypes.data, zz.ctypes.data, out.ctypes.data,
                   ctypes.c_size_t(k), res.ctypes.data)
         return res

@@ -67,6 +67,7 @@ def main():
     fwd_ms, heads = [], {"float": [], "dense_int": [], "certified": []}
     if kernels:
         heads["certified_xl"] = []
+        heads["certified_head_xl"] = []
     evals = []
     text = []
     float_text = []
@@ -74,6 +75,11 @@ def main():
     low = np.empty(V, np.int64)
     up = np.empty(V, np.int64)
     out = np.zeros(V, np.uint8)
+    w32 = wq.astype(np.int32)
+    ra_arr = np.stack(ra)
+    lo_buf = np.empty((K, V), np.int64)
+    hi_buf = np.empty((K, V), np.int64)
+    zz_buf = np.empty((K, V), np.int64)
 
     def shard_boxes(hq):
         lo = np.empty((K, V), np.int64)
@@ -118,6 +124,13 @@ def main():
             p = bq.copy()
             r = kernels.run_loop(lo, hi, zz, bq, g_arr, p, low, up, out, 1)
             heads["certified_xl"].append(1000 * (time.perf_counter() - t0))
+            assert int(np.flatnonzero(out)[0]) == td, (out.nonzero(), td)
+
+        if kernels:
+            t0 = time.perf_counter()
+            p = bq.copy()
+            r = kernels.run_head(w32, hq, bq, g_arr, ra_arr, D, p, low, up, lo_buf, hi_buf, zz_buf, out, 1)
+            heads["certified_head_xl"].append(1000 * (time.perf_counter() - t0))
             assert int(np.flatnonzero(out)[0]) == td, (out.nonzero(), td)
 
         text.append(td)

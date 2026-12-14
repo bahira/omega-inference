@@ -64,10 +64,12 @@ def main():
 
     lo = np.empty((K, V), np.int64)
     hi = np.empty((K, V), np.int64)
+    ras = []
     for k in range(K):
         sl = slice(k * Hs, (k + 1) * Hs)
         zk = hq[sl] @ np.ascontiguousarray(wq[:, sl].T)
         ra = np.abs(wq[:, sl]).sum(axis=1)
+        ras.append(ra)
         lo[k] = zk - D * ra
         hi[k] = zk + D * ra
     z = bq + hq @ wq.T
@@ -78,6 +80,10 @@ def main():
     lo.tofile(work / "lo.bin")
     hi.tofile(work / "hi.bin")
     bq.tofile(work / "bq.bin")
+    assert np.abs(wq).max() < 2**31
+    wq.astype(np.int32).tofile(work / "w.bin")
+    hq.tofile(work / "hq.bin")
+    np.stack(ras).tofile(work / "ra.bin")
     zz = np.empty((K, V), np.int64)
     for k in range(K):
         sl = slice(k * Hs, (k + 1) * Hs)
@@ -95,6 +101,7 @@ def main():
     lines = [json.loads(ln) for ln in out.splitlines() if ln.startswith("{")]
     xl = {r["k"]: r for r in lines if r["kind"] == "pass"}
     xl_loop = next(r for r in lines if r["kind"] == "loop")
+    xl_head = next(r for r in lines if r["kind"] == "head")
 
     # The same pass in Python: g = 1 and no shard done, exactly certified_topk's split.
     plo = [lo[i].tolist() for i in range(K)]
@@ -131,6 +138,16 @@ def main():
           f"XL {xl_loop['median_ms']:.1f} ms ({1 / xl_s:.1f} tok/s) vs "
           f"Python {py_loop_s:.1f} s ({1 / py_loop_s:.3f} tok/s) = {py_loop_s / xl_s:.0f}x, "
           f"support {len(support)} tokens and {count} evaluations identical (asserted)")
+
+    # The whole head in XL: the int32 matvec, the boxes and the loop, one call.
+    t0 = time.perf_counter()
+    support_h, count_h = certified_topk([1] * K, experts, 0, bq, 10, boxes=bx)
+    py_head_s = time.perf_counter() - t0
+    assert set(support_h) == set(xl_head["support"]) and count_h == xl_head["count"], (support_h, count_h, xl_head)
+    xh_s = xl_head["median_ms"] / 1000
+    print(f"whole head (matvec + boxes + loop, k=10): XL {xl_head['median_ms']:.1f} ms vs "
+          f"Python+numpy {py_head_s * 1000:.0f} ms = {py_head_s / xh_s:.1f}x, "
+          f"support and evaluations identical (asserted)")
     if a.json:
         Path(a.json).write_text(json.dumps({"model": MODEL, "prompt": PROMPT, "V": int(V), "H": int(H),
                                            "K": K, "rows": rows,
@@ -138,7 +155,10 @@ def main():
                                                     "python_s": round(py_loop_s, 2),
                                                     "count": count,
                                                     "status": xl_loop["status"],
-                                                    "alive": xl_loop["alive"]}}, indent=2))
+                                                    "alive": xl_loop["alive"]},
+                                           "head": {"k": 10, "xl_ms": xl_head["median_ms"],
+                                                    "python_ms": round(1000 * py_head_s, 1),
+                                                    "count": count_h}}, indent=2))
         print(f"wrote {a.json}")
 
 

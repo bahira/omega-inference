@@ -190,3 +190,25 @@ fn topk_pass_8_151936(lo: i64[8][151936], hi: i64[8][151936], bq: i64[151936], d
 fn topk_loop_8_151936(lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936], bq: i64[151936], g: i64[8], p: i64[151936], low: i64[151936], up: i64[151936], out: u8[151936], k: usize, res: i64[3]) -> void {
   run_loop(lo, hi, zz, bq, g, p, low, up, out, k, res)
 }
+
+// The whole certified head in one kernel: the shard scores from int32 weights
+// (int64 accumulation), the exact boxes, then the certified loop.
+// ra[k, t] = sum of |wq[t, shard k]| is prompt independent: the caller
+// precomputes it. The caller also guarantees H*max|w|*max|hq| fits i64 (the
+// guard of benchmarks/cert_c.py).
+@export
+fn head_topk_8_151936(w: i32[151936][896], hq: i64[896], bq: i64[151936], g: i64[8], ra: i64[8][151936], radius: i64, p: i64[151936], low: i64[151936], up: i64[151936], lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936], out: u8[151936], k: usize, res: i64[3]) -> void {
+  for kk in 0..8 {
+    let base: usize = kk * 112
+    for t in 0..151936 {
+      let s: i64 = 0
+      for j in 0..112 {
+        s = s + i64(w[t, base + j]) * hq[base + j]
+      }
+      zz[kk, t] = s
+      lo[kk, t] = s - radius * ra[kk, t]
+      hi[kk, t] = s + radius * ra[kk, t]
+    }
+  }
+  run_loop(lo, hi, zz, bq, g, p, low, up, out, k, res)
+}
