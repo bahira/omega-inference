@@ -30,33 +30,35 @@ Two bound modes:
 
 ## Measured
 
-Local 2-core machine, one run (loaded: the dense int argmax swings 488-1021 ms
-between prompts, so compare within a row):
+Local 2-core machine, 4 prompts x 2 modes, one run (loaded: the dense int argmax
+swings 501-1819 ms between prompts, so compare within a row):
 
-| prompt | mode | winner (dense?) | evals | box | shard evals | bookkeeping | total |
-|---|---|---|---:|---:|---:|---:|---:|
-| 0 | exact-box | 12095 (yes) | 4/8 | 1104 ms | 505 ms | **32628 ms** | 33133 ms |
-| 0 | cs | 12095 (yes) | 8/8 | **47 ms** | 686 ms | **25649 ms** | 26335 ms |
-| 1 | exact-box | 49689 (yes) | 5/8 | 708 ms | 400 ms | **27342 ms** | 27742 ms |
-| 1 | cs | 49689 (yes) | 8/8 | **47 ms** | 682 ms | **42322 ms** | 43004 ms |
+| prompt | dense | exact-box: evals | box | shard evals | bookkeeping | total |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 12095 | 4/8 | 680 ms | 312 ms | **22560 ms** | 22872 ms |
+| 1 | 49689 | 5/8 | 1136 ms | 588 ms | **39607 ms** | 40195 ms |
+| 2 | 279 | 2/8 | 1367 ms | 269 ms | **35060 ms** | 35329 ms |
+| 3 | 30743 | 7/8 | 964 ms | 862 ms | **48190 ms** | 49052 ms |
 
-Every winner equals the dense integer argmax, and every box was asserted sound.
+The `cs` mode, same prompts: box 48-95 ms (14-28x less than the exact box), but
+**8/8 shards evaluated on every prompt** - no skipping - and bookkeeping
+45-56 s. Every winner equals the dense integer argmax, in both modes, on all
+4 prompts, and every box was asserted sound.
 
 Reading, honestly:
 
-- **The shard evaluations were never the cost.** They are 0.4-0.8 s of the 26-43 s
-  total. A faster evaluator changes little: the matvec was already cheap relative
-  to the rest.
-- **The bookkeeping inside `expert_argmax` is the cost**: ~99% of the time. It is
-  the pure-Python loops over V = 151936 (`slack[j] += bound(i, j, a)` for every
+- **The shard evaluations were never the cost.** 0.27-1.25 s of a 23-57 s total
+  (about 1-2%). A faster evaluator changes little.
+- **The bookkeeping inside `expert_argmax` is the cost**: ~98-99% of the time. It
+  is the pure-Python loops over V = 151936 (`slack[j] += bound(i, j, a)` for every
   unused expert and every j on each leader change, plus the O(V) check).
-- **A cheap bound does not keep the skipping.** The Cauchy-Schwarz box costs 47 ms
-  (23x less than the exact box) but is so loose that all 8 shards get evaluated:
-  the skip is gone. The exact box is what makes skipping possible, and it costs a
-  full V x H matvec - one dense argmax - to build.
-- So the honest conclusion is: skipping is exact, but in the pure-Python core it
-  is ~50-100x slower than the dense integer argmax whatever the evaluator, because
-  the cost is the per-token bookkeeping, not the matmuls.
+- **A cheap bound does not keep the skipping.** The Cauchy-Schwarz box is ~20x
+  cheaper to build but too loose: all 8 shards get evaluated. The exact box is
+  what makes skipping possible, and it costs a full V x H matvec - one dense
+  argmax - to build.
+- So skipping is exact, but in the pure-Python core it is 50-110x slower than the
+  dense integer argmax whatever the evaluator, because the cost is the per-token
+  bookkeeping, not the matmuls.
 
 ## What would change it
 
@@ -69,8 +71,7 @@ loops) is the only lever the numbers point to. That is a change inside
 - One model (0.5B), one quantisation, CPU, one loaded 2-core machine; the ms
   numbers swing by 2x between prompts, only the split (evals vs bookkeeping) is
   robust, and it is robust because the gap is two orders of magnitude.
-- Two prompts with full accounting (two bound modes each), not the full 8-prompt set -
-  a wider run is in flight but the machine is slow, and the split does not depend
+- 4 prompts x 2 bound modes, not the full 8-prompt set; the split does not depend
   on the prompt.
 - The `cs` bound uses `rint(rn*hn)+1` (one unit of safety); any sound box would
   do, the point is its cost, not its exact form.
