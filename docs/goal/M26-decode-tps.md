@@ -59,14 +59,17 @@ run (`--xeno-lang`, which also binds the XL loop kernel through ctypes):
 
 | method | head ms/token | tokens/s (forward + head) |
 |---|---:|---:|
-| float head | 76.4 | 1.463 |
-| dense integer | 872.0 | 0.676 |
-| certified (python + numpy) | 1,830.8 | 0.410 |
-| certified (XL loop via ctypes) | 1,927.1 | 0.395 |
+| float head | 70.1 | 2.268 |
+| dense integer | 851.7 | 0.818 |
+| certified (python + numpy) | 1,920.8 | 0.436 |
+| certified (XL loop, boxes from numpy) | 1,369.3 | 0.575 |
+| certified (whole head in XL) | **683.0** | **0.949** |
 
-Forward: 607 ms/token. Those per-head totals are measured one after the other
-inside each step on a shared, loaded machine, so they are NOT comparable across
-rows - the load moved between them, which is why the XL row looks no better.
+Forward: 371 ms/token. The whole-head XL kernel is the first certified path
+faster than the dense integer head (0.949 vs 0.818 tok/s, 2.8x over the Python
+certified head) - still 3x behind the float head. Those totals are measured one
+after the other inside each step on a shared, loaded machine, so read them as an
+ordering within the run, not as precise rates.
 
 What is controlled and reliable is each piece measured alone on fixed data:
 
