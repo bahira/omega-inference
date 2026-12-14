@@ -4,6 +4,11 @@ name: benchmarks
 # committed back under bench-results/ so the README/docs can cite CI runs.
 on:
   workflow_dispatch:
+    inputs:
+      real_model:
+        description: "Also run the real-model benchmarks (downloads Qwen2.5-0.5B; slow)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: [ "benchmarks/**", "src/**", ".github/workflows/benchmarks.yml" ]
@@ -56,9 +61,34 @@ jobs:
         run: |
           python benchmarks/repro_manifest.py --json bench-results/repro_manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The real-model scripts need the Qwen weights; they are skipped here
-      # (no network download of a multi-GB model on a free runner) and stay
-      # local-only. Their docs record the local numbers.
+      # The real-model scripts need the Qwen weights; on a normal push they are
+      # skipped (no multi-GB download). Dispatch with real_model=true to run them
+      # on a clean runner: the weights are downloaded first, then the scripts run
+      # unchanged (they load with local_files_only=True) and the output is
+      # committed with the rest of bench-results/.
+      - name: install torch (real-model runs)
+        if: inputs.real_model
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers huggingface_hub
+
+      - name: download Qwen2.5-0.5B
+        if: inputs.real_model
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B')"
+
+      - name: C certificate on the real head
+        if: inputs.real_model
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/cert_c.py --json bench-results/real/cert_c.json | tee bench-results/real/cert_c.txt
+
+      - name: real-head skipping
+        if: inputs.real_model
+        timeout-minutes: 300
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/real_model_skip2.py | tee bench-results/real/skip_real.txt
 
       - name: summary
         run: |
