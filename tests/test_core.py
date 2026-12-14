@@ -57,6 +57,23 @@ class Tests(unittest.TestCase):
     s,c=certified_topk(g,[lambda v=v:v for v in e],0,o,k,boxes=[(lo,hi)]*K,centers=centers)
     self.assertEqual(len(s),k); self.assertEqual(len(set(s)),k); self.assertTrue(set(dense)<=set(s))
     self.assertLessEqual(c,K)
+    saved,core._np=core._np,None
+    try: s0,c0=certified_topk(g,[lambda v=v:v for v in e],0,o,k,boxes=[(lo,hi)]*K,centers=centers)
+    finally: core._np=saved
+    self.assertEqual((s,c),(s0,c0))
+  # the numpy bookkeeping must return the pure path's answer exactly, and fall back
+  # (guard) when the magnitudes would overflow int64
+  for scale in (1,2**61):
+   r2=random.Random(7); n,K,k=6,2,3
+   lo=[r2.randrange(-6,2)*scale for _ in range(n)]; hi=[x+r2.randrange(1,7)*scale for x in lo]
+   e=[[r2.randrange(l,h+1) for l,h in zip(lo,hi)] for _ in range(K)]
+   g=[1,2]; o=[r2.randrange(-5,6)*scale for _ in range(n)]
+   args=(g,[lambda v=v:v for v in e],0,o,k)
+   fast=certified_topk(*args,boxes=[(lo,hi)]*K)
+   saved,core._np=core._np,None
+   try: pure=certified_topk(*args,boxes=[(lo,hi)]*K)
+   finally: core._np=saved
+   self.assertEqual(fast,pure)
  def test_support(self):
   for l in it.product(range(1,3),repeat=3):
    h=tuple(x+1 for x in l)

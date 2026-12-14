@@ -1,0 +1,115 @@
+"""Generate real tokens on Qwen2.5-0.5B, greedy, with three head decisions.
+
+One generation loop: at each step the forward runs once and the three head
+decisions are timed on the same hidden state, so the comparison does not depend
+on the machine's load between methods:
+  float     - the model's own float head (what it does today);
+  dense_int - the integer argmax of wq @ hq + bq (numpy int64);
+  certified - certified_topk(k=1): a support of size 1 proven to contain the
+              argmax under the exact per-shard boxes, i.e. the same decision with
+              a machine-checkable certificate.
+The sequence is driven by dense_int; the certified token must equal it every step
+(asserted), and the float head's token is reported next to it.
+
+Metrics per method: mean head ms, and tokens/s = 1/(mean forward + mean head).
+For the certified head, the shards evaluated per token are reported too.
+
+Usage: python benchmarks/generate_real.py [--tokens 8] [--json out.json]
+"""
+import argparse
+import json
+import statistics
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from omega_inference.core import certified_topk  # noqa: E402
+
+MODEL = "Qwen/Qwen2.5-0.5B"
+PROMPT = "The capital of France is"
+HS, WS, D, K = 2 ** 9, 2 ** 11, 1, 8
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tokens", type=int, default=8)
+    ap.add_argument("--json")
+    a = ap.parse_args()
+
+    tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, local_files_only=True, dtype=torch.float32)
+    model.eval()
+    head = model.get_output_embeddings()
+    W = head.weight.detach().float().numpy()
+    b = head.bias.detach().float().numpy() if head.bias is not None else np.zeros(W.shape[0])
+    wq = np.rint(W * WS).astype(np.int64)
+    bq = np.rint(b * WS).astype(np.int64)
+    V, H = wq.shape
+    Hs = H // K
+    Wt = np.ascontiguousarray(wq.T)
+    ra = [np.abs(wq[:, k * Hs:(k + 1) * Hs]).sum(axis=1) for k in range(K)]
+    seq = tok(PROMPT, return_tensors="pt").input_ids
+    print(f"model {MODEL} | V {V} | H {H} | prompt {PROMPT!r} | greedy, {a.tokens} tokens")
+
+    fwd_ms, heads = [], {"float": [], "dense_int": [], "certified": []}
+    evals = []
+    text = []
+    float_text = []
+    for _ in range(a.tokens):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            h = model.model(seq).last_hidden_state[0, -1].numpy()
+        fwd_ms.append(1000 * (time.perf_counter() - t0))
+        hq = np.rint(h * HS).astype(np.int64)
+
+        t0 = time.perf_counter()
+        tf = int(torch.argmax(head(torch.from_numpy(h))).item())
+        heads["float"].append(1000 * (time.perf_counter() - t0))
+
+        t0 = time.perf_counter()
+        td = int(np.argmax(bq + wq @ hq))
+        heads["dense_int"].append(1000 * (time.perf_counter() - t0))
+
+        t0 = time.perf_counter()
+        lo = np.empty((K, V), np.int64)
+        hi = np.empty((K, V), np.int64)
+        for k in range(K):
+            sl = slice(k * Hs, (k + 1) * Hs)
+            zk = hq[sl] @ Wt[sl]
+            lo[k] = zk - D * ra[k]
+            hi[k] = zk + D * ra[k]
+        experts = [lambda k=k: hq[k * Hs:(k + 1) * Hs] @ Wt[k * Hs:(k + 1) * Hs] for k in range(K)]
+        sup, cnt = certified_topk([1] * K, experts, 0, bq, 1, boxes=[(lo[k], hi[k]) for k in range(K)])
+        heads["certified"].append(1000 * (time.perf_counter() - t0))
+        evals.append(cnt)
+        assert sup[0] == td, (sup, td)
+
+        text.append(td)
+        float_text.append(tf)
+        seq = torch.cat([seq, torch.tensor([[td]])], dim=1)
+
+    fwd = statistics.mean(fwd_ms)
+    res = {"forward_ms": round(fwd, 1), "tokens": a.tokens,
+           "text_dense": tok.decode(text), "evals": evals}
+    print(f"forward: {fwd:.0f} ms/token (the same for every method)")
+    for name, ts in heads.items():
+        m = statistics.mean(ts)
+        res[name] = {"mean_head_ms": round(m, 1), "tokens_per_s": round(1000 / (fwd + m), 3)}
+        print(f"{name:9s} head {m:8.1f} ms/token -> {1000 / (fwd + m):.3f} tok/s")
+    res["text_float"] = tok.decode(float_text)
+    print(f"text (integer dense, certified identical every step): {res['text_dense']!r}")
+    print(f"text (float head): {res['text_float']!r} - "
+          f"{'same' if res['text_float'] == res['text_dense'] else 'differs: the quantised head is not the float head'}")
+    print(f"certified: {sum(evals)} shard evaluations for {a.tokens} tokens")
+    if a.json:
+        Path(a.json).write_text(json.dumps(res, indent=2))
+        print(f"wrote {a.json}")
+
+
+if __name__ == "__main__":
+    main()

@@ -61,12 +61,13 @@ load, not k), so read the ratio as three orders of magnitude, not as one exact
 factor; the XL column is 9-13 ms across runs.
 
 Then the whole `certified_topk` loop (same boxes, same shard scores, no centers,
-k = 10): **XL 163 ms vs Python 93.8 s, 576x**, with the support (10 tokens) and
-the number of shard evaluations (8) identical. As a head-only decode rate that
-is 6.1 tok/s for XL against 0.011 for Python - and, from `M26-decode-tps.md`,
-1.2 tok/s for the dense integer argmax and 14.1 for the float head on the same
-kind of loaded machine. So once its bookkeeping is native, the certificate stops
-being slower than the dense integer head; it is still behind the float head.
+k = 10): **XL 163-315 ms vs Python 94-109 s across runs (350-580x)**, with the
+support (10 tokens) and the number of shard evaluations (8) identical. As a
+head-only decode rate that is 3-6 tok/s for XL against ~0.01 for Python - and,
+from `M26-decode-tps.md`, 1.2 tok/s for the dense integer argmax and 14.1 for the
+float head on the same kind of loaded machine. So once its bookkeeping is
+native, the certificate stops being slower than the dense integer head; it is
+still behind the float head.
 
 The loop is exact by the same check as the pass: `run_topk_bench.py` runs
 `core.certified_topk` on the same boxes and shard scores and asserts the support

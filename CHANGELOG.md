@@ -11,6 +11,9 @@ All notable changes to omega-inference. This project follows
   a support of `k` tokens that provably contains the true top-k under the same
   bounds as `expert_argmax` (the certificate for beam search / sampling), with
   the number of expert evaluations it took.
+- `certified_topk`'s bookkeeping is vectorized with numpy under the same int64
+  magnitude guard as `expert_argmax` (pure-Python fallback above it): on the real
+  Qwen2.5-0.5B head, 109 s -> 28 s (M24).
 - `expert_argmax`'s skipping bookkeeping is vectorized with numpy (kept as int64
   arrays end to end, exact Python fallback above the overflow guard): on the real
   Qwen2.5-0.5B head, 4-8x faster than the pure-Python bookkeeping (M23).

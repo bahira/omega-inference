@@ -345,6 +345,11 @@ def _topk_pass(low, up, k):
     A token j is out once k tokens are proven above it: k rivals t with
     low[t] > up[j], or low[t] == up[j] and t < j. The k-th best decides for every
     j at once: O(n log n), not O(n^2)."""
+    if _np is not None and isinstance(low, _np.ndarray):
+        order=_np.argsort(-low,kind='stable')
+        v,i=low[order[k-1]],int(order[k-1])
+        mask=(v>up)|((v==up)&(i<_np.arange(len(low))))
+        return v,i,set(_np.flatnonzero(mask).tolist())
     order=sorted(range(len(low)),key=lambda t:(-low[t],t))
     v,i=low[order[k-1]],order[k-1]
     out=set(j for j in range(len(low)) if v>up[j] or (v==up[j] and i<j))
@@ -388,6 +393,16 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             cg[i]=[gi*cs[i][t] for t in range(n)]
             rad[i]=isqrt(2*sum(max(cs[i][t]-lo[t],hi[t]-cs[i][t])**2 for t in range(n)))
     done=[False]*K; count=0
+    # numpy bookkeeping only when every bound is an exact box (no center ball) and
+    # the sum of magnitudes is proven to fit int64 - otherwise the pure path runs.
+    use_np=_np is not None and boxes is not None and centers is None
+    np_lo={}; np_hi={}; np_mag={}
+    def ensure_np(i):
+        if i not in np_mag:
+            ensure(i)
+            np_mag[i]=max([0,max(map(abs,plo[i])),max(map(abs,phi[i]))])
+            if np_mag[i]<2**63:
+                np_lo[i]=_np.asarray(plo[i],dtype=_np.int64); np_hi[i]=_np.asarray(phi[i],dtype=_np.int64)
     def lo_t(i,t):
         ensure(i); return plo[i][t]
     def hi_t(i,t):
@@ -397,7 +412,21 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             ball=cg[i][t]+g[i]*rad[i]  # worst case over the center's box
             if ball<b: b=ball
         return b
+    def violates(v,lo,hi):
+        if use_np and isinstance(v,_np.ndarray):
+            return len(v)!=n or bool(((v<_np.asarray(lo))|(v>_np.asarray(hi))).any())
+        return len(v)!=n or any(not lo[t]<=v[t]<=hi[t] for t in range(n))
     def split():
+        if use_np:
+            live=[i for i in range(K) if not done[i] and g[i]]
+            for i in live: ensure_np(i)
+            pmax=max(map(abs,p))
+            if pmax<2**63 and all(i in np_lo for i in live) and pmax+sum(np_mag[i] for i in live)<=2**63-1:
+                pa=_np.asarray(p,dtype=_np.int64)
+                low=pa.copy(); up=pa.copy()
+                for i in live:
+                    low+=np_lo[i]; up+=np_hi[i]
+                return low,up
         low=[p[t]+sum(lo_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
         up=[p[t]+sum(hi_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
         return low,up
@@ -407,7 +436,8 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
         alive=[t for t in range(n) if t not in out]
         if all(done[i] or not g[i] for i in range(K)):
             # every useful expert is exact: the support is the true top-k
-            order=sorted(range(n),key=lambda t:(-p[t],t))
+            order=(_np.argsort(-_np.asarray(p,dtype=_np.int64),kind='stable').tolist()
+                   if use_np and max(map(abs,p))<2**63 else sorted(range(n),key=lambda t:(-p[t],t)))
             return tuple(sorted(order[:k])),count
         if len(alive)<=k:
             # an excluded token has k rivals proven above it, so it is not in the
@@ -415,10 +445,14 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             # alive is exactly the top-k
             return tuple(sorted(alive)),count
         cand=[i for i in range(K) if not done[i] and g[i]]
-        i=max(cand,key=lambda i:g[i]*max(hi_t(i,t)-lo_t(i,t) for t in range(n)))
-        v=ints(fs[i]())
+        if use_np and all(i in np_lo for i in cand):
+            i=max(cand,key=lambda i:g[i]*int((np_hi[i]-np_lo[i]).max()))
+        else:
+            i=max(cand,key=lambda i:g[i]*max(hi_t(i,t)-lo_t(i,t) for t in range(n)))
+        v=fs[i]()
         lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
-        if len(v)!=n or any(not lo[t]<=v[t]<=hi[t] for t in range(n)): raise ValueError('expert violates bound')
+        if violates(v,lo,hi): raise ValueError('expert violates bound')
+        v=ints(v)
         p=[x+g[i]*y for x,y in zip(p,v)]; done[i]=True; count+=1
 def cdf_cert(lo,hi,j,u,M):
     """Certify inverse-CDF draw u/M for all weights in integer boxes; zero totals excluded."""

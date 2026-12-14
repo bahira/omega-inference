@@ -50,3 +50,26 @@ implementation, not the method.
 - One decode step per prompt, no KV cache, no sampling: the head decision only.
 
 Reproduce: `python benchmarks/decode_tps.py --prompts 2` (needs the Qwen weights).
+
+## Real generation
+
+`benchmarks/generate_real.py`: one greedy loop of 8 tokens on Qwen2.5-0.5B, the
+forward shared, the three heads timed on the same hidden state:
+
+| method | head ms/token | tokens/s (forward + head) |
+|---|---:|---:|
+| float head | 84.7 | 0.818 |
+| dense integer | 799.8 | 0.516 |
+| certified top-1 | 7,928 | 0.110 |
+
+Forward: 1138 ms/token on this loaded machine. For all 8 tokens the certified
+head proved the argmax with **zero shard evaluations** - the boxes alone decide -
+yet building and normalising those boxes costs more than the dense matvec it
+replaces. The integer head generated `' Paris. It is the seat of the'` and the
+certified head generated the same token at every step (asserted); the float head
+generated `' Paris. It is the largest of the'` - the quantised head is not the
+float head.
+
+Honest limits: 8 tokens, one prompt, loaded machine; the tok/s are dominated by
+the forward and say nothing about an accelerated model, only about the cost of
+the decision.
