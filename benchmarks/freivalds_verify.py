@@ -27,6 +27,11 @@ Entries must be plain ints (numpy integer scalars are rejected). Python ints
 never overflow; with numpy int64 the projection needs |T|max*(q-1)*C < 2**63
 (the model's own _np_state guard already keeps |T| below 2**62).
 
+Multi-round (exp_multi_round): k independent projections accept a wrong table
+only with probability q^-k (measured against the prediction). Cost at d=128,
+C=64, q=2^16, k=8: within noise of one recompute in pure Python, 0.7-0.9 ms
+with the numpy projection.
+
 Usage: python benchmarks/freivalds_verify.py
 """
 import json
@@ -281,8 +286,63 @@ def exp_certificate():
     return out
 
 
+def exp_multi_round(trials=2000):
+    """k independent projections: a wrong table survives only if all k pass.
+
+    With one wrong entry each round rejects with probability 1 - 1/q, and the
+    rounds are independent given the table, so P(accept all k) = q^-k."""
+    rng = random.Random(5)
+    d, C = 32, 16
+    m = make_model(rng, d, C)
+    obs = {i: rng.randrange(3) for i in range(d)}
+    T = m._table(obs)
+    s = scores(m, obs)
+    a, j = 3, 7
+    single = [row[:] for row in T]
+    single[a][j] += 1
+    out = {}
+    for q in (2, 3):
+        for k in (1, 2, 4):
+            acc = 0
+            for _ in range(trials):
+                acc += all(projection_ok(single, s, [rng.randrange(q) for _ in range(C)])
+                           for _ in range(k))
+            out[f"q{q}_k{k}"] = {"trials": trials,
+                                 "predicted_accept": round((1 / q) ** k, 6),
+                                 "measured_accept": round(acc / trials, 6)}
+    # cost: k rounds at q=2^16 still beats a full recompute on a real shape
+    m2 = make_model(rng, 128, 64)
+    obs2 = {i: rng.randrange(3) for i in range(128)}
+    T2 = m2._table(obs2)
+    s2 = scores(m2, obs2)
+    q, k = 1 << 16, 8
+
+    def k_rounds():
+        for _ in range(k):
+            projection_ok(T2, s2, [rng.randrange(q) for _ in range(64)])
+
+    row = {
+        "k": k,
+        "k_rounds_ms": ms(timeit(k_rounds, number=20)),
+        "scores_ms": ms(timeit(lambda: scores(m2, obs2), number=20)),
+        "recompute_ms": ms(timeit(lambda: m2._table(obs2), number=5)),
+    }
+    if np is not None:
+        Ta, sa = np.array(T2, dtype=np.int64), np.array(s2, dtype=np.int64)
+        rs = np.array([[rng.randrange(q) for _ in range(64)] for _ in range(k)], dtype=np.int64)
+
+        def k_rounds_np():
+            for r in rs:
+                Ta @ r == sa * r.sum() - int(sa @ r)
+
+        row["k_rounds_np_ms"] = ms(timeit(k_rounds_np, number=20))
+    out["cost_d128_C64"] = row
+    return out
+
+
 def main():
     out = {"accept": exp_accept(), "rejection": exp_rejection(),
+           "multi_round": exp_multi_round(),
            "timing": exp_timing(), "certificate": exp_certificate()}
     print(json.dumps(out, indent=2))
 

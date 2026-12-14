@@ -116,7 +116,31 @@ matmul is microseconds). The asymptotic advantage is in `d`; the constant is in
 the backend and in that conversion. Absolute timings on this shared machine swing
 several-fold between runs; ratios are the stable quantity.
 
-### 4. Argmax certificate path, end to end
+### 4. Multi-round: `q^-k` failure probability
+
+`k` independent projections are accepted for a wrong table only if every one of them
+passes; the rounds are independent given the table, so `P(accept) = q^-k`. 2000 trials per
+cell, one wrong entry (`T[3][7] += 1`), `d=32, C=16`:
+
+| q | k | predicted accept | measured accept |
+|---:|---:|---:|---:|
+| 2 | 1 | 0.5 | 0.507 |
+| 2 | 2 | 0.25 | 0.2465 |
+| 2 | 4 | 0.0625 | 0.0665 |
+| 3 | 1 | 0.3333 | 0.3465 |
+| 3 | 2 | 0.1111 | 0.114 |
+| 3 | 4 | 0.0123 | 0.013 |
+
+The measured rates match `q^-k` within sampling noise (2000 trials, so ~±0.01 at 0.06).
+With `q=2^16`, `k=8` rounds give a `2^-128` failure bound.
+
+Cost at `d=128, C=64, q=2^16, k=8`: the pure-Python rounds took 56 ms in one run and 88 ms
+in another, against a recompute of 50 ms and 110 ms - i.e. *no stable advantage in pure
+Python*, the machine load decides. With the numpy projection (`Ta @ r`, arrays prebuilt)
+the same 8 rounds cost **0.73-0.87 ms**, ~60-130x less than the recompute. So multi-round
+is free in practice only on the numpy path.
+
+### 5. Argmax certificate path, end to end
 
 | d | C | winner from T | winner from `certify` | first argmax of s | `m.verify(cert)` | corrupted T with other winner | those certs rejected |
 |---:|---:|---:|---:|---|---:|---:|
