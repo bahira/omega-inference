@@ -14,6 +14,7 @@ Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers through
 | `acquire` | Adaptive observation via callback: reads inputs only until the winner is certified; supports retained observations and invalidation. `strategy="impact"` or `"greedy"` reorders the reads (greedy measured at 11-19% fewer reads on random instances). |
 | `erasure_resistant` | Checks a certificate survives up to `t` erased observations. |
 | `expert_argmax` | Exact winner of `sum(gᵢ·expertᵢ) + offsets` without evaluating all experts — skips experts while a bounded margin holds. Pass per-expert `boxes=(lo, hi)` (and optional integer `centers` for a tighter ball bound) instead of the shared radius. |
+| `certified_topk` | A support of `k` tokens that provably contains the true top-k (the certificate for beam search / sampling), under the same bounds as `expert_argmax`, plus how many experts it evaluated. |
 | `cdf_cert` / `support_cert` / `envelope_sample` | Rejection sampling against weight *envelopes* `[lo, hi]` that preserves the exact integer-weight law under an ideal uniform RNG, plus certificates for top-k / rational top-p support. |
 
 ## Install & test
@@ -40,6 +41,9 @@ assert m.verify(cert)          # certificate re-checks itself against the model
 
 # Exact ensemble argmax with bounded expert outputs, evaluating experts lazily
 winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5])
+
+# The top-2 is provably inside this support (same bounds, k of them)
+support, evaluated = certified_topk([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5], 2)
 
 # Exact categorical sampling under weight envelopes [0, 8]
 idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)

@@ -28,6 +28,8 @@ each linked document.
 | 20 | Certificate compiled in C | identical certificate fields to Python (a non-proving case included), ~10x faster (1360 -> 129 ms), 1.7-2.1x the dense float head with int64; with int32 operands (exact int64 accumulation) 0.91-1.17x the dense head on the laptop (1.29x on a clean CI runner) and `-mavx2` gives 1.7-2.5x over the plain build there only | [`goal/M22-cert-c.md`](goal/M22-cert-c.md) |
 | 21 | Real-head expert skipping | K=8 shards of the Qwen head, corrected center bound: 24/24 winners exact on all 8 prompts (CI runner), 42% of shards skipped on average; the ball bound never beat the box; wall time 110x the dense float head, exactness does not yet buy speed | [`goal/M19-skip-real.md`](goal/M19-skip-real.md) |
 | 22 | Where the skipping time goes | with a fast contiguous evaluator: shard evals are 0.3-1.3 s of a 23-57 s total (~99% is the pure-Python slack bookkeeping in `expert_argmax`); a cheap Cauchy-Schwarz box is ~20x faster to build but too loose (0 shards skipped) | [`goal/M23-skip-fast.md`](goal/M23-skip-fast.md) |
+| 23 | Numpy bookkeeping in `expert_argmax` | int64 arrays end to end under a proven overflow guard: bookkeeping 22-56 s -> 1.6-6.5 s on the real head (3-20x, load-dependent), same winners; three real bugs found (late-bound box, inverted skip test, quadratic guard) | [`goal/M23-skip-fast.md`](goal/M23-skip-fast.md) |
+| 24 | Certified top-k on the real head | `certified_topk`: the support always contains the dense top-k (k = 1, 10, 100); 0/8 shards evaluated at k=1, 6/8 at k=100, 8/8 at k=10; 16-102 s (the same bookkeeping cost) | [`goal/M24-topk-real.md`](goal/M24-topk-real.md) |
 
 ## Supporting documents
 

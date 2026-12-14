@@ -10,7 +10,18 @@ try:  # optional accelerator: same exact results, pure-Python fallback
 except ImportError:  # pragma: no cover - exercised only where numpy is absent
     _np = None
 
-def ints(xs): return tuple(index(x) for x in xs)
+def ints(xs): return tuple(map(index, xs))
+
+def _sum_sq(q):
+    """Exact sum of squares of an int64 array, split in 15-bit halves so no
+    int64 intermediate can overflow (valid for |q| < 2^30, len(q) < 2^31)."""
+    B=1<<15
+    hi=q>>15; lo=q&(B-1)
+    return int((hi*hi).sum())*B*B+2*int((hi*lo).sum())*B+int((lo*lo).sum())
+
+def _py(x):
+    """A numpy array as a plain Python list of ints (fast path for the exact code)."""
+    return x.tolist() if _np is not None and isinstance(x, _np.ndarray) else x
 
 def bounds(lo, hi):
     lo, hi = ints(lo), ints(hi)
@@ -187,26 +198,61 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
     R2 the max Euclidean reach of the box from the center. The minimum of
     both is used, and the most threatening expert is evaluated first
     (XPv4-style bound-driven order)."""
-    g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts)
+    g=ints(gates); p=list(ints(_py(offsets))); r=index(radius); fs=tuple(experts)
     if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs): raise ValueError('invalid experts')
     n=len(p); K=len(g)
+    # magnitude of every input, for the overflow guard below; an int64 array is
+    # scanned by numpy (a per-element Python scan over a real head costs seconds)
+    big=max([abs(x) for x in p]+[abs(x) for x in g]+[r])
+    def _mag(x):
+        nonlocal big
+        if _np is not None and isinstance(x,_np.ndarray) and x.dtype.kind in 'iu':
+            if x.size: big=max(big,int(_np.abs(x).max()))
+            return x.tolist()  # ints by dtype: no per-element index() needed
+        big=max(big,max((abs(v) for v in x),default=0))
+        return x
     if boxes is None: bx=[None]*K
     else:
         bx=[]
         for lo,hi in boxes:
-            lo,hi=bounds(lo,hi)
+            lo,hi=bounds(_mag(lo),_mag(hi))
             if len(lo)!=n: raise ValueError('box width')
             bx.append((lo,hi))
     if centers is not None:
-        cs=[ints(c) for c in centers]
+        cs=[ints(_mag(c)) for c in centers]
         if len(cs)!=K or any(len(c)!=n for c in cs): raise ValueError('center width')
     else: cs=[None]*K
     # per-expert bounds are materialized only when the expert is first used (lazy)
     plo=[None]*K; phi=[None]*K; cg=[None]*K; csum=[None]*K; rad=[None]*K
+    # The bookkeeping is the hot part (M23: ~99% of the time on a real head), so
+    # when numpy is present and no intermediate can wrap int64 the per-expert
+    # bounds, the slack and the current scores are kept as int64 arrays all the
+    # way through; otherwise the exact Python path runs unchanged.
+    # Overflow guard: every stored value is a sum of at most K bounds, and one
+    # bound is at most 2*g*big (box term, which the min can only lower), while
+    # the ball term's intermediate is at most g*2*big*(1+sqrt(2n)) wider. So the
+    # magnitude is linear in big, not quadratic.
+    span=2*big*(1+isqrt(2*n))
+    use_np=_np is not None and max(abs(x) for x in p)+sum(g)*span<2**62
+    # the magnitudes are known, so the boxes can be stored as int64 arrays up
+    # front: one O(V) copy instead of an O(V) tuple conversion on every call
+    bxn=[(_np.array(bx[i][0],dtype=_np.int64),_np.array(bx[i][1],dtype=_np.int64)) if bx[i] is not None
+         else None for i in range(K)] if use_np else None
     def ensure(i):
         if plo[i] is not None: return
         lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
         gi=g[i]
+        if use_np:
+            if bxn[i] is not None: plo[i]=bxn[i][0]*gi; phi[i]=bxn[i][1]*gi
+            else: plo[i]=_np.full(n,-r*gi,dtype=_np.int64); phi[i]=_np.full(n,r*gi,dtype=_np.int64)
+            if cs[i] is not None:
+                c=_np.array(cs[i],dtype=_np.int64)
+                cg[i]=c*gi; csum[i]=int(cg[i].sum())
+                # exact sum of squares (no int64 overflow), then floor(sqrt(2*S))
+                q=_np.maximum(c-_np.array(lo,dtype=_np.int64),_np.array(hi,dtype=_np.int64)-c)
+                if int(q.max(initial=0))<2**30 and n<2**31: rad[i]=isqrt(2*_sum_sq(q))
+                else: rad[i]=isqrt(2*sum(max(cs[i][t]-int(lo[t]),int(hi[t])-cs[i][t])**2 for t in range(n)))
+            return
         plo[i]=[gi*lo[k] for k in range(n)]; phi[i]=[gi*hi[k] for k in range(n)]
         if cs[i] is not None:
             cg[i]=[gi*cs[i][k] for k in range(n)]; csum[i]=sum(cg[i])
@@ -220,17 +266,40 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
             ball=cg[i][j]-cg[i][a]+g[i]*rad[i]
             if ball<b: b=ball
         return b
-    # slack[j] = sum over unused experts of an upper bound on score[j] - score[a] for the current leader a
-    slack=[0]*n; lead=None
-    done=[False]*K; count=0
+    def vec_bound(i,a):
+        # bound(i, j, a) for every j, as an int64 array (same integer values).
+        # Plain whole-array ops (no fancy indexing): slices are what make this fast.
+        ensure(i)
+        b=phi[i]-plo[i][a]
+        if cg[i] is not None: b=_np.minimum(b,cg[i]-cg[i][a]+g[i]*rad[i])
+        return b
+    slack=[0]*n; sl=_np.zeros(n,dtype=_np.int64) if use_np else None
+    lead=None; done=[False]*K; count=0; pn=_np.array(p,dtype=_np.int64) if use_np else None
+    tie=_np.arange(n) if use_np else None
     def lead_change(a):
-        nonlocal lead,slack
-        lead=a; slack=[0]*n
-        for i in range(K):
-            if done[i] or not g[i]: continue
-            for j in range(n):
-                if j!=a: slack[j]+=bound(i,j,a)
+        nonlocal lead,slack,sl
+        lead=a
+        if use_np:
+            sl[:]=0
+            for i in range(K):
+                if done[i] or not g[i]: continue
+                sl+=vec_bound(i,a)
+            sl[a]=0
+        else:
+            slack=[0]*n
+            for i in range(K):
+                if done[i] or not g[i]: continue
+                for j in range(n):
+                    if j!=a: slack[j]+=bound(i,j,a)
     def check():
+        if use_np:
+            a=int(pn.argmax())
+            if a!=lead: lead_change(a)
+            if n>1:
+                # slack[j] bounds score[j]-score[a]: j can beat a iff
+                # p[j]+slack[j]+(j<a) > p[a] (same condition as the Python loop)
+                if ((pn+sl+(tie<a))>pn[a])[tie!=a].any(): return None
+            return a
         a=max(range(n),key=p.__getitem__)
         if a!=lead: lead_change(a)
         for j in range(n):
@@ -240,16 +309,110 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
         a=check()
         if a is not None: return a,count
         cand=[i for i in range(K) if not done[i] and g[i]]
-        if not cand: return max(range(n),key=p.__getitem__),count
-        i=max(cand,key=lambda i:g[i]*max(bound(i,j,lead) for j in range(n) if j!=lead))
-        v=ints(fs[i]())
+        if not cand: return (int(pn.argmax()) if use_np else max(range(n),key=p.__getitem__)),count
+        if use_np:
+            def threat(i):
+                b=vec_bound(i,lead); b[lead]=-(2**62)
+                return g[i]*int(b.max())
+            i=max(cand,key=threat)
+        else:
+            i=max(cand,key=lambda i:g[i]*max(bound(i,j,lead) for j in range(n) if j!=lead))
+        raw=fs[i]()
         lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
+        if use_np:
+            va=_np.asarray(raw)
+            if va.dtype.kind not in 'iu':
+                # not an integer array: the exact validator decides (raises on bad values)
+                va=_np.asarray(ints(raw),dtype=_np.int64)
+            else: va=va.astype(_np.int64,copy=False)
+            loa,hia=bxn[i] if bxn[i] is not None else (_np.full(n,-r,dtype=_np.int64),_np.full(n,r,dtype=_np.int64))
+            if va.shape!=(n,) or ((va<loa)|(va>hia)).any(): raise ValueError('expert violates bound')
+            pn+=g[i]*va
+            sl-=vec_bound(i,lead)
+            sl[lead]=0
+            done[i]=True; count+=1
+            continue
+        v=ints(raw)
         if len(v)!=n or any(not lo[k]<=v[k]<=hi[k] for k in range(n)): raise ValueError('expert violates bound')
         p=[x+g[i]*y for x,y in zip(p,v)]; done[i]=True; count+=1
         # the used expert is now exact: remove its bound term from the slack of the current leader
         for j in range(n):
             if j!=lead: slack[j]-=bound(i,j,lead)
 
+def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None):
+    """A set of k tokens that contains the true top-k: returns (support, count).
+
+    support is a tuple of k distinct indices; the true top-k of
+    sum(g_i*expert_i)+offsets, under the first-index tie rule, is a subset of it
+    (it is exactly the top-k once every useful expert is called). count is the
+    number of expert evaluations. Bounds are the ones of expert_argmax: the box
+    hi[t]-lo[j] per uncalled expert, tightened by the center ball bound when
+    centers are given.
+
+    A token j is excluded once k tokens are proven above it: k rivals t with
+    lo[t] > hi[j], or lo[t] == hi[j] and t < j (the tie rule)."""
+    g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts); k=index(k)
+    if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs) or not 1<=k<=len(p):
+        raise ValueError('invalid experts')
+    n=len(p); K=len(g)
+    if boxes is None: bx=[None]*K
+    else:
+        bx=[]
+        for lo,hi in boxes:
+            lo,hi=bounds(lo,hi)
+            if len(lo)!=n: raise ValueError('box width')
+            bx.append((lo,hi))
+    if centers is not None:
+        cs=[ints(c) for c in centers]
+        if len(cs)!=K or any(len(c)!=n for c in cs): raise ValueError('center width')
+    else: cs=[None]*K
+    plo=[None]*K; phi=[None]*K; cg=[None]*K; rad=[None]*K
+    def ensure(i):
+        if plo[i] is not None: return
+        lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
+        gi=g[i]
+        plo[i]=[gi*lo[t] for t in range(n)]; phi[i]=[gi*hi[t] for t in range(n)]
+        if cs[i] is not None:
+            cg[i]=[gi*cs[i][t] for t in range(n)]
+            rad[i]=isqrt(2*sum(max(cs[i][t]-lo[t],hi[t]-cs[i][t])**2 for t in range(n)))
+    done=[False]*K; count=0
+    def lo_t(i,t):
+        ensure(i); return plo[i][t]
+    def hi_t(i,t):
+        ensure(i)
+        b=phi[i][t]
+        if cg[i] is not None:
+            ball=cg[i][t]+g[i]*rad[i]  # worst case over the center's box
+            if ball<b: b=ball
+        return b
+    def split():
+        low=[p[t]+sum(lo_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
+        up=[p[t]+sum(hi_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
+        return low,up
+    while True:
+        low,up=split()
+        # j is out once k tokens are proven above it. The k-th best lower bound
+        # (ties by lowest index, the fixed rule) decides for every j at once:
+        # O(n log n), not O(n^2).
+        order=sorted(range(n),key=lambda t:(-low[t],t))
+        v,i=low[order[k-1]],order[k-1]
+        out=set(j for j in range(n) if v>up[j] or (v==up[j] and i<j))
+        alive=[t for t in range(n) if t not in out]
+        if all(done[i] or not g[i] for i in range(K)):
+            # every useful expert is exact: the support is the true top-k
+            order=sorted(range(n),key=lambda t:(-p[t],t))
+            return tuple(sorted(order[:k])),count
+        if len(alive)<=k:
+            # an excluded token has k rivals proven above it, so it is not in the
+            # top-k: the alive set always contains it, and len(alive) <= k means
+            # alive is exactly the top-k
+            return tuple(sorted(alive)),count
+        cand=[i for i in range(K) if not done[i] and g[i]]
+        i=max(cand,key=lambda i:g[i]*max(hi_t(i,t)-lo_t(i,t) for t in range(n)))
+        v=ints(fs[i]())
+        lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
+        if len(v)!=n or any(not lo[t]<=v[t]<=hi[t] for t in range(n)): raise ValueError('expert violates bound')
+        p=[x+g[i]*y for x,y in zip(p,v)]; done[i]=True; count+=1
 def cdf_cert(lo,hi,j,u,M):
     """Certify inverse-CDF draw u/M for all weights in integer boxes; zero totals excluded."""
     l,h=bounds(lo,hi); j,u,M=map(index,(j,u,M))

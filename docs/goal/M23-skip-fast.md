@@ -66,6 +66,35 @@ Vectorizing the slack bookkeeping (numpy per-expert arrays instead of per-j Pyth
 loops) is the only lever the numbers point to. That is a change inside
 `core.expert_argmax`, not in the benchmark - it is the natural follow-up.
 
+## Follow-up: the numpy bookkeeping, done
+
+`expert_argmax` now keeps the per-expert bounds, the slack and the running scores
+as int64 arrays when numpy is present and an overflow guard proves every
+intermediate fits (the guard is a magnitude bound, cross-checked in
+`benchmarks/guard_check.py` against the pure-Python path at and above the limit).
+The Python path is kept verbatim as the fallback.
+
+Measured with the same benchmark, before vs after (one loaded run each, so read
+the columns within a row, not across rows):
+
+| prompt | mode | evals | bookkeeping before | bookkeeping after | dense int argmax |
+|---|---|---:|---:|---:|---:|
+| 0 | exact-box | 4/8 | 22.6 s | 6.5 s | 0.96 s |
+| 0 | cs | 8/8 | 45.1 s | 3.4 s | 0.63 s |
+| 1 | exact-box | 5/8 | 39.6 s | 2.6 s | 0.46 s |
+| 1 | cs | 8/8 | 50.5 s | 1.6 s | 0.54 s |
+
+All winners are still exact, and the boxes were asserted sound. Across runs the
+load moves every number by up to 3x, so the honest claim is a **3-20x cut of the
+bookkeeping**, not one exact factor. Skipping still loses against the dense
+integer argmax (total 2.1-7.0 s vs 0.5-1.0 s), so the conclusion above does not
+change - but the core function is no longer dominated by a Python loop.
+
+Bugs this pass found and fixed (each with a regression test): the numpy path
+used a box after its loop (late binding), its skip test had the comparison
+inverted, and the overflow guard was quadratic in the magnitude (so numpy was
+silently never used on the real head).
+
 ## Honest limits
 
 - One model (0.5B), one quantisation, CPU, one loaded 2-core machine; the ms

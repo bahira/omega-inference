@@ -41,11 +41,26 @@
 
   <div class="links">
     <a href="https://github.com/bahira/omega-inference">GitHub</a>
-    <a href="https://github.com/bahira/omega-inference/releases/tag/v0.2.0">Release v0.2.0</a>
+    <a href="https://github.com/bahira/omega-inference/releases/tag/v0.2.1">Release v0.2.1</a>
     <a href="https://pypi.org/project/omega-inference/">PyPI</a>
     <a href="https://doi.org/10.5281/zenodo.25119791">DOI</a>
     <a href="https://github.com/bahira/xeno-lang">XL compiler</a>
   </div>
+
+  <h2>The library</h2>
+  <p>Pure Python (stdlib only), arbitrary-precision integers, with an optional exact
+  numpy fast path guarded by an overflow check. Five primitives in
+  <code>src/omega_inference/core.py</code>:</p>
+  <table>
+    <thead><tr><th>API</th><th>What it guarantees</th></tr></thead>
+    <tbody>
+      <tr><td><code>AffineModel.certify / verify</code></td><td>Certified argmax over integer input boxes: the winner holds for every completion of the unobserved inputs.</td></tr>
+      <tr><td><code>acquire</code></td><td>Reads inputs only until the winner is certified; <code>impact</code> / <code>greedy</code> reorder the reads.</td></tr>
+      <tr><td><code>erasure_resistant</code></td><td>Checks that a certificate survives up to <code>t</code> erased observations.</td></tr>
+      <tr><td><code>expert_argmax / certified_topk</code></td><td>Exact winner, or a support that provably contains the top-k, of a gated sum of bounded experts, skipping experts while a bounded margin holds.</td></tr>
+      <tr><td><code>cdf_cert / support_cert / envelope_sample</code></td><td>Exact categorical sampling under weight envelopes, plus top-k / top-p support certificates.</td></tr>
+    </tbody>
+  </table>
 
   <h2>The core primitives, compiled with XL</h2>
   <p>The margin table behind <code>certify</code>/<code>verify</code>,
@@ -75,6 +90,8 @@
     <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/xl-applicability.md"><strong>What XL can and cannot do here</strong><span>Feature-by-feature applicability</span></a>
     <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/xl-survey.md"><strong>XL survey</strong><span>Language, compiler, runtime, benchmark methodology</span></a>
     <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/research.md"><strong>Research index</strong><span>Every experiment with its measured headline</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/M22-cert-c.md"><strong>The certificate in C</strong><span>Real Qwen head, int32 operands, against the dense head</span></a>
+    <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/M23-skip-fast.md"><strong>Where skipping spends its time</strong><span>Measured split: bookkeeping vs shard evaluations</span></a>
     <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/goal/experiments.md"><strong>Experiments</strong><span>All measured tables and the optimization pass</span></a>
     <a class="card" href="https://github.com/bahira/omega-inference/blob/main/docs/PUBLICATION.md"><strong>Publication notes</strong><span>Links, thread, cross-posts</span></a>
     <a class="card" href="https://github.com/bahira/omega-inference/tree/main/benchmarks"><strong>Benchmarks</strong><span>CPU microbenchmark, external-model protocol, XL kernel</span></a>

@@ -142,7 +142,7 @@ def main():
 
             calls = [one_call() for _ in range(3)]
             w, cnt, total_ms, eval_t = min(calls, key=lambda c: c[2])
-            assert all(c[0] == dense for c in calls), "winner differs from dense"
+            assert all(c[0] == dense for c in calls), f"winner differs from dense: {[c[0] for c in calls]} vs {dense}"
             book_ms = total_ms - eval_t
             dense_ms = 1000 * timed(lambda: int(np.argmax(bq + wq @ hq)), reps=3)
             print(f"prompt {n} {mode:9s}: winner {w} ({cnt}/8 evals) | box {box_ms:7.0f} ms | "

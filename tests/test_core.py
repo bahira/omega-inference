@@ -27,6 +27,36 @@ class Tests(unittest.TestCase):
     for j in range(3):
      if cdf_cert(l,h,j,u,11):
       for w in it.product(*(range(a,b+1) for a,b in zip(l,h))):self.assertTrue(11*sum(w[:j])<=u*sum(w)<11*sum(w[:j+1]))
+ def test_distinct_boxes_per_expert(self):
+  # regression: the numpy path used the last box for every expert (a late-bound
+  # loop variable), which was invisible when all experts shared one box
+  from omega_inference import core
+  r=random.Random(25)
+  for _ in range(300):
+   n=r.randrange(3,40); K=r.randrange(2,5)
+   bs=[]
+   for i in range(K):
+    lo=[r.randrange(-50,0) for _ in range(n)]; bs.append((lo,[x+r.randrange(1,50) for x in lo]))
+   e=[[r.randrange(l,h+1) for l,h in zip(*bs[i])] for i in range(K)]
+   g=[r.randrange(1,4) for _ in range(K)]; o=[r.randrange(-20,21) for _ in range(n)]
+   dense=max(range(n),key=lambda j:o[j]+sum(w*v[j] for w,v in zip(g,e)))
+   a,_=expert_argmax(g,[lambda v=v:v for v in e],0,o,boxes=bs)
+   saved=core._np; core._np=None
+   try: b,_=expert_argmax(g,[lambda v=v:v for v in e],0,o,boxes=bs)
+   finally: core._np=saved
+   self.assertEqual(a,dense); self.assertEqual(b,dense)
+ def test_certified_topk(self):
+  r=random.Random(23)
+  for _ in range(600):
+   n=r.randrange(2,7); K=r.randrange(1,4); k=r.randrange(1,n+1)
+   lo=[r.randrange(-6,2) for _ in range(n)]; hi=[x+r.randrange(1,7) for x in lo]
+   e=[[r.randrange(l,h+1) for l,h in zip(lo,hi)] for _ in range(K)]
+   g=[r.randrange(1,4) for _ in range(K)]; o=[r.randrange(-5,6) for _ in range(n)]
+   dense=sorted(range(n),key=lambda j:(-(o[j]+sum(gg*v[j] for gg,v in zip(g,e))),j))[:k]
+   for centers in (None,[[r.randrange(l,h+1) for l,h in zip(lo,hi)] for _ in range(K)]):
+    s,c=certified_topk(g,[lambda v=v:v for v in e],0,o,k,boxes=[(lo,hi)]*K,centers=centers)
+    self.assertEqual(len(s),k); self.assertEqual(len(set(s)),k); self.assertTrue(set(dense)<=set(s))
+    self.assertLessEqual(c,K)
  def test_support(self):
   for l in it.product(range(1,3),repeat=3):
    h=tuple(x+1 for x in l)

@@ -7,6 +7,15 @@ All notable changes to omega-inference. This project follows
 ## [Unreleased]
 
 ### Added
+- `certified_topk(gates, experts, radius, offsets, k, boxes=..., centers=...)`:
+  a support of `k` tokens that provably contains the true top-k under the same
+  bounds as `expert_argmax` (the certificate for beam search / sampling), with
+  the number of expert evaluations it took.
+- `expert_argmax`'s skipping bookkeeping is vectorized with numpy (kept as int64
+  arrays end to end, exact Python fallback above the overflow guard): on the real
+  Qwen2.5-0.5B head, 4-8x faster than the pure-Python bookkeeping (M23).
+- `benchmarks/guard_check.py`: cross-checks the numpy and pure-Python paths of
+  `expert_argmax` at and above the int64 guard.
 - `benchmarks/real_model_rounded_bounds.py`: the Qwen2.5-0.5B head argmax is
   *proven* by integer-only comparisons from `S*Sx = 2^22` (favorable split;
   `2^21` fails), with a proven rounding-error term checked against exact

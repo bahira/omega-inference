@@ -1,0 +1,47 @@
+# M24: certified top-k on the real Qwen2.5-0.5B head
+
+Script: `benchmarks/topk_real.py` (`python benchmarks/topk_real.py [--prompts N]`).
+
+## Hypothesis
+
+The top-k support certificate (`certified_topk` in the library) proves that a
+support of k tokens contains the true top-k under the same bounds as
+`expert_argmax` - the certificate beam search and sampling need. On the real head
+it should stay exact and skip shards the way the argmax certificate does (M19).
+
+## Method
+
+- Model `Qwen/Qwen2.5-0.5B` (cached, float32, CPU), last-position hidden state,
+  H = 896, V = 151936, HS = 2^9, WS = 2^11, D = 1, K = 8 shards.
+- Per-shard exact integer boxes (the M19 construction), centers = box midpoints.
+- `certified_topk(gates=[1]*K, experts, radius=0, offsets=bq, k, boxes, centers)`
+  for k in {1, 10, 100}; the returned support is checked to contain the dense
+  top-k of `bq + wq @ hq` (first-index tie rule).
+
+## Measured
+
+One prompt ("The capital of France is"), one loaded run:
+
+| k | support | shards evaluated | time | contains the dense top-k |
+|---:|---:|---:|---:|---|
+| 1 | 1 | **0/8** | 16.5 s | yes |
+| 10 | 10 | 8/8 | 102.5 s | yes |
+| 100 | 100 | **6/8** | 87.5 s | yes |
+
+Reading: the support is exact in all three cases. Shard skipping survives for
+k = 100 (6 of 8) and is trivial at k = 1 (no shard needed), while k = 10
+evaluates every shard - the bound is not tight enough to exclude a token from a
+10-wide support on this head. The times are dominated by the pure-Python O(K*V)
+bound pass per iteration, the same bookkeeping cost M23 measured, not by the
+expert evaluations.
+
+## Honest limits
+
+- One prompt, one model, one quantisation, CPU, loaded 2-core machine: the times
+  swing by 3x with the load and say nothing about throughput.
+- The support is a superset guarantee of size exactly k; it is the true top-k only
+  when every useful expert has been evaluated (k = 100 here, and k = 1).
+- `certified_topk` has no numpy bookkeeping yet: the scalar path is the one
+  measured, and it is slow for the reason M23 documented.
+
+Reproduce: `python benchmarks/topk_real.py --prompts 1` (needs the Qwen weights).
