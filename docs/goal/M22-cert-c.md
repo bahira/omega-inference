@@ -73,6 +73,24 @@ Reading: the certificate now costs **0.91x / 1.17x the dense float head** (it wa
 non-AVX2 code path. Halving the streamed bytes is the win; the vectorization is a
 bonus that only exists in this form.
 
+### On a clean CI runner
+
+Same prompt on a GitHub Actions ubuntu-latest runner (raw output in
+`bench-results/real/cert_c.txt`): dense float head **29.5 ms**, HeadProver 133 ms,
+C int32 avx2 **38 ms**, C plain 39 ms, at both scales, every field identical.
+
+Reading: the certificate costs **1.29x the dense head** there (0.91-1.17x locally)
+and is 3.5x faster than `HeadProver` - the absolute numbers are far better than on
+the loaded 2-core laptop, but the ratio to the dense head is worse, because the
+runner's float matmul is relatively faster. `-mavx2` did **not** help there
+(38 vs 39 ms): that CPU has enough memory bandwidth that halving the reduction
+work buys nothing, so the vectorization gain is machine-dependent, measured on the
+laptop only. The `tightest_gap` integer also differs from the local run
+(2,093,315 vs 2,093,215 at 2^22): the quantization derives from a float forward
+pass whose low bits depend on the platform's BLAS, so each certificate is exact
+for its own quantization (identical to Python in both runs, same winner, same
+`proven` verdict) but the gap integer is not bit-reproducible across machines.
+
 ## Honest limits
 
 - One prompt per model, one machine (2-core i7-7660U, loaded): the ms numbers swing by

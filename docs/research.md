@@ -25,8 +25,8 @@ each linked document.
 | 17 | XL int64 kernels | XL emits no i64 SIMD (its backend only knows f32/i32); gcc's auto-vectorizer gives 1.17-2.29x on the max, and the dot is memory-bound | [`goal/M18-xl-int64.md`](goal/M18-xl-int64.md) |
 | 18 | Numpy-bucket Kulisch exact dot | 5.3x faster (94 to 500 tokens/s), 0 mismatches on 200 adversarial rows and on the real head; the full-vocabulary scan then ran in 450 s with the exact argmax = the float argmax | [`goal/M20-kulisch-numpy.md`](goal/M20-kulisch-numpy.md) |
 | 19 | Certificate proof rate | 15/24 prompts proven at S*Sx=2^22, 18/24 at 2^24, winner = float64 argmax 24/24; every failure is flat (top-2 gap <= 0.34 vs >= 0.63 for proofs), and a split sweep shows the budget belongs in S, not Sx | [`goal/M17-proof-rate.md`](goal/M17-proof-rate.md) |
-| 20 | Certificate compiled in C | identical certificate fields to Python (a non-proving case included), ~10x faster (1360 -> 129 ms), 1.7-2.1x the dense float head with int64; with int32 operands (exact int64 accumulation) 0.91-1.17x the dense head and `-mavx2` now gives 1.7-2.5x over the plain build | [`goal/M22-cert-c.md`](goal/M22-cert-c.md) |
-| 21 | Real-head expert skipping | K=8 shards of the Qwen head, corrected center bound: 18/18 winners exact on 6 of 8 prompts, 37.5% of shards skipped on average; the ball bound never beat the box | [`goal/M19-skip-real.md`](goal/M19-skip-real.md) |
+| 20 | Certificate compiled in C | identical certificate fields to Python (a non-proving case included), ~10x faster (1360 -> 129 ms), 1.7-2.1x the dense float head with int64; with int32 operands (exact int64 accumulation) 0.91-1.17x the dense head on the laptop (1.29x on a clean CI runner) and `-mavx2` gives 1.7-2.5x over the plain build there only | [`goal/M22-cert-c.md`](goal/M22-cert-c.md) |
+| 21 | Real-head expert skipping | K=8 shards of the Qwen head, corrected center bound: 24/24 winners exact on all 8 prompts (CI runner), 42% of shards skipped on average; the ball bound never beat the box; wall time 110x the dense float head, exactness does not yet buy speed | [`goal/M19-skip-real.md`](goal/M19-skip-real.md) |
 
 ## Supporting documents
 

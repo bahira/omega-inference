@@ -40,9 +40,10 @@ upper bound, and a wrong winner would be a soundness bug.
 
 ## Measured
 
-**Partial run** (the full 8-prompt run was stopped on this machine: the pure-Python
-`expert_argmax` over V = 151936 takes over an hour here). Six prompts finished, all
-exact:
+**Full run, 8 prompts, on a GitHub Actions runner** (ubuntu-latest, 4 vCPU), raw output
+committed to `bench-results/real/skip_real.txt` (workflow dispatch with
+`real_model=true`). The local 2-core machine had been stopped after 6 of 8 prompts;
+the runner finished all 8:
 
 | prompt | dense winner | boxes | boxes+midpoint | boxes+corner |
 |---|---|---|---|---|
@@ -52,20 +53,32 @@ exact:
 | 3 The chemical symbol for gold is | 30743 | 30743 (7) | 30743 (7) | 30743 (7) |
 | 4 The quick brown fox jumps over | 279 | 279 (4) | 279 (4) | 279 (4) |
 | 5 Once upon a time there was a | 883 | 883 (8) | 883 (8) | 883 (8) |
+| 6 The speed of light in a vacuum is | 13187 | 13187 (4) | 13187 (4) | 13187 (4) |
+| 7 Water boils at a temperature of | 220 | 220 (3) | 220 (3) | 220 (3) |
 
-- 18/18 winners equal to the dense integer argmax (6 prompts x 3 setups), 0 mismatches.
-- Shards evaluated of K = 8: mean **5.0**, range 2-8 (so 37.5% of shards skipped on average).
-- The three bound setups evaluated the **same** number of shards on these prompts:
-  the ball bound never tightened the decision here, the box already decided.
+- 24/24 winners equal to the dense integer argmax (8 prompts x 3 setups), 0 mismatches.
+- Shards evaluated of K = 8: mean **4.625**, range 2-8 (so 42% of shards skipped on average).
+- The three bound setups evaluated the **same** number of shards: the ball bound never
+  tightened the decision, the box already decided.
 - The per-shard boxes were asserted to contain the exact integer scores on every prompt.
+- Wall time per token (median of 5, batch 1): dense float head 37.7 ms, dense integer
+  argmax 86.2 ms, skipping (boxes+midpoint) **4159.5 ms** - 110x the dense float head
+  and 48x the dense integer argmax. At batch 8: 9.0 / 86.6 / 4522.2 ms per token.
+  Box build: median 1371 ms per prompt.
+
+So skipping is *exact* but does not pay off in wall time in the pure-Python core: the
+per-shard box evaluation costs far more than the 42% of shards it avoids. The skip rate
+is a property of the bounds; the speed is a property of the implementation.
 
 ## Honest limits
 
-- **Partial**: 6 of 8 prompts, no throughput numbers. The full run needs a faster
-  core (or a much longer timeout); the exactness evidence (18/18) is complete for
-  the prompts that ran.
-- One model (0.5B), one quantisation (HS = 2^9, WS = 2^11, D = 1), CPU, Python
-  core - no C kernel. Skip rates on this head do not imply skip rates elsewhere.
-- The ball bound showing no gain here is 6 prompts, not a general statement.
+- One model (0.5B), one quantisation (HS = 2^9, WS = 2^11, D = 1), CPU, Python core -
+  no C kernel. Skip rates on this head do not imply skip rates elsewhere.
+- The timing says the bounds save 42% of shard matmuls but the Python overhead dominates;
+  a C/numpy shard evaluator would be needed to turn the skip rate into a speedup
+  (the certificate kernel, M22, is the first piece of that).
+- The ball bound showing no gain is 8 prompts, not a general statement.
 
-Reproduce: `python benchmarks/real_model_skip2.py` (slow on this machine).
+Reproduce: `python benchmarks/real_model_skip2.py` (needs the Qwen weights; on this
+2-core machine it takes over an hour, the CI dispatch in `.github/workflows/benchmarks.yml`
+is the practical way to run it).
