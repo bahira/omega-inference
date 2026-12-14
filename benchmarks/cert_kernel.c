@@ -10,9 +10,12 @@
  *   proven  = all gaps >= 0
  *   rivals  = #{j : hi_j > lo_a}
  *
- * Inputs are read from the file given on argv[1] (written by cert_driver.py):
+ * Inputs are read from the file given on argv[1] (written by cert_c.py):
  *   V H S Sx h_abs  o[V] row_abs[V] hq[H] wq[V*H]
- * as little-endian int64 / double fields, and the result is printed as JSON.
+ * as little-endian int64 / double fields, with hq and wq as int32 (the weight
+ * stream is half the bytes of int64; the product 32x32 -> 64 is exact and the
+ * accumulation is int64, exact while H*max|wq|*max|hq| < 2^63, checked by the
+ * driver). argv[2] is the repeat count, argv[3] an optional z output file.
  *
  * Build: gcc -O3 -mavx2 -o cert_kernel cert_kernel.c
  */
@@ -40,7 +43,7 @@ static void *read_all(const char *path, size_t *n) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 2 || argc > 3) { fprintf(stderr, "usage: %s data.bin [repeats]\n", argv[0]); return 2; }
+    if (argc < 2 || argc > 4) { fprintf(stderr, "usage: %s data.bin [repeats] [z_out|-]\n", argv[0]); return 2; }
     int repeats = argc == 3 ? atoi(argv[2]) : 1;
     size_t n;
     unsigned char *raw = read_all(argv[1], &n);
@@ -51,8 +54,8 @@ int main(int argc, char **argv) {
     double h_abs = *NEXT(double, 1);
     int64_t *o = NEXT(int64_t, V);
     double *row_abs = NEXT(double, V);
-    int64_t *hq = NEXT(int64_t, H);
-    int64_t *wq = NEXT(int64_t, V * H);
+    int32_t *hq = NEXT(int32_t, H);
+    int32_t *wq = NEXT(int32_t, V * H);
     if (off != n) { fprintf(stderr, "size mismatch: %zu vs %zu\n", off, n); return 1; }
 
     int64_t *z = malloc(sizeof(int64_t) * (size_t)V);
@@ -67,23 +70,24 @@ int main(int argc, char **argv) {
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
 
-    /* z = wq @ hq, 4 rows at a time so hq is read once per 4 tokens. The inner
-     * loop over i is the reduction gcc auto-vectorizes with -mavx2 (V4DI). */
+    /* z = wq @ hq with int32 operands and int64 accumulation, 4 rows at a time
+     * so hq is read once per 4 tokens. gcc turns (int64)w * h into AVX2
+     * vpmuldq (32x32 -> 64) - the form the int64 operands could not use. */
     for (int64_t j = 0; j + 4 <= V; j += 4) {
         int64_t s0 = 0, s1 = 0, s2 = 0, s3 = 0;
-        const int64_t *r0 = wq + j * H, *r1 = r0 + H, *r2 = r1 + H, *r3 = r2 + H;
+        const int32_t *r0 = wq + j * H, *r1 = r0 + H, *r2 = r1 + H, *r3 = r2 + H;
         for (int64_t i = 0; i < H; i++) {
             int64_t hi = hq[i];
-            s0 += r0[i] * hi;
-            s1 += r1[i] * hi;
-            s2 += r2[i] * hi;
-            s3 += r3[i] * hi;
+            s0 += (int64_t)r0[i] * hi;
+            s1 += (int64_t)r1[i] * hi;
+            s2 += (int64_t)r2[i] * hi;
+            s3 += (int64_t)r3[i] * hi;
         }
         z[j] = s0; z[j + 1] = s1; z[j + 2] = s2; z[j + 3] = s3;
     }
     for (int64_t j = V - V % 4; j < V; j++) {
         int64_t s = 0;
-        for (int64_t i = 0; i < H; i++) s += wq[j * H + i] * hq[i];
+        for (int64_t i = 0; i < H; i++) s += (int64_t)wq[j * H + i] * hq[i];
         z[j] = s;
     }
 
@@ -120,6 +124,12 @@ int main(int argc, char **argv) {
            "\"tightest_rival\": %lld, \"rivals_above_lo_a\": %lld, \"max_E\": %lld, \"ms\": %.2f}\n",
            proven ? "true" : "false", (long long)a, (long long)gap,
            (long long)rival, (long long)rivals, (long long)max_E, best_ms);
+    if (argc >= 4 && argv[3][0] != '-') {
+        FILE *f = fopen(argv[3], "wb");
+        if (!f) { perror(argv[3]); return 1; }
+        fwrite(z, sizeof(int64_t), (size_t)V, f);
+        fclose(f);
+    }
     free(z);
     free(raw);
     return 0;

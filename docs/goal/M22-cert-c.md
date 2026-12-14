@@ -49,12 +49,37 @@ the winner flips between runs). The matmul streams ~1 GB of int64 weights once p
 so it is bandwidth-bound, not compute-bound: vectorizing the reduction cannot fix that.
 This is the same lesson as M18, measured end to end.
 
+## int32 operands (the bandwidth fix)
+
+The weights and the query are stored as int32 instead of int64 (half the bytes
+streamed), with int64 accumulation. The product is exact (`32x32 -> 64`) and the
+sum is exact while `H * max|wq| * max|hq| < 2^63` - checked by the driver before
+the dump (it also checks that both operands fit int32). `z` is checked
+bit-identical to numpy's int64 matmul, and every certificate field against
+`HeadProver`.
+
+Qwen2.5-0.5B, same prompt, one loaded run (the dense head was 180.5 ms here, vs
+77.4 ms in the table above - compare ratios within this run only):
+
+| S*Sx | proven | winner | gap | identical (fields + z) | HeadProver | C int32 avx2 | C int32 plain | dense float |
+|---|---|---|---|---|---|---|---|---|
+| 2^22 | yes | 12095 | 2,093,215 | **yes** | 3832 ms | **164 ms** | 410 ms | 180.5 ms |
+| 2^24 | yes | 12095 | 12,609,164 | **yes** | 3898 ms | **212 ms** | 366 ms | 180.5 ms |
+
+Reading: the certificate now costs **0.91x / 1.17x the dense float head** (it was
+1.7-2.1x with int64), i.e. at 2^22 it is cheaper than one dense float matmul. And
+`-mavx2` now matters: 2.5x and 1.7x over the plain build, because gcc can use
+`vpmuldq` (32x32 -> 64) on int32 operands where the int64 reduction only got the
+non-AVX2 code path. Halving the streamed bytes is the win; the vectorization is a
+bonus that only exists in this form.
+
 ## Honest limits
 
 - One prompt per model, one machine (2-core i7-7660U, loaded): the ms numbers swing by
   tens of percent, only the ~10x and the parity are solid.
 - The kernel is a benchmark artifact, not part of the package: the library stays pure
   Python + optional numpy, and no compiled extension is shipped.
-- The int64 products are far below 2^63 at these scales; the kernel has no overflow guard
-  (the Python path does), so it is not a drop-in replacement.
+- The kernel has no overflow guard of its own: `cert_c.py` asserts `H * max|wq| * max|hq| < 2^63`
+  and that both operands fit int32 before dumping, but a hand-written input could overflow.
+  The library path stays pure Python + optional numpy, no compiled extension is shipped.
 - 0.5B head only; cost is linear in V for a fixed H.
