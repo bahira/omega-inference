@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "rows": [
+    {
+      "scale": 4194304,
+      "S": 8192,
+      "Sx": 512,
+      "proven": true,
+      "winner": 12095,
+      "tightest_gap": 2093315,
+      "identical": true,
+      "z_exact": true,
+      "headprover_ms": 133.3,
+      "c_avx2_ms": 38.2,
+      "c_plain_ms": 39.0,
+      "dense_ms": 29.48
+    },
+    {
+      "scale": 16777216,
+      "S": 16384,
+      "Sx": 1024,
+      "proven": true,
+      "winner": 12095,
+      "tightest_gap": 12609465,
+      "identical": true,
+      "z_exact": true,
+      "headprover_ms": 133.3,
+      "c_avx2_ms": 37.8,
+      "c_plain_ms": 38.7,
+      "dense_ms": 29.48
+    }
+  ]
+}

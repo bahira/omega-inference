@@ -1,0 +1,169 @@
+model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | K 8 shards of 112 | HS 512 | WS 2048 | D 1
+prompt 0 done: dense 12095 | boxes 12095 (4) | boxes+midpoint 12095 (4) | boxes+corner 12095 (4)
+prompt 1 done: dense 49689 | boxes 49689 (5) | boxes+midpoint 49689 (5) | boxes+corner 49689 (5)
+prompt 2 done: dense 279 | boxes 279 (2) | boxes+midpoint 279 (2) | boxes+corner 279 (2)
+prompt 3 done: dense 30743 | boxes 30743 (7) | boxes+midpoint 30743 (7) | boxes+corner 30743 (7)
+prompt 4 done: dense 279 | boxes 279 (4) | boxes+midpoint 279 (4) | boxes+corner 279 (4)
+prompt 5 done: dense 883 | boxes 883 (8) | boxes+midpoint 883 (8) | boxes+corner 883 (8)
+prompt 6 done: dense 13187 | boxes 13187 (4) | boxes+midpoint 13187 (4) | boxes+corner 13187 (4)
+prompt 7 done: dense 220 | boxes 220 (3) | boxes+midpoint 220 (3) | boxes+corner 220 (3)
+
+== a) exact skipping (K=8 shards) ==
+ #  dense      boxes    box+mid    box+crn  all==dense
+ 0  12095  12095 (4)  12095 (4)  12095 (4)  True
+ 1  49689  49689 (5)  49689 (5)  49689 (5)  True
+ 2    279    279 (2)    279 (2)    279 (2)  True
+ 3  30743  30743 (7)  30743 (7)  30743 (7)  True
+ 4    279    279 (4)    279 (4)    279 (4)  True
+ 5    883    883 (8)    883 (8)    883 (8)  True
+ 6  13187  13187 (4)  13187 (4)  13187 (4)  True
+ 7    220    220 (3)    220 (3)    220 (3)  True
+mismatches vs dense integer argmax: 0
+
+== b) head-only throughput, median of repeats (loaded machine) ==
+batch 1: dense_float_head 37.7 ms total, 37.71 ms/token | dense_int_argmax 86.2 ms total, 86.19 ms/token | skip_box_mid 4159.5 ms total, 4159.52 ms/token
+          skip / dense-float = 110.303x, skip / dense-int = 48.26x (per token)
+batch 8: dense_float_head 72.0 ms total, 9.00 ms/token | dense_int_argmax 692.6 ms total, 86.57 ms/token | skip_box_mid 36177.7 ms total, 4522.22 ms/token
+          skip / dense-float = 502.469x, skip / dense-int = 52.238x (per token)
+
+== c) shards evaluated of K=8 (mean over prompts) ==
+         boxes: mean 4.625  min 2  max 8
+boxes+midpoint: mean 4.625  min 2  max 8
+  boxes+corner: mean 4.625  min 2  max 8
+box build per prompt: median 1371.1 ms
+
+== json ==
+{
+ "prompts": 8,
+ "K": 8,
+ "HS": 512,
+ "WS": 2048,
+ "D": 1,
+ "dense_winners": [
+  12095,
+  49689,
+  279,
+  30743,
+  279,
+  883,
+  13187,
+  220
+ ],
+ "winners": {
+  "boxes": [
+   12095,
+   49689,
+   279,
+   30743,
+   279,
+   883,
+   13187,
+   220
+  ],
+  "boxes+midpoint": [
+   12095,
+   49689,
+   279,
+   30743,
+   279,
+   883,
+   13187,
+   220
+  ],
+  "boxes+corner": [
+   12095,
+   49689,
+   279,
+   30743,
+   279,
+   883,
+   13187,
+   220
+  ]
+ },
+ "evals": {
+  "boxes": [
+   4,
+   5,
+   2,
+   7,
+   4,
+   8,
+   4,
+   3
+  ],
+  "boxes+midpoint": [
+   4,
+   5,
+   2,
+   7,
+   4,
+   8,
+   4,
+   3
+  ],
+  "boxes+corner": [
+   4,
+   5,
+   2,
+   7,
+   4,
+   8,
+   4,
+   3
+  ]
+ },
+ "mismatches": 0,
+ "shard_stats": {
+  "boxes": {
+   "mean": 4.625,
+   "min": 2,
+   "max": 8
+  },
+  "boxes+midpoint": {
+   "mean": 4.625,
+   "min": 2,
+   "max": 8
+  },
+  "boxes+corner": {
+   "mean": 4.625,
+   "min": 2,
+   "max": 8
+  }
+ },
+ "timing_ms": {
+  "batch1": {
+   "dense_float_head": {
+    "total_ms": 37.71,
+    "per_token_ms": 37.71
+   },
+   "dense_int_argmax": {
+    "total_ms": 86.19,
+    "per_token_ms": 86.19
+   },
+   "skip_box_mid": {
+    "total_ms": 4159.52,
+    "per_token_ms": 4159.52
+   },
+   "skip_over_dense_float_per_token": 110.303,
+   "skip_over_dense_int_per_token": 48.26
+  },
+  "batch8": {
+   "dense_float_head": {
+    "total_ms": 71.99,
+    "per_token_ms": 9.0
+   },
+   "dense_int_argmax": {
+    "total_ms": 692.58,
+    "per_token_ms": 86.57
+   },
+   "skip_box_mid": {
+    "total_ms": 36177.74,
+    "per_token_ms": 4522.22
+   },
+   "skip_over_dense_float_per_token": 502.469,
+   "skip_over_dense_int_per_token": 52.238
+  }
+ },
+ "box_build_ms_median": 1371.1
+}
