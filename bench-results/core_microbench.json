@@ -1,70 +1,70 @@
 {
   "acquire_fixed_d32_C8": {
-    "ms": 37.144,
+    "ms": 27.89,
     "reads": 876
   },
   "acquire_impact_d32_C8": {
-    "ms": 40.353,
+    "ms": 30.436,
     "reads": 832
   },
   "acquire_greedy_d32_C8": {
-    "ms": 44.358,
+    "ms": 33.135,
     "reads": 754
   },
   "acquire_fixed_d64_C32": {
-    "ms": 159.866,
+    "ms": 122.131,
     "reads": 597
   },
   "acquire_impact_d64_C32": {
-    "ms": 189.115,
+    "ms": 149.284,
     "reads": 605
   },
   "acquire_greedy_d64_C32": {
-    "ms": 223.355,
+    "ms": 173.703,
     "reads": 551
   },
   "acquire_fixed_d128_C64": {
-    "ms": 222.243,
+    "ms": 172.99,
     "reads": 248
   },
   "acquire_impact_d128_C64": {
-    "ms": 273.711,
+    "ms": 208.134,
     "reads": 248
   },
   "acquire_greedy_d128_C64": {
-    "ms": 335.753,
+    "ms": 266.455,
     "reads": 238
   },
   "table_d64_C32": {
-    "ms": 0.819
+    "ms": 0.629
   },
   "table_pure_d64_C32": {
-    "ms": 6.012
+    "ms": 4.995
   },
   "certify_d64_C32": {
-    "ms": 0.848
+    "ms": 0.646
   },
   "table_d128_C64": {
-    "ms": 3.228
+    "ms": 2.563
   },
   "table_pure_d128_C64": {
-    "ms": 47.721
+    "ms": 39.676
   },
   "certify_d128_C64": {
-    "ms": 3.342
+    "ms": 2.623
   },
   "table_d256_C128": {
-    "ms": 24.584
+    "ms": 20.653
   },
   "table_pure_d256_C128": {
-    "ms": 390.003
+    "ms": 309.185
   },
   "certify_d256_C128": {
-    "ms": 24.203
+    "ms": 20.689
   },
   "table_peak_MB_C64_d64": 0.25,
   "table_peak_MB_C128_d64": 0.94,
   "sample_n4096_500draws": {
-    "ms": 372.526
+    "ms": 291.325
   }
 }
