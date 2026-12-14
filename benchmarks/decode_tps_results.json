@@ -1,0 +1,32 @@
+[
+  {
+    "prompt": 0,
+    "winner": 12095,
+    "evals": 4,
+    "forward_ms": 840.8,
+    "float_head_ms": 71.0,
+    "dense_int_ms": 841.7,
+    "certified_ms": 11111.4,
+    "head_tps_float": 14.1,
+    "e2e_tps_float": 1.1,
+    "head_tps_dense": 1.2,
+    "e2e_tps_dense": 0.6,
+    "head_tps_certified": 0.1,
+    "e2e_tps_certified": 0.1
+  },
+  {
+    "prompt": 1,
+    "winner": 279,
+    "evals": 2,
+    "forward_ms": 2046.5,
+    "float_head_ms": 353.8,
+    "dense_int_ms": 1580.5,
+    "certified_ms": 7167.1,
+    "head_tps_float": 2.8,
+    "e2e_tps_float": 0.4,
+    "head_tps_dense": 0.6,
+    "e2e_tps_dense": 0.3,
+    "head_tps_certified": 0.1,
+    "e2e_tps_certified": 0.1
+  }
+]

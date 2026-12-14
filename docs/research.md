@@ -32,6 +32,7 @@ each linked document.
 | 24 | Certified top-k on the real head | `certified_topk`: the support always contains the dense top-k (k = 1, 10, 100); 0/8 shards evaluated at k=1, 6/8 at k=100, 8/8 at k=10; 16-102 s (the same bookkeeping cost) | [`goal/M24-topk-real.md`](goal/M24-topk-real.md) |
 | 25 | The certificate on another architecture | OPT-125M through the same benchmark: exact winner, sound boxes, **1/8** shards evaluated with the exact box (Cauchy-Schwarz again skips nothing) - nothing in the method is Qwen-specific | [`goal/M25-cross-model.md`](goal/M25-cross-model.md) |
 | 26 | certified_topk's bookkeeping in XL | the pass (split + k-th best + exclusion) as an XL kernel: 12.6-13.3 ms vs 5-17 s in Python (three orders of magnitude), identical (v, i, excluded) on the real head; the check caught a real heap bug | [`goal/xl-benchmarks.md`](goal/xl-benchmarks.md) |
+| 27 | Decode tokens/s: float vs dense int vs certified | on the real head, certified is ~0.1 tok/s against 0.6-1.2 for the dense integer head and 2.8-14 for the float head: skipping saves 2-4 of 8 shards but the bookkeeping dominates, so the certificate buys exactness, not throughput | [`goal/M26-decode-tps.md`](goal/M26-decode-tps.md) |
 
 ## Supporting documents
 
