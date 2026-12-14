@@ -27,6 +27,17 @@ expresses today.
   with a splitmix64 RNG (XL has no closures, so the weight callback is an array
   and the kernel counts the reads it would do lazily).
 
+`benchmarks/xl/topk_pass.xl`:
+
+- `pass<K, V>` - one iteration of `certified_topk`'s bookkeeping: the split over
+  K shards, the k-th best lower bound (a 128-entry min-heap, ties by lowest
+  index) and the exclusion test; `topk_pass_8_151936` exports the real head's
+  shape. It ports where `expert_argmax` cannot because the boxes are arrays, not
+  callbacks. Checked against `core._topk_pass` on the real head (identical
+  k-th best, index and excluded count) and measured at 12.6-13.3 ms against
+  5-17 s in Python (`docs/goal/xl-benchmarks.md`) - the check also caught a real
+  heap bug in the first version.
+
 Checked bit for bit against `AffineModel._table` / `certify` on every shape
 (`check_against_python.py`), against a plain C reference of the same formula in
 the driver, `acquire`'s reads and winner against the Python `acquire` for all
@@ -53,7 +64,7 @@ intrinsics - GCC auto-vectorizes what it can.
 | `lib/xpv4.xl` proven AABB bound | **conceptually relevant** | a bound that includes rounding error is the same certificate template as the affine margin bound |
 | Arbitrary-precision integers | **not builtin, but buildable** | widest XL scalar is `u64/i64`; `benchmarks/xl/margin_table_i128.xl` implements an exact 128-bit integer from i64 words (add, neg, mul, compare) and matches Python beyond 2^63. True arbitrary precision needs a variable-width representation |
 | Dict-based observations (`obs: dict[int, int]`) | **not available** | the kernel takes flat arrays plus a `known` mask; the caller converts |
-| Closures / first-class functions | **not available** | `expert_argmax` takes expert callbacks, so it cannot be ported without changing its interface (eager arrays lose the skipping); XL has no function pointers |
+| Closures / first-class functions | **not available** | `expert_argmax` takes expert callbacks, so it cannot be ported without changing its interface (eager arrays lose the skipping); XL has no function pointers. `certified_topk`'s bookkeeping pass does port (`topk_pass.xl`) because its bounds are plain arrays |
 | Dynamic shapes | **not available** | every shape is a compile-time constant: one instantiation per (d, C), which is fine for a benchmark but not for a general library |
 | Incremental acquisition (`acquire`) | **ported** | the three strategies are reimplemented in XL and match Python's reads and winner; no dict and no lazy floor cache (the floor is recomputed inline, a `[D][C][C]` cache would not fit on the stack at d=128, C=64) |
 

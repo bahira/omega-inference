@@ -31,6 +31,7 @@ each linked document.
 | 23 | Numpy bookkeeping in `expert_argmax` | int64 arrays end to end under a proven overflow guard: bookkeeping 22-56 s -> 1.6-6.5 s on the real head (3-20x, load-dependent), same winners; three real bugs found (late-bound box, inverted skip test, quadratic guard) | [`goal/M23-skip-fast.md`](goal/M23-skip-fast.md) |
 | 24 | Certified top-k on the real head | `certified_topk`: the support always contains the dense top-k (k = 1, 10, 100); 0/8 shards evaluated at k=1, 6/8 at k=100, 8/8 at k=10; 16-102 s (the same bookkeeping cost) | [`goal/M24-topk-real.md`](goal/M24-topk-real.md) |
 | 25 | The certificate on another architecture | OPT-125M through the same benchmark: exact winner, sound boxes, **1/8** shards evaluated with the exact box (Cauchy-Schwarz again skips nothing) - nothing in the method is Qwen-specific | [`goal/M25-cross-model.md`](goal/M25-cross-model.md) |
+| 26 | certified_topk's bookkeeping in XL | the pass (split + k-th best + exclusion) as an XL kernel: 12.6-13.3 ms vs 5-17 s in Python (three orders of magnitude), identical (v, i, excluded) on the real head; the check caught a real heap bug | [`goal/xl-benchmarks.md`](goal/xl-benchmarks.md) |
 
 ## Supporting documents
 

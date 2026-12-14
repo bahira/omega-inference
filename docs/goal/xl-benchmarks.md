@@ -37,7 +37,42 @@ All 64 draws return the same index and the same number of weight reads as
 `envelope_sample` with a splitmix64 RNG (`check_against_python.py`).
 
 
+## certified_topk's bookkeeping pass (the real Qwen2.5-0.5B head)
+
+`benchmarks/xl/topk_pass.xl` ports the pass that dominates `certified_topk`'s
+time (`docs/goal/M24-topk-real.md`): the split over K shards, the k-th best lower
+bound (ties by lowest index) and the exclusion test. Unlike `expert_argmax` it
+needs no callback - the boxes come in as plain arrays - so the whole pass is a
+pure integer loop.
+
+Input: the exact per-shard boxes of the real head (V = 151936, H = 896, K = 8
+shards of 112, one prompt "The capital of France is", no shard done), dumped once
+and given to both sides. The XL result is checked against Python before timing:
+the k-th best value, its index and the excluded count must be identical.
+
+| k | XL kernel | Python | XL vs Python | excluded tokens |
+|---:|---:|---:|---:|---:|
+| 1 | 12.89 ms | 9,013 ms | 699x | 151935 |
+| 10 | 12.61 ms | 17,343 ms | 1375x | 151925 |
+| 100 | 13.33 ms | 4,957 ms | 372x | 151828 |
+
+The Python column swings with the machine load (k = 100 faster than k = 1 is
+load, not k), so read the ratio as three orders of magnitude, not as one exact
+factor; the XL column was stable at 12.6-13.3 ms across the three k.
+
+This check earned its keep: the first version of the kernel had an inverted
+sift-down comparison in the top-k heap - invisible at k = 1, wrong from k = 10 -
+and the (v, i, excluded) equality against Python is what caught it.
+
+Honest limits: one prompt, one model, one quantisation, loaded CPU machine; the
+kernel computes the split and the exclusion count but not the alive list; k <= 128
+(fixed heap); i64 only (same overflow contract as the numpy path). It is still
+a research artifact: the Python library is what ships, this is what the pass
+would cost natively.
+
 ## 128-bit integers: is i64 really a wall? (`margin_table_i128.xl`)
+
+
 
 XL has no bigint type, but nothing stops a library from building one from
 `i64`/`u64` words, the same move as the Kulisch accumulator in XL's own

@@ -339,6 +339,18 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
         for j in range(n):
             if j!=lead: slack[j]-=bound(i,j,lead)
 
+def _topk_pass(low, up, k):
+    """The k-th best lower bound (ties by lowest index) and the excluded set.
+
+    A token j is out once k tokens are proven above it: k rivals t with
+    low[t] > up[j], or low[t] == up[j] and t < j. The k-th best decides for every
+    j at once: O(n log n), not O(n^2)."""
+    order=sorted(range(len(low)),key=lambda t:(-low[t],t))
+    v,i=low[order[k-1]],order[k-1]
+    out=set(j for j in range(len(low)) if v>up[j] or (v==up[j] and i<j))
+    return v,i,out
+
+
 def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None):
     """A set of k tokens that contains the true top-k: returns (support, count).
 
@@ -391,12 +403,7 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
         return low,up
     while True:
         low,up=split()
-        # j is out once k tokens are proven above it. The k-th best lower bound
-        # (ties by lowest index, the fixed rule) decides for every j at once:
-        # O(n log n), not O(n^2).
-        order=sorted(range(n),key=lambda t:(-low[t],t))
-        v,i=low[order[k-1]],order[k-1]
-        out=set(j for j in range(n) if v>up[j] or (v==up[j] and i<j))
+        v,i,out=_topk_pass(low,up,k)
         alive=[t for t in range(n) if t not in out]
         if all(done[i] or not g[i] for i in range(K)):
             # every useful expert is exact: the support is the true top-k

@@ -1,0 +1,120 @@
+"""XL vs Python on certified_topk's bookkeeping pass, on the real Qwen head.
+
+Builds the exact per-shard integer boxes of the Qwen2.5-0.5B head (the M19
+construction), dumps them, compiles benchmarks/xl/topk_pass.xl, runs the XL
+kernel, then runs the same pass in Python (core._topk_pass on the same boxes)
+and asserts that (v, i, excluded) are identical before reporting the times.
+
+Usage:
+  python benchmarks/xl/run_topk_bench.py --xeno-lang C:\\path\\to\\xeno-lang [--json out.json]
+"""
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from omega_inference.core import _topk_pass  # noqa: E402
+
+MODEL = "Qwen/Qwen2.5-0.5B"
+PROMPT = "The capital of France is"
+HS, WS, D, K = 2 ** 9, 2 ** 11, 1, 8
+KS = (1, 10, 100)
+
+
+def median_ms(fn, reps=3):
+    ts = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        fn()
+        ts.append(1000 * (time.perf_counter() - t0))
+    return sorted(ts)[1]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--xeno-lang", required=True)
+    ap.add_argument("--json")
+    a = ap.parse_args()
+    xeno = Path(a.xeno_lang)
+
+    tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, local_files_only=True, dtype=torch.float32)
+    model.eval()
+    head = model.get_output_embeddings()
+    W = head.weight.detach().float().numpy()
+    b = head.bias.detach().float().numpy() if head.bias is not None else np.zeros(W.shape[0])
+    wq = np.rint(W * WS).astype(np.int64)
+    bq = np.rint(b * WS).astype(np.int64)
+    V, H = wq.shape
+    Hs = H // K
+    ids = tok(PROMPT, return_tensors="pt").input_ids
+    with torch.no_grad():
+        h = model(ids, output_hidden_states=True).hidden_states[-1][0, -1].float().numpy()
+    hq = np.rint(h * HS).astype(np.int64)
+
+    lo = np.empty((K, V), np.int64)
+    hi = np.empty((K, V), np.int64)
+    for k in range(K):
+        sl = slice(k * Hs, (k + 1) * Hs)
+        zk = hq[sl] @ np.ascontiguousarray(wq[:, sl].T)
+        ra = np.abs(wq[:, sl]).sum(axis=1)
+        lo[k] = zk - D * ra
+        hi[k] = zk + D * ra
+    z = bq + hq @ wq.T
+    dense = int(np.argmax(z))
+    print(f"model {MODEL} | V {V} | H {H} | K {K} shards of {Hs} | prompt {PROMPT!r} | dense argmax {dense}")
+
+    work = Path(tempfile.mkdtemp(prefix="xl_topk_"))
+    lo.tofile(work / "lo.bin")
+    hi.tofile(work / "hi.bin")
+    bq.tofile(work / "bq.bin")
+    subprocess.run([sys.executable, str(xeno / "xlc.py"), str(HERE / "topk_pass.xl"),
+                    "-o", str(work / "topk_pass.c"), "--manifest", str(work / "topk_pass.json")],
+                   check=True, cwd=work)
+    exe = work / ("xl_topk.exe" if sys.platform == "win32" else "xl_topk")
+    subprocess.run(["gcc", "-std=c11", "-O3", "-mavx2", "-mfma", "-ffast-math", "-fopenmp-simd",
+                    "-I", str(xeno / "runtime"), str(work / "topk_pass.c"),
+                    str(HERE / "topk_driver.c"), "-lm", "-o", str(exe)],
+                   check=True, cwd=work)
+    out = subprocess.run([str(exe), str(work)], check=True, capture_output=True, text=True).stdout
+    xl = {r["k"]: r for r in map(json.loads, (ln for ln in out.splitlines() if ln.startswith("{")))}
+
+    # The same pass in Python: g = 1 and no shard done, exactly certified_topk's split.
+    plo = [lo[i].tolist() for i in range(K)]
+    phi = [hi[i].tolist() for i in range(K)]
+    bql = bq.tolist()
+    rows = []
+    for kk in KS:
+        def run():
+            low = [bql[t] + sum(plo[i][t] for i in range(K)) for t in range(V)]
+            up = [bql[t] + sum(phi[i][t] for i in range(K)) for t in range(V)]
+            return _topk_pass(low, up, kk)
+        v, i, excluded = run()
+        x = xl[kk]
+        assert (v, i, len(excluded)) == (x["v"], x["i"], x["excluded"]), ((v, i, len(excluded)), x)
+        py_ms = median_ms(run)
+        rows.append({"k": kk, "xl_ms": x["median_ms"], "python_ms": round(py_ms, 1),
+                     "speedup": round(py_ms / x["median_ms"], 1), "excluded": x["excluded"],
+                     "v": v, "i": i})
+        print(f"| {kk} | {x['median_ms']:.4f} ms | {py_ms:.1f} ms | {py_ms / x['median_ms']:.0f}x | "
+              f"{x['excluded']} | {v} | {i} |")
+
+    print(f"\nexcluded counts and k-th best lower bounds identical in XL and Python (asserted)")
+    if a.json:
+        Path(a.json).write_text(json.dumps({"model": MODEL, "prompt": PROMPT, "V": int(V), "H": int(H),
+                                           "K": K, "rows": rows}, indent=2))
+        print(f"wrote {a.json}")
+
+
+if __name__ == "__main__":
+    main()

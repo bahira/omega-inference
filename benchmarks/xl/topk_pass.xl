@@ -1,0 +1,110 @@
+// One iteration of certified_topk's bookkeeping (core.py), exact in i64.
+//
+//   low[t] = bq[t] + sum over i with done[i] == 0 and g[i] != 0 of g[i]*lo[i,t]
+//   up[t]  = the same with hi, so [low[t], up[t]] is a sound box of token t's score
+//   (v, i) = the k-th best of low, ties by lowest index (the library's fixed rule)
+//   out[t] = 1 iff v > up[t] or (v == up[t] and i < t): t has k rivals proven above it
+//   res    = [excluded count, v, i]
+//
+// This O(K*V) + O(V log k) pass dominates certified_topk's time on a real head
+// (docs/goal/M24-topk-real.md). The expert callbacks stay on the Python side and the
+// boxes come in as plain arrays - which is why this ports where expert_argmax's
+// callback form does not (docs/xl-applicability.md).
+//
+// i64 only: the caller guarantees every intermediate fits, the same contract as the
+// numpy path in core.py (proven by the guard in benchmarks/guard_check.py).
+// shortcut: the top-k heap holds 128 entries, so k <= 128; raise it if needed.
+
+fn worse(va: i64, ia: usize, vb: i64, ib: usize) -> bool {
+  return va < vb || (va == vb && ia > ib)
+}
+
+fn better(va: i64, ia: usize, vb: i64, ib: usize) -> bool {
+  return va > vb || (va == vb && ia < ib)
+}
+
+fn pass<K: usize, V: usize>(lo: i64[K][V], hi: i64[K][V], bq: i64[V], done: u8[K], g: i64[K], low: i64[V], up: i64[V], out: u8[V], k: usize, res: i64[3]) -> void {
+  for t in 0..V {
+    let l: i64 = bq[t]
+    let u: i64 = bq[t]
+    for i in 0..K {
+      if done[i] == 0 && g[i] != 0 {
+        l = l + g[i] * lo[i, t]
+        u = u + g[i] * hi[i, t]
+      }
+    }
+    low[t] = l
+    up[t] = u
+  }
+  // min-heap of the k best (value, index): the root is the k-th best
+  let hv: i64[128]
+  let hidx: usize[128]
+  let sz: usize = 0
+  for t in 0..V {
+    let v: i64 = low[t]
+    if sz < k {
+      hv[sz] = v
+      hidx[sz] = t
+      let c: usize = sz
+      while c > 0 {
+        let pa: usize = (c - 1) / 2
+        if worse(hv[c], hidx[c], hv[pa], hidx[pa]) {
+          let tv: i64 = hv[c]
+          let ti: usize = hidx[c]
+          hv[c] = hv[pa]
+          hidx[c] = hidx[pa]
+          hv[pa] = tv
+          hidx[pa] = ti
+          c = pa
+        } else {
+          c = 0
+        }
+      }
+      sz = sz + 1
+    } else if better(v, t, hv[0], hidx[0]) {
+      hv[0] = v
+      hidx[0] = t
+      let c: usize = 0
+      let go: bool = true
+      while go {
+        let left: usize = 2 * c + 1
+        let right: usize = 2 * c + 2
+        let m: usize = c
+        if left < sz && worse(hv[left], hidx[left], hv[m], hidx[m]) { m = left }
+        if right < sz && worse(hv[right], hidx[right], hv[m], hidx[m]) { m = right }
+        if m == c {
+          go = false
+        } else {
+          let tv: i64 = hv[c]
+          let ti: usize = hidx[c]
+          hv[c] = hv[m]
+          hidx[c] = hidx[m]
+          hv[m] = tv
+          hidx[m] = ti
+          c = m
+        }
+      }
+    }
+  }
+  let v: i64 = hv[0]
+  let i: usize = hidx[0]
+  let cnt: i64 = 0
+  for t in 0..V {
+    let u: i64 = up[t]
+    if v > u || (v == u && i < t) {
+      out[t] = 1
+      cnt = cnt + 1
+    } else {
+      out[t] = 0
+    }
+  }
+  res[0] = cnt
+  res[1] = v
+  res[2] = i64(i)
+}
+
+// The real Qwen2.5-0.5B head: V = 151936 tokens, K = 8 shards.
+@export
+fn topk_pass_8_151936(lo: i64[8][151936], hi: i64[8][151936], bq: i64[151936], done: u8[8], g: i64[8], low: i64[151936], up: i64[151936], out: u8[151936], k: usize, res: i64[3]) -> void {
+  pass(lo, hi, bq, done, g, low, up, out, k, res)
+}
