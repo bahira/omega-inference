@@ -52,13 +52,25 @@ the k-th best value, its index and the excluded count must be identical.
 
 | k | XL kernel | Python | XL vs Python | excluded tokens |
 |---:|---:|---:|---:|---:|
-| 1 | 12.89 ms | 9,013 ms | 699x | 151935 |
-| 10 | 12.61 ms | 17,343 ms | 1375x | 151925 |
-| 100 | 13.33 ms | 4,957 ms | 372x | 151828 |
+| 1 | 8.92 ms | 8,111 ms | 910x | 151935 |
+| 10 | 10.36 ms | 5,876 ms | 567x | 151925 |
+| 100 | 13.17 ms | 4,998 ms | 379x | 151828 |
 
 The Python column swings with the machine load (k = 100 faster than k = 1 is
 load, not k), so read the ratio as three orders of magnitude, not as one exact
-factor; the XL column was stable at 12.6-13.3 ms across the three k.
+factor; the XL column is 9-13 ms across runs.
+
+Then the whole `certified_topk` loop (same boxes, same shard scores, no centers,
+k = 10): **XL 163 ms vs Python 93.8 s, 576x**, with the support (10 tokens) and
+the number of shard evaluations (8) identical. As a head-only decode rate that
+is 6.1 tok/s for XL against 0.011 for Python - and, from `M26-decode-tps.md`,
+1.2 tok/s for the dense integer argmax and 14.1 for the float head on the same
+kind of loaded machine. So once its bookkeeping is native, the certificate stops
+being slower than the dense integer head; it is still behind the float head.
+
+The loop is exact by the same check as the pass: `run_topk_bench.py` runs
+`core.certified_topk` on the same boxes and shard scores and asserts the support
+set and the evaluation count.
 
 This check earned its keep: the first version of the kernel had an inverted
 sift-down comparison in the top-k heap - invisible at k = 1, wrong from k = 10 -

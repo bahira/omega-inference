@@ -78,6 +78,11 @@ def main():
     lo.tofile(work / "lo.bin")
     hi.tofile(work / "hi.bin")
     bq.tofile(work / "bq.bin")
+    zz = np.empty((K, V), np.int64)
+    for k in range(K):
+        sl = slice(k * Hs, (k + 1) * Hs)
+        zz[k] = hq[sl] @ np.ascontiguousarray(wq[:, sl].T)
+    zz.tofile(work / "zz.bin")
     subprocess.run([sys.executable, str(xeno / "xlc.py"), str(HERE / "topk_pass.xl"),
                     "-o", str(work / "topk_pass.c"), "--manifest", str(work / "topk_pass.json")],
                    check=True, cwd=work)
@@ -87,7 +92,9 @@ def main():
                     str(HERE / "topk_driver.c"), "-lm", "-o", str(exe)],
                    check=True, cwd=work)
     out = subprocess.run([str(exe), str(work)], check=True, capture_output=True, text=True).stdout
-    xl = {r["k"]: r for r in map(json.loads, (ln for ln in out.splitlines() if ln.startswith("{")))}
+    lines = [json.loads(ln) for ln in out.splitlines() if ln.startswith("{")]
+    xl = {r["k"]: r for r in lines if r["kind"] == "pass"}
+    xl_loop = next(r for r in lines if r["kind"] == "loop")
 
     # The same pass in Python: g = 1 and no shard done, exactly certified_topk's split.
     plo = [lo[i].tolist() for i in range(K)]
@@ -110,9 +117,28 @@ def main():
               f"{x['excluded']} | {v} | {i} |")
 
     print(f"\nexcluded counts and k-th best lower bounds identical in XL and Python (asserted)")
+
+    # The full certified_topk loop, same boxes, same shard scores, no centers.
+    from omega_inference.core import certified_topk
+    experts = [lambda k=k: zz[k] for k in range(K)]
+    bx = [(lo[k], hi[k]) for k in range(K)]
+    t0 = time.perf_counter()
+    support, count = certified_topk([1] * K, experts, 0, bq, 10, boxes=bx)
+    py_loop_s = time.perf_counter() - t0
+    assert set(support) == set(xl_loop["support"]) and count == xl_loop["count"], (support, count, xl_loop)
+    xl_s = xl_loop["median_ms"] / 1000
+    print(f"\nfull certified_topk loop (k=10, boxes given): "
+          f"XL {xl_loop['median_ms']:.1f} ms ({1 / xl_s:.1f} tok/s) vs "
+          f"Python {py_loop_s:.1f} s ({1 / py_loop_s:.3f} tok/s) = {py_loop_s / xl_s:.0f}x, "
+          f"support {len(support)} tokens and {count} evaluations identical (asserted)")
     if a.json:
         Path(a.json).write_text(json.dumps({"model": MODEL, "prompt": PROMPT, "V": int(V), "H": int(H),
-                                           "K": K, "rows": rows}, indent=2))
+                                           "K": K, "rows": rows,
+                                           "loop": {"k": 10, "xl_ms": xl_loop["median_ms"],
+                                                    "python_s": round(py_loop_s, 2),
+                                                    "count": count,
+                                                    "status": xl_loop["status"],
+                                                    "alive": xl_loop["alive"]}}, indent=2))
         print(f"wrote {a.json}")
 
 

@@ -49,7 +49,8 @@ Reproduce: `python benchmarks/topk_real.py --prompts 1` (needs the Qwen weights)
 ## Follow-up: the pass in XL
 
 The bookkeeping pass (split + k-th best + exclusion) is ported to XL in
-`benchmarks/xl/topk_pass.xl` and measured on the same real head: 12.6-13.3 ms
-against 5-17 s in Python, identical (k-th best, index, excluded count) -
-`docs/goal/xl-benchmarks.md`. That is the "vectorize certified_topk" follow-up,
-done in XL instead of numpy.
+`benchmarks/xl/topk_pass.xl` and measured on the same real head: 9-13 ms
+against 5-8 s in Python, identical (k-th best, index, excluded count) -
+`docs/goal/xl-benchmarks.md`. The whole `certified_topk` loop is ported too
+(163 ms vs 93.8 s, same support and evaluation count), so the 16-102 s above is
+the cost of the Python implementation, not of the method.

@@ -29,14 +29,16 @@ expresses today.
 
 `benchmarks/xl/topk_pass.xl`:
 
-- `pass<K, V>` - one iteration of `certified_topk`'s bookkeeping: the split over
-  K shards, the k-th best lower bound (a 128-entry min-heap, ties by lowest
-  index) and the exclusion test; `topk_pass_8_151936` exports the real head's
-  shape. It ports where `expert_argmax` cannot because the boxes are arrays, not
-  callbacks. Checked against `core._topk_pass` on the real head (identical
-  k-th best, index and excluded count) and measured at 12.6-13.3 ms against
-  5-17 s in Python (`docs/goal/xl-benchmarks.md`) - the check also caught a real
-  heap bug in the first version.
+- `pass<K, V>` / `run_loop<K, V>` - the bookkeeping pass (split, k-th best via a
+  128-entry min-heap, exclusion) and the whole `certified_topk` loop (widest-box
+  shard first, exact scores accumulated, the same two stop conditions);
+  `topk_pass_8_151936` and `topk_loop_8_151936` export the real head's shape.
+  They port where `expert_argmax` cannot because the boxes and the expert scores
+  are arrays, not callbacks. Checked against `core._topk_pass` and
+  `core.certified_topk` on the real head (identical k-th best, excluded count,
+  support and evaluation count): the pass is 9-13 ms against 5-8 s in Python, the
+  loop 163 ms against 93.8 s (`docs/goal/xl-benchmarks.md`). The pass check also
+  caught a real heap bug in the first version.
 
 Checked bit for bit against `AffineModel._table` / `certify` on every shape
 (`check_against_python.py`), against a plain C reference of the same formula in

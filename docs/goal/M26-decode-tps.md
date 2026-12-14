@@ -35,9 +35,11 @@ against 0.6-1.2 tok/s for the integer dense head and 2.8-14 tok/s for the float
 head. Skipping saves shard evaluations (2-4 of 8) but the bookkeeping dominates-
 the same finding as M23. The certificate buys exactness, not throughput.
 
-The XL kernel of the same pass takes 12.6-13.3 ms (`xl-benchmarks.md`), which
-would be ~75 tok/s for the head alone - but the full certified loop is not
-ported, so that is an extrapolation, not a measurement.
+The XL kernel of the same pass takes 9-13 ms, and the whole certified loop is
+now ported too: 163 ms per token, 6.1 tok/s (`xl-benchmarks.md`) - measured, not
+extrapolated. That is above the dense integer head (1.2 tok/s) and below the
+float head (14.1 tok/s), so the certificate's slowness is the Python
+implementation, not the method.
 
 ## Honest limits
 
