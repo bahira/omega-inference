@@ -341,8 +341,13 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
 
 def _topk_mask(low,up,k):
     """The k-th best lower bound (ties by lowest index) and the excluded mask."""
-    order=_np.argsort(-low,kind='stable')
-    v,i=low[order[k-1]],int(order[k-1])
+    if k==1:
+        # argmax returns the first occurrence on ties: the same rival as the
+        # stable argsort below, in O(n) instead of O(n log n)
+        i=int(low.argmax()); v=low[i]
+    else:
+        order=_np.argsort(-low,kind='stable')
+        v,i=low[order[k-1]],int(order[k-1])
     return v,i,(v>up)|((v==up)&(i<_np.arange(len(low))))
 
 

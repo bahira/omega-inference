@@ -70,11 +70,13 @@ was 350-580x. As a head-only decode rate the XL loop is 3-12 tok/s against
 integer argmax and 14.1 for the float head on the same kind of loaded machine.
 
 Finally the whole head in one XL kernel (`head_topk_8_151936`: the int32 shard
-scores with int64 accumulation, the exact boxes, the loop): **XL 648 ms vs
-Python + numpy 4.46 s (6.9x)**, identical support and evaluation count. The
-648 ms is the shard dot products - 545 MB of weights read per call, memory
-bound, and ~8x above that bound because the i32-to-i64 conversion keeps the
-inner loop scalar. Vectorising it is the next lever.
+scores with int64 accumulation, the exact boxes, the loop): **XL 648-894 ms vs
+Python + numpy 1.46-4.46 s (1.6-6.9x across runs)**, identical support and
+evaluation count. The Python side got 3x faster when `certified_topk` went
+int64 end to end (`322b98c`), so the XL ratio shrank with it. The XL time is the
+shard dot products - 545 MB of weights read per call, memory bound, and ~8x
+above that bound because the i32-to-i64 conversion keeps the inner loop scalar.
+Vectorising it is the next lever.
 
 The loop is exact by the same check as the pass: `run_topk_bench.py` runs
 `core.certified_topk` on the same boxes and shard scores and asserts the support
