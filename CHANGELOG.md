@@ -42,9 +42,10 @@ All notable changes to omega-inference. This project follows
 - `publish.yml`: PyPI trusted publishing (OIDC), no stored token.
 
 ### Performance
-- `certified_topk`'s numpy path stays int64 end to end, and `_topk_mask` uses
-  `argmax` at k=1: the certified head on a small head went from 277 ms to 12.6 ms
-  on the runner (M32).
+- `certified_topk`'s numpy path stays int64 end to end, the split keeps its
+  live-shard sum incrementally (O(V) per iteration, not O(K V)), and
+  `_topk_mask` uses `argmax` at k=1: the certified head on a small head went
+  from 277 ms to 12.6 ms on the runner (M32).
 - The XL whole-head kernel reads each row of the weights once (token-outer loop,
   eight independent i64 accumulators, gcc vectorizes the widening multiply):
   487 -> 220 ms, bit-identical by construction (asserted).

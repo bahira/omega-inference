@@ -13,6 +13,10 @@ CPU, without weakening the proof. Two changes, both in `src/omega_inference/core
 2. `_topk_mask` uses `argmax` at k = 1 (the decode case): numpy returns the
    first occurrence on ties, so the rival and the exclusion mask are exactly the
    ones the stable argsort gives, in O(n) instead of O(n log n).
+3. The numpy split maintains the live-shard bound sum incrementally: a shard is
+   evaluated once and then leaves the sum, so each iteration is O(V) instead of
+   O(K V). The guard reads the maintained magnitude sum; the outputs are
+   identical (the pure-vs-numpy cross-checks and the overflow fallbacks pass).
 
 The support is unchanged in every test (16/16, including the pure-vs-numpy
 cross-checks and the overflow cases).
