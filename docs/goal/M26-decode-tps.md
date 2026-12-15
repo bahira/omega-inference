@@ -37,7 +37,7 @@ throughput. An earlier local run on a loaded 2-core machine gave the same
 ordering with much worse absolute numbers (0.1-0.8 tok/s).
 
 The XL kernel of the same pass takes 6-16 ms (`xl-benchmarks.md`) and the whole
-head 648 ms on the same data - the XL path is the one that changes the ordering.
+head 648-894 ms on the same data - the XL path is the one that changes the ordering.
 
 ## Honest limits
 
@@ -57,13 +57,15 @@ runner (`bench-results/real/generate_real.txt`):
 
 | method | head ms/token | tokens/s (forward + head) |
 |---|---:|---:|
-| float head | 30.3 | 8.406 |
-| dense integer | 58.7 | 6.787 |
-| certified (python + numpy) | 230.9 | 3.130 |
+| float head | 17.1 | 12.731 |
+| dense integer | 120.1 | 5.507 |
+| certified (python + numpy) | 245.4 | 3.259 |
 
-Forward: 89 ms/token. On this clean runner the certified head is 3.9x the dense
-integer head and 7.6x the float head - the same ordering as the local run, with
-much smaller absolute costs.
+Forward: 61 ms/token. On this clean runner the certified head is 2.0x the dense
+integer head and 14x the float head - the same ordering as the local run, with
+much smaller absolute costs. The absolute head times swing between runner runs
+(an earlier run: 30.3 / 58.7 / 230.9 ms, 8.4 / 6.8 / 3.1 tok/s); only the
+ordering is stable.
 
 Exactness: for all 8 tokens the certified head chose the same token as the dense
 integer head (asserted), with **zero shard evaluations** - the boxes alone decide

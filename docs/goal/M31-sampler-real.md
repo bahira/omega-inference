@@ -11,7 +11,10 @@ without touching every token, which is the realistic page-bound shape.
 
 | statistic | value | 0.05 crit | 0.001 crit |
 |---|---:|---:|---:|
-| chi2 | **14.7** | 28.9 | 42.4 |
+| chi2 | **14.9** | 28.9 | 42.4 |
+
+(GitHub runner value, `bench-results/real/sampler_real.txt`; a local run agreed
+at 14.7.)
 
 The law is exact on a real head distribution: the observed block frequencies are
 consistent with the integer-weight law under both thresholds (the same result
