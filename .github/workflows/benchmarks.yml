@@ -130,6 +130,8 @@ jobs:
           set -o pipefail
           mkdir -p bench-results/real
           python benchmarks/batch_cert.py --batch 1 8 32 --reps 1 | tee bench-results/real/batch_cert.txt
+          # the same exact product through float64 BLAS: the weight stream is shared
+          python benchmarks/batch_cert.py --batch 1 8 32 --reps 1 --blas | tee bench-results/real/batch_cert_blas.txt
 
       - name: center ball vs exact box on the real head
         if: inputs.real_model
@@ -167,6 +169,8 @@ jobs:
           set -o pipefail
           git clone --depth 1 https://github.com/bahira/xeno-lang.git "$RUNNER_TEMP/xeno-lang"
           mkdir -p bench-results/xl
+          # every XL primitive against Python and numpy (synthetic, fast)
+          python benchmarks/xl/run_xl_bench.py --xeno-lang "$RUNNER_TEMP/xeno-lang" --json bench-results/xl/run_xl_bench.json | tee bench-results/xl/run_xl_bench.txt
           python benchmarks/xl/run_topk_bench.py --xeno-lang "$RUNNER_TEMP/xeno-lang" --json bench-results/xl/topk_bench.json | tee bench-results/xl/topk_bench.txt
           # the same greedy generation, with the certified head through XL
           python benchmarks/generate_real.py --tokens 8 --xeno-lang "$RUNNER_TEMP/xeno-lang" --json bench-results/xl/generate_xl.json | tee bench-results/xl/generate_xl.txt
