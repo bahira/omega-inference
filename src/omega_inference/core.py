@@ -394,7 +394,7 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
     fast_off=(use_np and isinstance(offsets,_np.ndarray) and offsets.dtype.kind in 'iu'
               and not (offsets.dtype.kind=='u' and offsets.size and int(offsets.max())>2**63-1))
     if fast_off:
-        pn=offsets.astype(_np.int64,copy=False)
+        pn=offsets.astype(_np.int64,copy=True)  # a copy: the loop updates pn in place
     else:
         p=list(ints(offsets))
         # Offsets beyond int64 simply keep the exact Python path.
