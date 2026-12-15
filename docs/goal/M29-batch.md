@@ -25,3 +25,23 @@ The shape is therefore: batching is nearly free but nearly useless in int64
 numpy; a blocked (cache-tiled) integer matmul, which reuses each weight tile for
 all B rows, is what would turn the batch into real amortization - not measured
 here.
+
+## Measured: the exact int64 matmul through float64 BLAS
+
+`benchmarks/batch_blocked.py` computes the SAME exact integer product with
+float64 BLAS via the 16-bit split (w = wh*2^16 + wl, h = hh*2^16 + hl, four
+GEMMs, each partial <= H*2^30 << 2^53 so every accumulation is exact, combined
+in int64). Equality with the int64 matmul is asserted on the real head. Local,
+same run (the ratio is what is stable):
+
+| B | int64 ms/token | blas-limb ms/token | blas-limb vs int64 |
+|---:|---:|---:|---:|
+| 1 | 592.7 | 4,779.2 | 0.12x |
+| 8 | 596.7 | 638.3 | 0.93x |
+| 32 | 595.5 | **202.2** | **2.95x** |
+
+The int64 per-token cost is flat (1.00x) at every B - no amortization - while
+the BLAS path drops 23.6x per token from B=1 to B=32. So the weights DO get
+shared once the matmul is a real BLAS: the batch ceiling was numpy's naive
+integer kernel, not the algorithm. At B=1 BLAS is 8x slower (four float64 GEMMs
+for a matvec); it wins from B~8-32 on, which is exactly the batch regime.
