@@ -168,6 +168,8 @@ jobs:
           git clone --depth 1 https://github.com/bahira/xeno-lang.git "$RUNNER_TEMP/xeno-lang"
           mkdir -p bench-results/xl
           python benchmarks/xl/run_topk_bench.py --xeno-lang "$RUNNER_TEMP/xeno-lang" --json bench-results/xl/topk_bench.json | tee bench-results/xl/topk_bench.txt
+          # the same greedy generation, with the certified head through XL
+          python benchmarks/generate_real.py --tokens 8 --xeno-lang "$RUNNER_TEMP/xeno-lang" --json bench-results/xl/generate_xl.json | tee bench-results/xl/generate_xl.txt
 
       - name: summary
         run: |

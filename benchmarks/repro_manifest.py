@@ -9,7 +9,7 @@ Scope (honest: this is what it checks, not "every doc number"):
   - docs/research.md's optimal-order row, against bench-results/optimal_order.txt;
   - the core read counts, against bench-results/core_microbench.json;
   - the Freivalds accept counts, against bench-results/freivalds_verify.txt;
-  - the 16 unit tests pass.
+  - the unit tests pass (at least 16).
 Timed numbers (ms, tokens/s) are NOT checked: they depend on the machine load.
 
 Usage: python benchmarks/repro_manifest.py [--json out.json]
@@ -93,7 +93,7 @@ def tests_check():
     p = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                        capture_output=True, text=True, cwd=ROOT)
     ran = int(re.search(r"Ran (\d+) tests?", p.stderr).group(1)) if p.stderr else -1
-    out = [check("unit tests: 16 pass", (16, 0), (ran, p.returncode))]
+    out = [check("unit tests: >= 16 pass", True, ran >= 16 and p.returncode == 0)]
     return out
 
 

@@ -75,7 +75,12 @@ the float head.
 
 Locally, binding the whole head in XL (int32 shard scores + boxes + loop) beat
 the dense integer head in the same run (0.949 vs 0.818 tok/s) - see
-`xl-benchmarks.md`; the CI job does not build the XL kernels.
+`xl-benchmarks.md`; the CI job now builds the XL kernels too (`xl` dispatch
+input). The latest local run with `--xeno-lang` (loaded machine, forward
+599 ms/token, so only the ratios matter): certified XL whole head **335.9 ms,
+1.070 tok/s** vs the dense integer head 670.1 ms (0.788) and the Python
+certified head 1243.8 ms (0.543) - the certified decision costs half the dense
+one, with zero shard evaluations.
 
 Honest limits: 8 tokens, one prompt; the tok/s say nothing about an accelerated
 model, only about the cost of the decision.

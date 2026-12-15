@@ -20,7 +20,9 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from omega_inference.core import certified_topk  # noqa: E402
+from blas_exact import matmul as matmul_blas  # noqa: E402
 
 MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPTS = ["The capital of France is", "In 1969, humans first landed on",
@@ -34,6 +36,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--batch", type=int, nargs="+", default=[1, 8, 32])
     ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--blas", action="store_true",
+                    help="compute the shared matvec through float64 BLAS (exact, asserted)")
     a = ap.parse_args()
 
     tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
@@ -82,7 +86,11 @@ def main():
         for _ in range(a.reps):
             t0 = time.perf_counter()
             Hm = np.stack(rows)                     # (B, H)
-            Z = Hm @ wq.T                          # (B, V): one GEMM, one weight stream
+            if a.blas:
+                Z = matmul_blas(Hm, wq.T)           # exact, via float64 BLAS
+                assert np.array_equal(Z, Hm @ wq.T)
+            else:
+                Z = Hm @ wq.T                      # (B, V): one GEMM, one weight stream
             mv.append(1000 * (time.perf_counter() - t0))
             t0 = time.perf_counter()
             for bi, row in enumerate(rows):

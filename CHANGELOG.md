@@ -11,6 +11,12 @@ All notable changes to omega-inference. This project follows
   weight cache) built once, so N draws cost one CDF build instead of N - the
   exact same law and RNG stream per draw (a real-scale chi-square on 151936
   tokens was infeasible without it).
+- `benchmarks/blas_exact.py`: the exact int64 matmul through float64 BLAS
+  (16-bit limbs; every partial below 2^53, asserted equal to the int64 matmul).
+  At B=32 it amortizes the weight stream 2.95x where numpy's int64 matmul does
+  not amortize at all (M29).
+- `benchmarks/batch_blocked.py`, `benchmarks/speed_small.py`: the BLAS-vs-int64
+  and the certified-path speed breakdowns (the latter runs in CI on every push).
 - `certified_topk(gates, experts, radius, offsets, k, boxes=..., centers=...)`:
   a support of `k` tokens that provably contains the true top-k under the same
   bounds as `expert_argmax` (the certificate for beam search / sampling), with
@@ -34,6 +40,16 @@ All notable changes to omega-inference. This project follows
   2^63 (6.7x the i64 cost).
 - CI matrix extended to Windows and macOS.
 - `publish.yml`: PyPI trusted publishing (OIDC), no stored token.
+
+### Performance
+- `certified_topk`'s numpy path stays int64 end to end, and `_topk_mask` uses
+  `argmax` at k=1: the certified head on a small head went from 277 ms to 12.6 ms
+  on the runner (M32).
+- The XL whole-head kernel reads each row of the weights once (token-outer loop,
+  eight independent i64 accumulators, gcc vectorizes the widening multiply):
+  487 -> 220 ms, bit-identical by construction (asserted).
+- `envelope_sample` on the real head: 20k draws went from a 1 h timeout to 46 s
+  with `EnvelopeSampler`; 200k draws now run in 138 s.
 
 ## [0.2.1] - 2026-12-13
 

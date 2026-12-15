@@ -27,31 +27,14 @@ import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from blas_exact import matmul as matmul_blas
+
 MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPTS = ["The capital of France is", "In 1969, humans first landed on",
            "def quicksort(a):\n    if len(a) < 2:", "The largest ocean on Earth is",
            "Einstein published his theory of", "The chemical symbol for gold is",
            "Once upon a time in a small", "The square root of 144 is"]
 HS, WS = 2 ** 9, 2 ** 11
-
-
-def split16(a):
-    hi = (a >> 16).astype(np.float64)
-    lo = (a - (hi.astype(np.int64) << 16)).astype(np.float64)
-    return hi, lo
-
-
-def matmul_blas(a, b):
-    """Exact int64 a @ b (both exact in float64 limbs) via 4 float64 GEMMs."""
-    ah, al = split16(a)
-    bh, bl = split16(b)
-    hh = ah @ bh
-    hl = ah @ bl + al @ bh
-    ll = al @ bl
-    # combine: (hh << 32) + (hl << 16) + ll, in int64. A term alone can exceed
-    # int64, but the exact sum is |w.h| <= H * 2^20 (fits), and two's-complement
-    # addition is exact modulo 2^64, so the wrapped sum is the true value.
-    return (hh.astype(np.int64) << 32) + (hl.astype(np.int64) << 16) + ll.astype(np.int64)
 
 
 def best(fn, reps):

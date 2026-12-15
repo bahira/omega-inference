@@ -11,10 +11,12 @@ without touching every token, which is the realistic page-bound shape.
 
 | statistic | value | 0.05 crit | 0.001 crit |
 |---|---:|---:|---:|
-| chi2 | **14.9** | 28.9 | 42.4 |
+| chi2, 20k draws | **14.9** | 28.9 | 42.4 |
+| chi2, 200k draws (138 s) | **18.7** | 28.9 | 42.4 |
 
-(GitHub runner value, `bench-results/real/sampler_real.txt`; a local run agreed
-at 14.7.)
+(GitHub runner value for 20k, `bench-results/real/sampler_real.txt`; a local run
+agreed at 14.7. The 200k run is local, on the shared CDF - it was infeasible
+before `EnvelopeSampler`.)
 
 The law is exact on a real head distribution: the observed block frequencies are
 consistent with the integer-weight law under both thresholds (the same result
