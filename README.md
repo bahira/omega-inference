@@ -19,6 +19,7 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 | Reproducibility manifest (docs vs raw CI output) | **19/19** |
 | Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 of 8** shard evaluations |
 | Certified top-k on the same head (k = 1 / 10 / 100) | exact, **22 ms** / 3.2 s / 2.4 s (runner) |
+| The dyadic head (OCH1) on the same head | **8.06e-6** relative L2 (the 11-bit head: 9.38e-3), exact certificate, 0 evaluations |
 | Exact sampler law on the real head (df 18) | chi2 **14.9** (runner) / **18.7** at 200k draws, crit 28.9 |
 | GGUF (Q8_0) head | exact, 0 evaluations, 0.55 % relative L2 vs the float head |
 | Decode tok/s, runner: float / XL certified / dense int / certified | **12.43 / 6.19 / 5.19 / 4.34** |
@@ -34,6 +35,7 @@ Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers through
 | `erasure_resistant` | Checks a certificate survives up to `t` erased observations. |
 | `expert_argmax` | Exact winner of `sum(gᵢ·expertᵢ) + offsets` without evaluating all experts - skips experts while a bounded margin holds. Pass per-expert `boxes=(lo, hi)` (and optional integer `centers` for a tighter ball bound) instead of the shared radius. |
 | `certified_topk` | A support of `k` tokens that provably contains the true top-k (the certificate for beam search / sampling), under the same bounds as `expert_argmax`, plus how many experts it evaluated. |
+| `certified_topk_dyadic` / `write_head` / `read_head` / `dequant_head` | The same certificate for a head written in OCH1 (`m·2^e` per row: int16 mantissas, an integer exponent, an int32 bias): `m·2^e` dequantises exactly in float64, so the certificate proves the float head itself, and the per-token shift keeps the argmax and the tie rule exact. |
 | `cdf_cert` / `support_cert` / `envelope_sample` / `EnvelopeSampler` | Rejection sampling against weight *envelopes* `[lo, hi]` that preserves the exact integer-weight law under an ideal uniform RNG (the class shares the envelope CDF across draws), plus certificates for top-k / rational top-p support. |
 
 ## Install & test

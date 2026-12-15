@@ -6,6 +6,31 @@ All notable changes to omega-inference. This project follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-15
+
+### Fixed
+- `import omega_inference` failed without the optional numpy (0.3.1):
+  `dyadic.py` now guards the import like `core.py` and every dyadic function
+  has a pure-Python path with the same values. Caught by a fresh-venv install
+  from PyPI; a subprocess test now imports the package with numpy blocked.
+
+## [0.3.1] - 2026-12-15
+
+### Changed
+- The one-line summary now names bounded ensemble early stopping
+  ("Exact-integer decision certificates, bounded ensemble early stopping and
+  adaptive categorical sampling") - the 0.3.0 metadata omitted it and PyPI
+  metadata is immutable per version.
+
+### Added
+- The dyadic head format (OCH1) and its certified decision:
+  `write_head` / `read_head` (int16 mantissas, an exponent and an int32 bias
+  per row), `dequant_head`, and `certified_topk_dyadic` - `certified_topk` on
+  the shifted problem, so the certificate proves the *float* head exactly
+  instead of a proxy: `m * 2**e` dequantises exactly in float64. Overflow of
+  the shift raises (never wraps). 5 unit tests, incl. an exact
+  `fractions.Fraction` oracle.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

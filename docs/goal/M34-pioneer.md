@@ -81,6 +81,25 @@ the certified decision and the model. What it costs: the head must be written
 in the format (or rounded to it once), and the activation side keeps the
 existing `D` error bound. It fixes exactness, not speed.
 
+Implemented (`src/omega_inference/dyadic.py`): `write_head` / `read_head`
+(OCH1: int16 mantissas, int32 bias and exponent per row), `dequant_head`, and
+`certified_topk_dyadic` - `certified_topk` on the shifted problem, where token
+j's values are scaled by `2**(e[j] - min(e))`. The shift is positive and per
+token, so the argmax and the first-index tie rule are unchanged, and every
+shifted value is checked against int64 (`ValueError`, never a silent wrap).
+`tests/test_dyadic.py` checks the round trip, the exactness against
+`fractions.Fraction` scores (argmax and top-2 support), that equal exponents
+reduce exactly to `certified_topk`, a tie across two exponents (index 0 wins
+on 2*2^0 = 1*2^1), and the overflow refusal.
+
+On the real Qwen2.5-0.5B head (`benchmarks/dyadic_real.py`): the OCH1 head is
+**8.06e-6** relative L2 against the float head (the 11-bit uniform head:
+9.38e-3 - 1,160x closer), the exponents span only 3 bits (min -20, max -17),
+and the float, quantized and dyadic decisions agree on the prompt's hidden
+state (token 12095). Both certified decisions are exact with **0 shard
+evaluations**; the dyadic path costs 472 ms against 131 ms for the quantized
+one (best of 3, loaded machine) - the shift buys exactness, not speed.
+
 ## Verdicts
 
 | direction | measured | verdict |
