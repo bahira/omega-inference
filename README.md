@@ -187,7 +187,7 @@ The test suite asserts these properties exhaustively on small domains and by ran
 - `tests/` - property-based / exhaustive tests
 - `benchmarks/` - CPU comparisons and the external-model protocol; `learned_head.{c,py}` is fixed to one 8-expert, 96-token head architecture
 - `demo/` - browser WASM CDF verifier: serve with `python -m http.server 8000`, open `/demo/`
-- `examples/` - end-to-end embedded use case: exact sampling from a flash-backed LM head (`on_device_exact_sampling.py`)
+- `examples/` - end-to-end use cases: exact sampling from a flash-backed LM head (`on_device_exact_sampling.py`), and a chat comparison of the standard head against the certified one on a real CPU model (`chat_compare.py`)
 - `notebooks/` - Colab notebooks: a GPU one-run of the whole project (`colab_t4_full.ipynb`) and a lightweight GPU tour (`omega_inference_colab_gpu.ipynb`)
 - `papers/` - LaTeX sources of the accompanying notes
 
