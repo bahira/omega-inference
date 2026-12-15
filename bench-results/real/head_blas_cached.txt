@@ -1,0 +1,5 @@
+V 151936 | H 896 | exactness guard max|w|*max|h|*H = 3.169e+10 < 2^53 = 9.007e+15: True
+exact product, bit for bit; argmax 12095, 5 reps each (best of)
+int64 matmul (numpy)          99.5 ms  (median 99.8)
+cached float64 GEMM           25.7 ms  (median 26.0)  -> 3.87x faster, exact
+float32, not exact            12.7 ms  (the floor)
