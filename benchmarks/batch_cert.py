@@ -74,7 +74,7 @@ def main():
         bx, ex = boxes_and_experts(row)
         ref.append(certified_topk([1] * K, ex, 0, bq, 1, boxes=bx))
 
-    print(f"{'B':>4} {'matvec ms':>10} {'bookkeep ms':>12} {'total ms':>9} {'ms/token':>9} {'vs B=1':>7}")
+    print(f"{'B':>4} {'matvec ms':>10} {'bookkeep ms':>12} {'total ms':>9} {'ms/token':>9} {'per-token vs B=1':>18}")
     base = None
     for B in a.batch:
         rows = [H0[i % len(H0)] for i in range(B)]
@@ -95,8 +95,8 @@ def main():
             bk.append(1000 * (time.perf_counter() - t0))
         m_mv, m_bk = min(mv), min(bk)
         m = m_mv + m_bk
-        base = base or m
-        print(f"{B:4d} {m_mv:10.1f} {m_bk:12.1f} {m:9.1f} {m / B:9.1f} {base / m:7.2f}x")
+        base = base or m / B
+        print(f"{B:4d} {m_mv:10.1f} {m_bk:12.1f} {m:9.1f} {m / B:9.1f} {(base / (m / B)):17.2f}x")
 
     print("per-token cost = (matvec + bookkeeping) / B; the support and shard count of every "
           "row equal the single-prompt call (asserted)")

@@ -24,9 +24,9 @@ One prompt ("The capital of France is"), one loaded run:
 
 | k | support | shards evaluated | time |
 |---:|---:|---:|---:|
-| 1 | 1 | **0/8** | 1.7 s |
-| 10 | 10 | 8/8 | 9.6 s |
-| 100 | 100 | **6/8** | 8.4 s |
+| 1 | 1 | **0/8** | 1.3-1.7 s |
+| 10 | 10 | 8/8 | 7.4-9.6 s |
+| 100 | 100 | **6/8** | 6.4-8.4 s |
 
 (GitHub runner, `bench-results/real/topk_real.txt`; the support contained the
 dense top-k in every case. A loaded local machine gave the same counts at

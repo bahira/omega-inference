@@ -115,6 +115,7 @@ jobs:
         if: inputs.real_model
         timeout-minutes: 120
         run: |
+          set -o pipefail
           mkdir -p bench-results/real
           python benchmarks/batch_cert.py --batch 1 8 32 --reps 1 | tee bench-results/real/batch_cert.txt
 
@@ -122,6 +123,7 @@ jobs:
         if: inputs.real_model
         timeout-minutes: 120
         run: |
+          set -o pipefail
           mkdir -p bench-results/real
           python benchmarks/centers_real.py --prompts 1 | tee bench-results/real/centers_real.txt
 
@@ -129,6 +131,7 @@ jobs:
         if: inputs.real_model
         timeout-minutes: 120
         run: |
+          set -o pipefail
           mkdir -p bench-results/real
           python benchmarks/sampler_real.py --draws 200000 | tee bench-results/real/sampler_real.txt
 
@@ -136,6 +139,7 @@ jobs:
         if: inputs.real_model
         timeout-minutes: 60
         run: |
+          set -o pipefail
           mkdir -p bench-results/real
           python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct'); snapshot_download('Qwen/Qwen2.5-0.5B-Instruct-GGUF', allow_patterns=['*q4_k_m.gguf'])"
           G=$(python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('Qwen/Qwen2.5-0.5B-Instruct-GGUF','qwen2.5-0.5b-instruct-q4_k_m.gguf'))")

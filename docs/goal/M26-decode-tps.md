@@ -17,20 +17,20 @@ The winner of every method is asserted equal to the dense one.
 ## Measured
 
 GitHub runner (committed under `bench-results/real/decode_tps.txt`), two prompts,
-one decode step each:
+one decode step each - latest run:
 
 | prompt | method | head ms | head tok/s | end-to-end tok/s |
 |---|---|---:|---:|---:|
-| 0 | float head | 35.6 | 28.1 | 5.9 |
-| 0 | integer dense | 86.2 | 11.6 | 4.5 |
-| 0 | certified (4/8 shards) | 642 | 1.6 | 1.3 |
-| 1 | float head | 35.0 | 28.6 | 4.9 |
-| 1 | integer dense | 85.2 | 11.7 | 3.9 |
-| 1 | certified (2/8 shards) | 605 | 1.7 | 1.3 |
+| 0 | float head | 29.4 | 34.0 | 6.4 |
+| 0 | integer dense | 56.2 | 17.8 | 5.5 |
+| 0 | certified (4/8 shards) | 604.6 | 1.7 | 1.4 |
+| 1 | float head | 34.9 | 28.6 | 5.2 |
+| 1 | integer dense | 55.1 | 18.1 | 4.7 |
+| 1 | certified (2/8 shards) | 563.8 | 1.8 | 1.4 |
 
-Forward: 134-168 ms per step on the runner.
+Forward: 127-157 ms per step on the runner.
 
-Reading: the certified head costs 7-8x the dense integer head and 17-18x the
+Reading: the certified head costs 10-11x the dense integer head and ~18x the
 float head; skipping saves shard evaluations (2-4 of 8) but the bookkeeping
 dominates - the same finding as M23. The certificate buys exactness, not
 throughput. An earlier local run on a loaded 2-core machine gave the same
@@ -57,12 +57,12 @@ runner (`bench-results/real/generate_real.txt`):
 
 | method | head ms/token | tokens/s (forward + head) |
 |---|---:|---:|
-| float head | 35.8 | 7.310 |
-| dense integer | 85.9 | 5.350 |
-| certified (python + numpy) | 191.0 | 3.425 |
+| float head | 30.3 | 8.406 |
+| dense integer | 58.7 | 6.787 |
+| certified (python + numpy) | 230.9 | 3.130 |
 
-Forward: 101 ms/token. On this clean runner the certified head is 2.2x the dense
-integer head and 5.3x the float head - the same ordering as the local run, with
+Forward: 89 ms/token. On this clean runner the certified head is 3.9x the dense
+integer head and 7.6x the float head - the same ordering as the local run, with
 much smaller absolute costs.
 
 Exactness: for all 8 tokens the certified head chose the same token as the dense
@@ -80,6 +80,6 @@ model, only about the cost of the decision.
 
 Decomposition, by subtraction of the two head rows (an inference, not a separate
 measurement): the exact box construction is one full integer matvec - the same
-work as the dense integer head, ~86 ms - and the bookkeeping is the larger share,
-~556 ms. The XL kernel attacks exactly that share (`xl-benchmarks.md`: the pass
-is 6-16 ms, the whole head 648 ms on the same data).
+work as the dense integer head, ~59 ms - and the bookkeeping is the larger share,
+~172 ms. The XL kernel attacks exactly that share (`xl-benchmarks.md`: the pass
+is 6-16 ms, the whole head 648 ms locally on the same data).
