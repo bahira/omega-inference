@@ -90,6 +90,27 @@ jobs:
           mkdir -p bench-results/real
           python benchmarks/real_model_skip2.py | tee bench-results/real/skip_real.txt
 
+      - name: certified top-k on the real head
+        if: inputs.real_model
+        timeout-minutes: 60
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/topk_real.py --prompts 1 | tee bench-results/real/topk_real.txt
+
+      - name: decode tokens/s on the real head
+        if: inputs.real_model
+        timeout-minutes: 60
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/decode_tps.py --prompts 2 --json bench-results/real/decode_tps.json | tee bench-results/real/decode_tps.txt
+
+      - name: real greedy generation
+        if: inputs.real_model
+        timeout-minutes: 60
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/generate_real.py --tokens 8 --json bench-results/real/generate_real.json | tee bench-results/real/generate_real.txt
+
       - name: summary
         run: |
           {
