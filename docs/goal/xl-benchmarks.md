@@ -87,6 +87,16 @@ The loop is exact by the same check as the pass: `run_topk_bench.py` runs
 `core.certified_topk` on the same boxes and shard scores and asserts the support
 set and the evaluation count.
 
+GitHub runner values (`bench-results/xl/topk_bench.txt`, authoritative): the
+pass takes **1.21 ms** against Python's 285-299 ms (236-247x); the full loop
+**10.2 ms (97.9 tok/s) against 0.1 s (13x)**; the whole head **120.7 ms against
+Python + numpy's 126 ms (1.0x)** - read that last one with its asymmetry: the XL
+kernel computes the int32 matvec and the boxes itself, while the Python column
+receives the boxes precomputed, so 1.0x understates XL (the matvec alone is
+~60-70 ms in numpy). On the clean runner both sides are fast: the XL advantage
+is 13x on the loop and hundreds of times on the pass, and the whole-head gap
+is the weight stream, which both must read.
+
 This check earned its keep: the first version of the kernel had an inverted
 sift-down comparison in the top-k heap - invisible at k = 1, wrong from k = 10 -
 and the (v, i, excluded) equality against Python is what caught it.
