@@ -100,16 +100,57 @@ state (token 12095). Both certified decisions are exact with **0 shard
 evaluations**; the dyadic path costs 472 ms against 131 ms for the quantized
 one (best of 3, loaded machine) - the shift buys exactness, not speed.
 
+## 4. The exact product through a cached float64 GEMM (positive)
+
+The earlier exact-BLAS attempt (§2) lost because it split 1 GB of weights into
+16-bit limbs on every call. But the split is not needed in the common case:
+`w.h` is exact in float64 whenever `sum |w_i h_i| <= max|w| * max|h| * H <
+2^53` - every partial sum is then an integer below 2^53, whatever order BLAS
+accumulates in. For the Qwen2.5-0.5B head the guard is 3.2e10, a thousand
+times below 2^53.
+
+`benchmarks/head_blas_cached.py` (bit-exact equality asserted against the
+int64 matmul, same process, loaded machine):
+
+| kernel | best ms | median ms |
+|---|---:|---:|
+| int64 matmul (numpy) | 486.9 | 510.0 |
+| cached float64 GEMM | **62.6** | 66.1 |
+| float32 (not exact) | 46.2 | - |
+
+**7.78x** faster than int64 and exact, within 1.4x of the inexact float32
+floor. The cost that killed the limb version - converting the weights per
+call - is paid once. Past the guard, the limb split (or the int64 path) is
+still the exact fallback.
+
+## 5. A dense head is one expert (positive)
+
+`certified_topk` splits a head into K shards so it can skip shards
+independently. On a dense head the per-shard boxes `z_k +- D*ra_k` sum exactly
+to the whole-head box `z +- D*ra`, so the certificate at K = 1 is identical
+while one BLAS GEMM reads the weight stream instead of K small ones (8 small
+GEMMs are far from BLAS's blocking sweet spot). Measured on the loaded
+machine: **127 ms against 320 ms** per decision, same support, 0 shard
+evaluations. `certified_topk` also stopped converting an integer offsets
+array through Python ints when the numpy path runs, and refuses to wrap a
+uint64 array above int64.
+
+In `examples/chat_compare.py` the certified head went **1634 -> 535 -> 125
+ms/token** across these changes, with the same tokens as the float head; the
+XL whole-head kernel stays at 8 shards because it is compiled for that shape.
+
 ## Verdicts
 
 | direction | measured | verdict |
 |---|---|---|
 | weight-only envelopes for pruning | 0 of 151,936 pruned, both bounds, k=1 and 10 | dead |
-| exact BLAS for the single-token head | 0.08x (batch only: 7.77x at B=32) | dead at B=1 |
+| exact BLAS by splitting limbs on every call | 0.08x (batch only: 7.77x at B=32) | dead |
+| exact product with the float64 copy cached | **7.78x** vs int64, bit-exact, 1.4x from the float32 floor | wins |
+| a dense head as K shards | same box, 8 small GEMMs: 320 ms vs 127 ms at K=1 | wins for the dense head |
 | x9000 (or 10x) end-to-end | ceiling 1000/forward = 6.4-15.9 tok/s | impossible |
 | dyadic head format | exactness argument + a constructed float64 counterexample | the open pioneer direction, exactness not speed |
 
 Residual risk: the pruning result is one hidden state and one prompt; the
 conclusion follows from the dimension (cos ~ 1/sqrt(d)), not from that sample,
-but it is one sample. The BLAS numbers are a loaded machine's within-run
-ratios, not runner-authoritative.
+but it is one sample. The BLAS and K=1 numbers are a loaded machine's
+within-run ratios, not runner-authoritative (the CI run is the check).
