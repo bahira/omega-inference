@@ -378,18 +378,28 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
 
     A token j is excluded once k tokens are proven above it: k rivals t with
     lo[t] > hi[j], or lo[t] == hi[j] and t < j (the tie rule)."""
-    g=ints(gates); p=list(ints(offsets)); r=index(radius); fs=tuple(experts); k=index(k)
-    if not p or r<0 or any(x<0 for x in g) or len(g)!=len(fs) or not 1<=k<=len(p):
+    g=ints(gates); r=index(radius); fs=tuple(experts); k=index(k)
+    n=len(offsets)
+    if not n or r<0 or any(x<0 for x in g) or len(g)!=len(fs) or not 1<=k<=n:
         raise ValueError('invalid experts')
-    n=len(p); K=len(g)
+    K=len(g)
     # numpy bookkeeping only when every bound is an exact box (no center ball) and
     # the sum of magnitudes is proven to fit int64 - otherwise the pure path runs.
     use_np=_np is not None and boxes is not None and centers is None
     # the loop body keeps p as an int64 array on the numpy path: the list<->array
     # conversions of a real head (V = 151936) were most of the certified time.
-    # Offsets beyond int64 simply keep the exact Python path.
-    try: pn=_np.asarray(p,dtype=_np.int64) if use_np else None
-    except OverflowError: use_np=False; pn=None
+    # p (the Python list) is built only when the pure path actually runs, and an
+    # integer array of offsets is never converted through Python ints.
+    p=None
+    fast_off=(use_np and isinstance(offsets,_np.ndarray) and offsets.dtype.kind in 'iu'
+              and not (offsets.dtype.kind=='u' and offsets.size and int(offsets.max())>2**63-1))
+    if fast_off:
+        pn=offsets.astype(_np.int64,copy=False)
+    else:
+        p=list(ints(offsets))
+        # Offsets beyond int64 simply keep the exact Python path.
+        try: pn=_np.asarray(p,dtype=_np.int64) if use_np else None
+        except OverflowError: use_np=False; pn=None
     if boxes is None: bx=[None]*K
     else:
         bx=[]

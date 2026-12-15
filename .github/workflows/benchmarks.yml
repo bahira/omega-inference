@@ -133,6 +133,13 @@ jobs:
           # the same exact product through float64 BLAS: the weight stream is shared
           python benchmarks/batch_cert.py --batch 1 8 32 --reps 1 --blas | tee bench-results/real/batch_cert_blas.txt
 
+      - name: exact head matvec through a cached float64 GEMM
+        if: inputs.real_model
+        timeout-minutes: 120
+        run: |
+          set -o pipefail
+          python benchmarks/head_blas_cached.py | tee bench-results/real/head_blas_cached.txt
+
       - name: center ball vs exact box on the real head
         if: inputs.real_model
         timeout-minutes: 120
