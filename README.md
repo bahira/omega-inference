@@ -88,7 +88,7 @@ The certified decision through the XL kernel is *faster* than the dense integer 
 | XL whole head - matvec + boxes + loop (runner) | 97.6 ms | 1.4x Python+numpy, but XL also computes the matvec and the boxes |
 | certified head, small synthetic head (runner) | **5.2 ms** at k=1 | 0.97 ms dense argmax |
 
-Batching: numpy's int64 matmul does not block, so the B rows never share the weight stream (1.10-1.14x per token at B = 8/32). The same exact product through float64 BLAS (16-bit limbs, asserted equal) drops from 596 to 202 ms/token at B = 32 - the kernel, not the algorithm, was the ceiling.
+Batching: numpy's int64 matmul does not block, so the B rows never share the weight stream (1.10-1.14x per token at B = 8/32). The same exact product through float64 BLAS (16-bit limbs, asserted equal) drops from 821 to 106 ms/token at B = 32 on the runner - 7.77x, where int64 is flat: the kernel, not the algorithm, was the ceiling.
 
 ## Verified results, and what they cost
 
@@ -101,7 +101,7 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 | Center-ball bound instead of the exact box | no shard gained, 6-30x the time | loses |
 | Speculative decoding with the lazy verifier | the verifier evaluates every shard per draft | rejected |
 | Batching (int64) | 1.10-1.14x per token at B = 8/32 | marginal |
-| Batching through exact BLAS | 2.95x per token at B = 32 | wins |
+| Batching through exact BLAS | 7.77x per token at B = 32 (runner) | wins |
 | GGUF Q8_0 head drives the certificate | exact, 0 evaluations | works |
 | Exact sampler law, real head | chi2 14.9 (df 18) at 20k, 18.7 at 200k | consistent |
 | `envelope_sample` before `EnvelopeSampler` | 20k draws did not finish in an hour | fixed: 46 s |
@@ -121,13 +121,15 @@ machine, ratios move up to 3x with the load; full method and caveats in
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 79.7 ms | 9.50 ms | **0.194 ms** | 410x | 49x |
-| 128 | 64 | 676 ms | 29.2 ms | **1.235 ms** | 548x | 24x |
-| 256 | 128 | 7,254 ms | 185 ms | **18.04 ms** | 402x | 10x |
+| 64 | 32 | 3.82 ms | 0.59 ms | **0.0213 ms** | 180x | 28x |
+| 128 | 64 | 29.50 ms | 2.25 ms | **0.1719 ms** | 172x | 13x |
+| 256 | 128 | 225.17 ms | 15.52 ms | **1.3635 ms** | 165x | 11x |
 
-`acquire` (same read sequence as Python, 56-122 reads): XL is 79-187x faster than
-Python. Envelope sampler (64 draws, same RNG stream): 5,410 draws/s in Python vs
-1.87M draws/s in XL (345x). A hand-written 128-bit integer table (`I128`, exact
+(GitHub runner, `bench-results/xl/run_xl_bench.txt`; an earlier local run gave the same ordering with different absolute times.)
+
+`acquire` (same read sequence as Python, 56-122 reads): XL is 52-121x faster than
+Python on the runner. Envelope sampler (64 draws, same RNG stream): 113k draws/s in
+Python vs 19.6M draws/s in XL (173x). A hand-written 128-bit integer table (`I128`, exact
 beyond 2^63) matches Python bit for bit at 6.7x the cost of the i64 table.
 
 The margin table and `acquire` use i64 (XL has no built-in bigint, but

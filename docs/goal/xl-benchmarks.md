@@ -5,6 +5,12 @@ measured against omega-inference 0.2.0, same machine, same session, same inputs
 for each pair. Raw data: `benchmarks/xl/results.json` (one full run; an earlier
 run on a more loaded machine is summarized in the ranges below).
 
+GitHub runner values (`bench-results/xl/run_xl_bench.txt`, authoritative, latest
+run): the margin table is **180x / 172x / 165x** faster than pure Python at
+d = 64 / 128 / 256 (28x / 13x / 11x numpy), `acquire` is **52-121x**, and the
+sampler reaches **19.6M draws/s (173x)**. The absolute times differ from the
+local run below; the ordering does not.
+
 ## certify (full margin table + winner)
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |

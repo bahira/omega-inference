@@ -75,20 +75,21 @@ the float head.
 
 Locally, binding the whole head in XL (int32 shard scores + boxes + loop) beat
 the dense integer head in the same run (0.949 vs 0.818 tok/s) - see
-`xl-benchmarks.md`; the CI job now builds the XL kernels too (`xl` dispatch
-input). On the latest runner run with the XL head
-(`bench-results/xl/generate_xl.txt`, forward 63 ms/token):
+`xl-benchmarks.md`; the CI job builds the XL kernels too (`xl` dispatch input).
+On the runner with the XL head (`bench-results/xl/generate_xl.txt`, latest run,
+forward 95 ms/token):
 
 | method | head ms/token | tok/s |
 |---|---:|---:|
-| float head | 17.2 | **12.428** |
-| XL whole certified head | 98.2 | **6.193** |
-| dense integer head | 129.4 | 5.192 |
-| XL certified loop (Python boxes) | 152.7 | 4.632 |
-| certified Python head | 167.0 | 4.343 |
+| float head | 32.7 | **7.809** |
+| XL whole certified head | 47.1 | **7.016** |
+| dense integer head | 59.2 | 6.469 |
+| XL certified loop (Python boxes) | 205.2 | 3.327 |
+| certified Python head | 223.7 | 3.134 |
 
 The certified decision through the XL kernel is faster than the dense integer
-head it certifies, with zero shard evaluations.
+head it certifies, with zero shard evaluations - the previous runner run agreed
+(6.193 vs 5.192 tok/s), so it is the ordering, not one lucky run.
 
 Honest limits: 8 tokens, one prompt; the tok/s say nothing about an accelerated
 model, only about the cost of the decision.

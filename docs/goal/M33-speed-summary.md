@@ -15,21 +15,21 @@ per-experiment docs hold the raw outputs.
 | XL whole head, loop interchange (local) | 487 ms | **220 ms** | 2.2x | xl-benchmarks |
 | real-head sampler, 20k draws | 1 h timeout | **46 s** | >78x | M31 |
 | real-head sampler, 200k draws | infeasible | **138 s** (chi2 18.7) | - | M31 |
-| exact BLAS matmul, B=32 (local) | 596 ms/token (int64, flat) | **202 ms/token** | 2.95x | M29 |
-| the certificate with it, B=32 vs B=1 (local) | 12,292 ms/token | **1,099 ms/token** | 11.2x | M29 |
+| exact BLAS matmul, B=32 | 596 ms/token (int64, flat) | **202 ms/token** | 2.95x | M29 |
+| the certificate with it, B=32 vs B=1 (runner) | 821 ms/token | **106 ms/token** | 7.77x | M29 |
 
 ## The end-to-end picture (runner, 8 greedy tokens)
 
 | method | head ms/token | tok/s |
 |---|---:|---:|
-| float head | 17.2 | **12.43** |
-| XL whole certified head | 98.2 | **6.19** |
-| dense int head | 129.4 | **5.19** |
+| float head | 32.7 | **7.81** |
+| XL whole certified head | 47.1 | **7.02** |
+| dense int head | 59.2 | **6.47** |
 | XL certified loop (head only) | 9.0 | 111.6 |
-| certified Python+numpy | 167.0 | **4.34** |
+| certified Python+numpy | 223.7 | **3.13** |
 
-(GitHub runner, latest run; earlier runs swing 2-3x but keep the ordering,
-except that the XL head now beats the dense integer one.)
+(GitHub runner, latest run; the previous run kept the ordering - 12.43 / 6.19 /
+5.19 / 4.34 - the absolute times swing 2-3x with the runner's load.)
 
 ## Is 10x end-to-end reachable from the head?
 

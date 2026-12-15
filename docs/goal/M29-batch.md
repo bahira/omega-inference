@@ -51,3 +51,7 @@ per-token total falls **11.2x from B=1 to B=32** (12,292 -> 1,099 ms) while the
 int64 path stays flat - with the same support and shard count on every row
 (asserted). Read it with the B=1 caveat: the ratio counts from BLAS's worst
 point, and the bookkeeping does not amortize (198 -> 7,481 ms at B=32).
+
+On the GitHub runner (`bench-results/real/batch_cert_blas.txt`) the same
+integrated run gives 821 -> 106 ms/token, **7.77x**, against the int64 path's
+1.1x.
