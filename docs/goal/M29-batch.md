@@ -45,3 +45,9 @@ the BLAS path drops 23.6x per token from B=1 to B=32. So the weights DO get
 shared once the matmul is a real BLAS: the batch ceiling was numpy's naive
 integer kernel, not the algorithm. At B=1 BLAS is 8x slower (four float64 GEMMs
 for a matvec); it wins from B~8-32 on, which is exactly the batch regime.
+
+Integrated in the certificate (`batch_cert.py --blas`, local, one rep): the
+per-token total falls **11.2x from B=1 to B=32** (12,292 -> 1,099 ms) while the
+int64 path stays flat - with the same support and shard count on every row
+(asserted). Read it with the B=1 caveat: the ratio counts from BLAS's worst
+point, and the bookkeeping does not amortize (198 -> 7,481 ms at B=32).

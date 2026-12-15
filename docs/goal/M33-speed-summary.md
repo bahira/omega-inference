@@ -1,0 +1,50 @@
+# M33: the speed summary - every lever, measured
+
+One question: how fast can the exact decision be, and where does the time go?
+Every row is a measured A/B (same run, same machine) or a runner value; the
+per-experiment docs hold the raw outputs.
+
+## The levers
+
+| lever | before | after | factor | source |
+|---|---:|---:|---:|---|
+| certified_topk numpy path, int64 end to end (small head, runner) | 277 ms | 12.6-14.1 ms | ~20x | M32 |
+| _topk_mask at k=1: argmax instead of a sort | O(n log n) | O(n) | - | M32 |
+| XL pass kernel (runner) | 285-299 ms (Python) | **1.21 ms** | 236-247x | xl-benchmarks |
+| XL certified loop (runner) | 0.1 s (Python) | **10.2 ms** (97.9 tok/s) | 13x | xl-benchmarks |
+| XL whole head, loop interchange (local) | 487 ms | **220 ms** | 2.2x | xl-benchmarks |
+| real-head sampler, 20k draws | 1 h timeout | **46 s** | >78x | M31 |
+| real-head sampler, 200k draws | infeasible | **138 s** (chi2 18.7) | - | M31 |
+| exact BLAS matmul, B=32 (local) | 596 ms/token (int64, flat) | **202 ms/token** | 2.95x | M29 |
+| the certificate with it, B=32 vs B=1 (local) | 12,292 ms/token | **1,099 ms/token** | 11.2x | M29 |
+
+## The end-to-end picture (runner, 8 greedy tokens)
+
+| method | head ms/token | tok/s |
+|---|---:|---:|
+| float head | 17.1 | **12.73** |
+| dense int head | 120.1 | **5.51** |
+| certified Python+numpy | 245.4 | **3.26** |
+| XL certified loop (head only) | 10.2 | 97.9 |
+| XL whole head, local, loaded machine | 335.9 | 1.070 |
+
+## Is 10x end-to-end reachable from the head?
+
+No, and the arithmetic is the proof: the forward is 61-157 ms per token, the
+float head is 17 ms. Even an infinitely fast head caps the speedup at
+(forward + head) / forward = 1.28x against the float head and ~2x against the
+dense integer head. 10x only makes sense on the head decision itself - and
+there the XL kernel is already 13x the Python loop and 236x the Python pass.
+The end-to-end time is dominated by the model's forward, which no head
+optimization can touch.
+
+## What is left
+
+The remaining head cost is the weight stream (545 MB per call, both integer
+paths must read it) and, in Python, the O(V) bookkeeping per iteration. A
+mixture-of-experts head is the only shape where skipping entire experts could
+save a real share of the stream - no runnable MoE model is available here.
+
+Honest limits: the machine is shared, so absolute times swing 2-3x between
+runs; only within-run ratios and runner values are quoted. One model, one
+quantisation, CPU only.
