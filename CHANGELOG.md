@@ -6,6 +6,8 @@ All notable changes to omega-inference. This project follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Added
 - `EnvelopeSampler`: `envelope_sample` with the O(V) setup (envelope CDF,
   weight cache) built once, so N draws cost one CDF build instead of N - the
