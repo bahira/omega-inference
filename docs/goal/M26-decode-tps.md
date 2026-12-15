@@ -16,30 +16,28 @@ The winner of every method is asserted equal to the dense one.
 
 ## Measured
 
-Qwen2.5-0.5B, two prompts, one loaded run, median of 3 per cell:
+GitHub runner (committed under `bench-results/real/decode_tps.txt`), two prompts,
+one decode step each:
 
 | prompt | method | head ms | head tok/s | end-to-end tok/s |
 |---|---|---:|---:|---:|
-| 0 | float head | 71.0 | 14.1 | 1.1 |
-| 0 | integer dense | 841.7 | 1.2 | 0.6 |
-| 0 | certified (4/8 shards) | 11,111 | 0.1 | 0.1 |
-| 1 | float head | 353.8 | 2.8 | 0.4 |
-| 1 | integer dense | 1,580.5 | 0.6 | 0.3 |
-| 1 | certified (2/8 shards) | 7,167 | 0.1 | 0.1 |
+| 0 | float head | 35.6 | 28.1 | 5.9 |
+| 0 | integer dense | 86.2 | 11.6 | 4.5 |
+| 0 | certified (4/8 shards) | 642 | 1.6 | 1.3 |
+| 1 | float head | 35.0 | 28.6 | 4.9 |
+| 1 | integer dense | 85.2 | 11.7 | 3.9 |
+| 1 | certified (2/8 shards) | 605 | 1.7 | 1.3 |
 
-Forward: 841 ms and 2046 ms for the 0.5B model - far slower than it should be,
-which is the machine being loaded, not the model.
+Forward: 134-168 ms per step on the runner.
 
-Reading: in pure Python the certified head costs 7-11 s per token (~0.1 tok/s)
-against 0.6-1.2 tok/s for the integer dense head and 2.8-14 tok/s for the float
-head. Skipping saves shard evaluations (2-4 of 8) but the bookkeeping dominates-
-the same finding as M23. The certificate buys exactness, not throughput.
+Reading: the certified head costs 7-8x the dense integer head and 17-18x the
+float head; skipping saves shard evaluations (2-4 of 8) but the bookkeeping
+dominates - the same finding as M23. The certificate buys exactness, not
+throughput. An earlier local run on a loaded 2-core machine gave the same
+ordering with much worse absolute numbers (0.1-0.8 tok/s).
 
-The XL kernel of the same pass takes 9-13 ms, and the whole certified loop is
-now ported too: 163 ms per token, 6.1 tok/s (`xl-benchmarks.md`) - measured, not
-extrapolated. That is above the dense integer head (1.2 tok/s) and below the
-float head (14.1 tok/s), so the certificate's slowness is the Python
-implementation, not the method.
+The XL kernel of the same pass takes 6-16 ms (`xl-benchmarks.md`) and the whole
+head 648 ms on the same data - the XL path is the one that changes the ordering.
 
 ## Honest limits
 
@@ -54,41 +52,34 @@ Reproduce: `python benchmarks/decode_tps.py --prompts 2` (needs the Qwen weights
 ## Real generation
 
 `benchmarks/generate_real.py`: one greedy loop of 8 tokens on Qwen2.5-0.5B with a
-KV cache, the forward shared, every head timed on the same hidden state. Last
-run (`--xeno-lang`, which also binds the XL loop kernel through ctypes):
+KV cache, the forward shared, every head timed on the same hidden state. GitHub
+runner (`bench-results/real/generate_real.txt`):
 
 | method | head ms/token | tokens/s (forward + head) |
 |---|---:|---:|
-| float head | 70.1 | 2.268 |
-| dense integer | 851.7 | 0.818 |
-| certified (python + numpy) | 1,920.8 | 0.436 |
-| certified (XL loop, boxes from numpy) | 1,369.3 | 0.575 |
-| certified (whole head in XL) | **683.0** | **0.949** |
+| float head | 35.8 | 7.310 |
+| dense integer | 85.9 | 5.350 |
+| certified (python + numpy) | 191.0 | 3.425 |
 
-Forward: 371 ms/token. The whole-head XL kernel is the first certified path
-faster than the dense integer head (0.949 vs 0.818 tok/s, 2.8x over the Python
-certified head) - still 3x behind the float head. Those totals are measured one
-after the other inside each step on a shared, loaded machine, so read them as an
-ordering within the run, not as precise rates.
+Forward: 101 ms/token. On this clean runner the certified head is 2.2x the dense
+integer head and 5.3x the float head - the same ordering as the local run, with
+much smaller absolute costs.
 
-What is controlled and reliable is each piece measured alone on fixed data:
+Exactness: for all 8 tokens the certified head chose the same token as the dense
+integer head (asserted), with **zero shard evaluations** - the boxes alone decide
+at k = 1. The integer head generated `' Paris. It is the seat of the'`; the float
+head generated `' Paris. It is the largest of the'` - the quantised head is not
+the float head.
 
-| piece (k = 1 unless said) | time |
-|---|---:|
-| exact box construction (int64 matvec, numpy) | 623-872 ms |
-| certified bookkeeping, python + numpy | ~950 ms |
-| certified loop, XL via ctypes | **7.4 ms** (110.6 ms at k = 10) |
-| whole `certified_topk`, python + numpy | 3.8-5.4 s (k = 10) |
+Locally, binding the whole head in XL (int32 shard scores + boxes + loop) beat
+the dense integer head in the same run (0.949 vs 0.818 tok/s) - see
+`xl-benchmarks.md`; the CI job does not build the XL kernels.
 
-So the XL binding makes the certified bookkeeping ~130x faster than the numpy
-path at k = 1, and the exact box construction - one full integer matvec, the
-price of an exact bound - is now ~95% of the certified head.
+Honest limits: 8 tokens, one prompt; the tok/s say nothing about an accelerated
+model, only about the cost of the decision.
 
-Exactness: for all 8 tokens the certified heads (python and XL) chose the same
-token as the dense integer head (asserted), with **zero shard evaluations** -
-the boxes alone decide at k = 1. The integer head generated
-`' Paris. It is the seat of the'`; the float head generated
-`' Paris. It is the largest of the'` - the quantised head is not the float head.
-
-Honest limits: 8 tokens, one prompt, one loaded machine; the tok/s say nothing
-about an accelerated model, only about the cost of the decision.
+Decomposition, by subtraction of the two head rows (an inference, not a separate
+measurement): the exact box construction is one full integer matvec - the same
+work as the dense integer head, ~86 ms - and the bookkeeping is the larger share,
+~556 ms. The XL kernel attacks exactly that share (`xl-benchmarks.md`: the pass
+is 6-16 ms, the whole head 648 ms on the same data).

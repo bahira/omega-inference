@@ -22,11 +22,15 @@ it should stay exact and skip shards the way the argmax certificate does (M19).
 
 One prompt ("The capital of France is"), one loaded run:
 
-| k | support | shards evaluated | time | contains the dense top-k |
-|---:|---:|---:|---:|---|
-| 1 | 1 | **0/8** | 16.5 s | yes |
-| 10 | 10 | 8/8 | 102.5 s | yes |
-| 100 | 100 | **6/8** | 87.5 s | yes |
+| k | support | shards evaluated | time |
+|---:|---:|---:|---:|
+| 1 | 1 | **0/8** | 1.7 s |
+| 10 | 10 | 8/8 | 9.6 s |
+| 100 | 100 | **6/8** | 8.4 s |
+
+(GitHub runner, `bench-results/real/topk_real.txt`; the support contained the
+dense top-k in every case. A loaded local machine gave the same counts at
+16-102 s.)
 
 Reading: the support is exact in all three cases. Shard skipping survives for
 k = 100 (6 of 8) and is trivial at k = 1 (no shard needed), while k = 10

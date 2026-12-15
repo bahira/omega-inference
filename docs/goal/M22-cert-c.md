@@ -79,7 +79,7 @@ Same prompt on a GitHub Actions ubuntu-latest runner (raw output in
 `bench-results/real/cert_c.txt`): dense float head **29.5 ms**, HeadProver 133 ms,
 C int32 avx2 **38 ms**, C plain 39 ms, at both scales, every field identical.
 
-Reading: the certificate costs **1.29x the dense head** there (0.91-1.17x locally)
+Reading: the certificate costs **1.29-1.35x the dense head** there across CI runs (0.91-1.17x locally)
 and is 3.5x faster than `HeadProver` - the absolute numbers are far better than on
 the loaded 2-core laptop, but the ratio to the dense head is worse, because the
 runner's float matmul is relatively faster. `-mavx2` did **not** help there
