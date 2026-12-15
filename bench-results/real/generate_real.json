@@ -1,0 +1,28 @@
+{
+  "forward_ms": 101.0,
+  "tokens": 8,
+  "text_dense": " Paris. It is the seat of the",
+  "evals": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "float": {
+    "mean_head_ms": 35.8,
+    "tokens_per_s": 7.31
+  },
+  "dense_int": {
+    "mean_head_ms": 85.9,
+    "tokens_per_s": 5.35
+  },
+  "certified": {
+    "mean_head_ms": 191.0,
+    "tokens_per_s": 3.425
+  },
+  "text_float": " Paris. It is the largest of the"
+}

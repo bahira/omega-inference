@@ -10,10 +10,10 @@
       "tightest_gap": 2093315,
       "identical": true,
       "z_exact": true,
-      "headprover_ms": 133.3,
-      "c_avx2_ms": 38.2,
-      "c_plain_ms": 39.0,
-      "dense_ms": 29.48
+      "headprover_ms": 133.9,
+      "c_avx2_ms": 39.8,
+      "c_plain_ms": 38.7,
+      "dense_ms": 28.26
     },
     {
       "scale": 16777216,
@@ -25,9 +25,9 @@
       "identical": true,
       "z_exact": true,
       "headprover_ms": 133.3,
-      "c_avx2_ms": 37.8,
-      "c_plain_ms": 38.7,
-      "dense_ms": 29.48
+      "c_avx2_ms": 38.5,
+      "c_plain_ms": 37.2,
+      "dense_ms": 28.26
     }
   ]
 }
