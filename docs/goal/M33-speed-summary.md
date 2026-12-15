@@ -10,26 +10,29 @@ per-experiment docs hold the raw outputs.
 |---|---:|---:|---:|---|
 | certified_topk numpy path, int64 end to end (small head, runner) | 277 ms | 5.2-14.2 ms | ~20x | M32 |
 | _topk_mask at k=1: argmax instead of a sort | O(n log n) | O(n) | - | M32 |
-| XL pass kernel (runner) | 235-237 ms (Python) | **0.90 ms** | 257-263x | xl-benchmarks |
-| XL certified loop (runner) | 0.1 s (Python) | **9.0 ms** (111.6 tok/s) | 16x | xl-benchmarks |
+| XL pass kernel (runner, 2 runs) | 235-384 ms (Python) | **0.90-1.40 ms** | 257-276x | xl-benchmarks |
+| XL certified loop (runner, 2 runs) | 0.1 s (Python) | **9.0-11.8 ms** (85-112 tok/s) | 12-16x | xl-benchmarks |
 | XL whole head, loop interchange (local) | 487 ms | **220 ms** | 2.2x | xl-benchmarks |
 | real-head sampler, 20k draws | 1 h timeout | **46 s** | >78x | M31 |
 | real-head sampler, 200k draws | infeasible | **138 s** (chi2 18.7) | - | M31 |
 | exact BLAS matmul, B=32 | 596 ms/token (int64, flat) | **202 ms/token** | 2.95x | M29 |
 | the certificate with it, B=32 vs B=1 (runner) | 821 ms/token | **106 ms/token** | 7.77x | M29 |
+| the exact head matvec, cached float64 GEMM (runner) | 99.5 ms (int64) | **25.7 ms** | 3.87x | M34 |
+| a dense head as one expert instead of 8 shards (local) | 320 ms | **127 ms** | 2.5x | M34 |
 
 ## The end-to-end picture (runner, 8 greedy tokens)
 
 | method | head ms/token | tok/s |
 |---|---:|---:|
-| float head | 32.7 | **7.81** |
-| XL whole certified head | 47.1 | **7.02** |
-| dense int head | 59.2 | **6.47** |
-| XL certified loop (head only) | 9.0 | 111.6 |
-| certified Python+numpy | 223.7 | **3.13** |
+| float head | 27.1 | **8.82** |
+| XL whole certified head | 95.1 | **5.52** |
+| dense int head | 98.3 | **5.42** |
+| XL certified loop (head only) | 11.8 | 84.7 |
+| certified Python+numpy | 208.4 | **3.39** |
 
-(GitHub runner, latest run; the previous run kept the ordering - 12.43 / 6.19 /
-5.19 / 4.34 - the absolute times swing 2-3x with the runner's load.)
+(GitHub runner, latest run; three runs keep the ordering of the certified XL
+head above the dense int head - 6.19 / 5.19, 7.02 / 6.47, 5.52 / 5.42 - while
+the absolute times swing 2-3x with the runner's load.)
 
 ## Is 10x end-to-end reachable from the head?
 

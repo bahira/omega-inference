@@ -89,10 +89,12 @@ The certified decision through the XL kernel is *faster* than the dense integer 
 
 | head decision | time | against |
 |---|---:|---|
-| XL certified pass (runner) | **0.90 ms** | 257-263x the Python pass (235-237 ms) |
-| XL certified loop (runner) | **9.0 ms** (111.6 tok/s) | 16x the Python loop (0.1 s) |
-| XL whole head - matvec + boxes + loop (runner) | 97.6 ms | 1.4x Python+numpy, but XL also computes the matvec and the boxes |
-| certified head, small synthetic head (runner) | **5.2 ms** at k=1 | 0.97 ms dense argmax |
+| XL certified pass (runner, 2 runs) | **0.90-1.40 ms** | 257-276x the Python pass (235-384 ms) |
+| XL certified loop (runner, 2 runs) | **9.0-11.8 ms** (85-112 tok/s) | 12-16x the Python loop (0.1 s) |
+| XL whole head - matvec + boxes + loop (runner, 2 runs) | 98-102 ms | 1.3-1.4x Python+numpy, but XL also computes the matvec and the boxes |
+| exact head matvec, cached float64 GEMM (runner) | **25.7 ms** | 3.87x numpy's int64 (99.5 ms), bit-exact; the float32 floor is 12.7 ms |
+
+The small synthetic head's breakdown (`speed_small.py`) is not cited as a comparison: its numbers moved 11-35x between runner runs with no code change to the measured path (the same numpy boxes code: 2.04 ms, then 70-72 ms in two consecutive runs), so they are an environment sample, not a measure of the library.
 
 Batching: numpy's int64 matmul does not block, so the B rows never share the weight stream (1.10-1.14x per token at B = 8/32). The same exact product through float64 BLAS (16-bit limbs, asserted equal) drops from 821 to 106 ms/token at B = 32 on the runner - 7.77x, where int64 is flat: the kernel, not the algorithm, was the ceiling.
 

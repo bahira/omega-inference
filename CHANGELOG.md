@@ -76,8 +76,12 @@ All notable changes to omega-inference. This project follows
 - The XL whole-head kernel reads each row of the weights once (token-outer loop,
   eight independent i64 accumulators, gcc vectorizes the widening multiply):
   487 -> 220 ms, bit-identical by construction (asserted). In real generation
-  on the runner the XL certified head decodes 6.19 tok/s against the dense
-  integer head's 5.19 and the Python certified head's 4.34.
+  on the runner the XL certified head decodes 5.5-7.0 tok/s against the dense
+  integer head's 5.4-6.5 and the Python certified head's 3.1-4.3 (three runs).
+- The exact single-token head matvec runs as one cached float64 GEMM (exact
+  while max|w|*max|h|*H < 2^53, checked): 25.7 ms against numpy's int64 99.5 ms
+  on the runner (3.87x, bit-exact asserted). A dense head is one expert, so the
+  certificate at K=1 is identical with one GEMM instead of K small ones.
 - `envelope_sample` on the real head: 20k draws went from a 1 h timeout to 46 s
   with `EnvelopeSampler`; 200k draws now run in 138 s.
 

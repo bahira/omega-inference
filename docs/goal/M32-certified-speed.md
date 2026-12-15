@@ -35,13 +35,21 @@ GitHub runner (`bench-results/speed_small.json`):
 | certified_topk k = 1 (7 evals) | **5.19** |
 | certified_topk k = 10 (8 evals) | **14.15** |
 
-(Latest runner run, with the incremental split; an earlier runner run without
+(That runner run, with the incremental split; an earlier runner run without
 it: 12.56 / 14.08 ms.) Before the first change the same script measured 277 ms
 for `certified_topk` on this machine (the pieces summed to ~25 ms - the
 difference was the list<->array bookkeeping).
 
+**These numbers are not comparable across runner runs**: two later runs, with
+no code change to the measured path, gave `boxes` 72.28 and 70.15 ms (vs 2.04)
+and `certified_topk` k = 1 56.45 / 71.73 ms (vs 5.19) - the same script, the
+same runner image, a 35x move in a numpy-only piece. `boxes` never calls
+omega_inference, so this is an environment sample (the runner installs numpy
+fresh each run), not a measure of the library: only ratios inside one run are
+used, and the README no longer cites this script as a comparison.
+
 Real head (`bench-results/real/topk_real.txt`, runner): certified top-k in
-22 ms / 3.2 s / 2.4 s for k = 1 / 10 / 100, exact in every case - k = 1 fell
+18 ms / 1.1 s / 0.8 s for k = 1 / 10 / 100, exact in every case - k = 1 fell
 from 1289 ms with the argmax fast path (it does no shard evaluation).
 
 ## Residual
