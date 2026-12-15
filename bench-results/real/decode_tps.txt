@@ -1,13 +1,13 @@
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | K 8 shards of 112 | one decode step
-prompt 0 ('The capital of France is') winner 12095 | forward 127.1 ms
+prompt 0 ('The capital of France is') winner 12095 | forward 100.8 ms
   method      head ms head tok/s e2e tok/s
-  float          29.4       34.0       6.4
-  int dense      56.2       17.8       5.5
-  certified     604.6        1.7       1.4
+  float          16.8       59.5       8.5
+  int dense     130.9        7.6       4.3
+  certified     589.4        1.7       1.4
   certified: 4/8 shards evaluated
-prompt 1 ('In 1969, humans first landed on') winner 279 | forward 156.6 ms
+prompt 1 ('In 1969, humans first landed on') winner 279 | forward 147.6 ms
   method      head ms head tok/s e2e tok/s
-  float          34.9       28.6       5.2
-  int dense      55.1       18.1       4.7
-  certified     563.8        1.8       1.4
+  float          16.7       59.8       6.1
+  int dense     133.5        7.5       3.6
+  certified     547.4        1.8       1.4
   certified: 2/8 shards evaluated

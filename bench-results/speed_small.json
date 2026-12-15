@@ -1,0 +1,14 @@
+{
+  "V": 16384,
+  "H": 128,
+  "K": 8,
+  "dense": 0.96,
+  "boxes": 2.07,
+  "split": 0.09,
+  "pass_k1": 1.23,
+  "certified_k1": 12.56,
+  "evals_k1": 7,
+  "pass_k10": 1.22,
+  "certified_k10": 14.08,
+  "evals_k10": 8
+}
