@@ -198,12 +198,14 @@ fn topk_loop_8_151936(lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936]
 // guard of benchmarks/cert_c.py).
 @export
 fn head_topk_8_151936(w: i32[151936][896], hq: i64[896], bq: i64[151936], g: i64[8], ra: i64[8][151936], radius: i64, p: i64[151936], low: i64[151936], up: i64[151936], lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936], out: u8[151936], k: usize, res: i64[3]) -> void {
+  let hqsh: i64[112]
   for kk in 0..8 {
     let base: usize = kk * 112
+    for j in 0..112 { hqsh[j] = hq[base + j] }
     for t in 0..151936 {
       let s: i64 = 0
       for j in 0..112 {
-        s = s + i64(w[t, base + j]) * hq[base + j]
+        s = s + i64(w[t, base + j]) * hqsh[j]
       }
       zz[kk, t] = s
       lo[kk, t] = s - radius * ra[kk, t]
