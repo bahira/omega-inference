@@ -81,15 +81,16 @@ forward 95 ms/token):
 
 | method | head ms/token | tok/s |
 |---|---:|---:|
-| float head | 32.7 | **7.809** |
-| XL whole certified head | 47.1 | **7.016** |
-| dense integer head | 59.2 | 6.469 |
-| XL certified loop (Python boxes) | 205.2 | 3.327 |
-| certified Python head | 223.7 | 3.134 |
+| float head | 27.1 | **8.821** |
+| XL whole certified head | 95.1 | **5.516** |
+| dense integer head | 98.3 | 5.419 |
+| XL certified loop (Python boxes) | 202.9 | 3.458 |
+| certified Python head | 208.4 | 3.393 |
 
 The certified decision through the XL kernel is faster than the dense integer
-head it certifies, with zero shard evaluations - the previous runner run agreed
-(6.193 vs 5.192 tok/s), so it is the ordering, not one lucky run.
+head it certifies, with zero shard evaluations - the two previous runner runs
+agreed (6.193 vs 5.192, 7.016 vs 6.469 tok/s), so it is the ordering, not one
+lucky run.
 
 Honest limits: 8 tokens, one prompt; the tok/s say nothing about an accelerated
 model, only about the cost of the decision.

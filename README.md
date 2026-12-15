@@ -22,11 +22,11 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 | Unit tests | **23**, all pass |
 | Reproducibility manifest (docs vs raw CI output) | **19/19** |
 | Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 of 8** shard evaluations |
-| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **22 ms** / 3.2 s / 2.4 s (runner) |
+| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **18 ms** / 1.1 s / 0.8 s (runner) |
 | The dyadic head (OCH1) on the same head | **8.06e-6** relative L2 (the 11-bit head: 9.38e-3), exact certificate, 0 evaluations |
 | Exact sampler law on the real head (df 18) | chi2 **14.9** (runner) / **18.7** at 200k draws, crit 28.9 |
 | GGUF (Q8_0) head | exact, 0 evaluations, 0.55 % relative L2 vs the float head |
-| Decode tok/s, runner: float / XL certified / dense int / certified | **12.43 / 6.19 / 5.19 / 4.34** |
+| Decode tok/s, runner: float / XL certified / dense int / certified | **8.82 / 5.52 / 5.42 / 3.39** |
 
 ## What's inside
 
@@ -80,10 +80,10 @@ The exact decision is not free, but the Python cost is now dominated by one unav
 
 | method | head ms/token | tokens/s end-to-end |
 |---|---:|---:|
-| float head (what the model does today) | 17.2 | **12.43** |
-| XL whole certified head | 98.2 | **6.19** |
-| dense integer head | 129.4 | **5.19** |
-| certified head (Python + numpy) | 167.0 | **4.34** |
+| float head (what the model does today) | 27.1 | **8.82** |
+| XL whole certified head | 95.1 | **5.52** |
+| dense integer head | 98.3 | **5.42** |
+| certified head (Python + numpy) | 208.4 | **3.39** |
 
 The certified decision through the XL kernel is *faster* than the dense integer head it certifies. The forward is 63-157 ms of every token, so no head optimization can make the *whole* model 10x faster - the head decision itself is where the 10x lives:
 
@@ -96,14 +96,16 @@ The certified decision through the XL kernel is *faster* than the dense integer 
 
 Batching: numpy's int64 matmul does not block, so the B rows never share the weight stream (1.10-1.14x per token at B = 8/32). The same exact product through float64 BLAS (16-bit limbs, asserted equal) drops from 821 to 106 ms/token at B = 32 on the runner - 7.77x, where int64 is flat: the kernel, not the algorithm, was the ceiling.
 
+The single-token head gets the same treatment without the limb split: `w.h` is exact in float64 while `max|w| * max|h| * H < 2^53` (checked per token; 3.2e10 for this head), so one cached float64 copy of the weights and one BLAS GEMM are exact - **25.7 ms against 99.5 ms** for numpy's int64 matmul on the runner (**3.87x**, bit-exact asserted, the float32 floor is 12.7 ms). A dense head also needs no shard split: the per-shard boxes sum to the whole-head box, so `certified_topk` at K = 1 decides identically with one GEMM instead of K small ones.
+
 ## Verified results, and what they cost
 
 The honest scoreboard, including the experiments that lose (full index: [`docs/research.md`](docs/research.md)):
 
 | Experiment | Result | Status |
 |---|---|---|
-| Certified top-1, real head, decode | same token as dense int, 0/8 shards evaluated, 245 ms/token | exact, slower than dense |
-| Certified top-k, real head | support exact at k = 1 / 10 / 100 | exact, 1.3-7.4 s |
+| Certified top-1, real head, decode | same token as dense int, 0/8 shards evaluated, 208 ms/token | exact, slower than dense |
+| Certified top-k, real head | support exact at k = 1 / 10 / 100 | exact, 18 ms-1.1 s |
 | Center-ball bound instead of the exact box | no shard gained, 6-30x the time | loses |
 | Speculative decoding with the lazy verifier | the verifier evaluates every shard per draft | rejected |
 | Batching (int64) | 1.10-1.14x per token at B = 8/32 | marginal |
@@ -111,7 +113,8 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 | GGUF Q8_0 head drives the certificate | exact, 0 evaluations | works |
 | Exact sampler law, real head | chi2 14.9 (df 18) at 20k, 18.7 at 200k | consistent |
 | `envelope_sample` before `EnvelopeSampler` | 20k draws did not finish in an hour | fixed: 46 s |
-| XL whole-head kernel | 2.2x after the loop interchange; 6.19 vs 5.19 tok/s end-to-end on the runner, support identical | exact |
+| XL whole-head kernel | 2.2x after the loop interchange; 5.52 vs 5.42 tok/s end-to-end on the runner, support identical | exact |
+| Exact head matvec, cached float64 GEMM | 25.7 ms vs int64's 99.5 ms (runner), bit-exact | wins, 3.87x |
 
 What the certificate buys is exactness, not throughput: the support is provably right, and the price is stated above.
 
