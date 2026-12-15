@@ -111,6 +111,36 @@ jobs:
           mkdir -p bench-results/real
           python benchmarks/generate_real.py --tokens 8 --json bench-results/real/generate_real.json | tee bench-results/real/generate_real.txt
 
+      - name: batched certificate (per-token cost vs B)
+        if: inputs.real_model
+        timeout-minutes: 120
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/batch_cert.py --batch 1 8 32 --reps 1 | tee bench-results/real/batch_cert.txt
+
+      - name: center ball vs exact box on the real head
+        if: inputs.real_model
+        timeout-minutes: 120
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/centers_real.py --prompts 1 | tee bench-results/real/centers_real.txt
+
+      - name: exact sampler law on a real head distribution
+        if: inputs.real_model
+        timeout-minutes: 120
+        run: |
+          mkdir -p bench-results/real
+          python benchmarks/sampler_real.py --draws 200000 | tee bench-results/real/sampler_real.txt
+
+      - name: GGUF head (real quantized head)
+        if: inputs.real_model
+        timeout-minutes: 60
+        run: |
+          mkdir -p bench-results/real
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct'); snapshot_download('Qwen/Qwen2.5-0.5B-Instruct-GGUF', allow_patterns=['*q4_k_m.gguf'])"
+          G=$(python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('Qwen/Qwen2.5-0.5B-Instruct-GGUF','qwen2.5-0.5b-instruct-q4_k_m.gguf'))")
+          python benchmarks/gguf_head.py --gguf "$G" --hf Qwen/Qwen2.5-0.5B-Instruct | tee bench-results/real/gguf_head.txt
+
       - name: summary
         run: |
           {

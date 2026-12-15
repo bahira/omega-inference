@@ -25,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from omega_inference.core import certified_topk  # noqa: E402
 
 HS, WS, D, K = 2 ** 9, 2 ** 11, 1, 8
-GGUF_DEFAULT = (Path.home() / ".cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct-GGUF"
-                / "snapshots/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf")
+GGUF_DEFAULT = next(iter(sorted((Path.home() / ".cache/huggingface/hub").glob(
+    "models--Qwen--Qwen2.5-0.5B-Instruct-GGUF/snapshots/*/*q4_k_m.gguf"))), None)
 
 _SZ = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 
@@ -97,9 +97,11 @@ def read_gguf(path, want):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gguf", default=str(GGUF_DEFAULT))
+    ap.add_argument("--gguf", default=str(GGUF_DEFAULT) if GGUF_DEFAULT else None)
     ap.add_argument("--hf", default="Qwen/Qwen2.5-0.5B-Instruct")
     a = ap.parse_args()
+    if not a.gguf:
+        ap.error("no GGUF found in the cache: pass --gguf path")
 
     t = read_gguf(a.gguf, ["output.weight"])["output.weight"]
     Wq, bq0 = t, None
