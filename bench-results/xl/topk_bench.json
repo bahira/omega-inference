@@ -1,0 +1,50 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "prompt": "The capital of France is",
+  "V": 151936,
+  "H": 896,
+  "K": 8,
+  "rows": [
+    {
+      "k": 1,
+      "xl_ms": 1.2078,
+      "python_ms": 285.2,
+      "speedup": 236.1,
+      "excluded": 151935,
+      "v": 18666632,
+      "i": 12095
+    },
+    {
+      "k": 10,
+      "xl_ms": 1.208,
+      "python_ms": 298.7,
+      "speedup": 247.3,
+      "excluded": 151925,
+      "v": 15662775,
+      "i": 1447
+    },
+    {
+      "k": 100,
+      "xl_ms": 1.2195,
+      "python_ms": 297.6,
+      "speedup": 244.0,
+      "excluded": 151828,
+      "v": 11676037,
+      "i": 825
+    }
+  ],
+  "loop": {
+    "k": 10,
+    "xl_ms": 10.2139,
+    "python_s": 0.13,
+    "count": 8,
+    "status": 1,
+    "alive": 10
+  },
+  "head": {
+    "k": 10,
+    "xl_ms": 120.7251,
+    "python_ms": 125.8,
+    "count": 8
+  }
+}

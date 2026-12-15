@@ -7,13 +7,13 @@
       "Sx": 512,
       "proven": true,
       "winner": 12095,
-      "tightest_gap": 2093445,
+      "tightest_gap": 2093315,
       "identical": true,
       "z_exact": true,
-      "headprover_ms": 161.5,
-      "c_avx2_ms": 37.4,
-      "c_plain_ms": 38.4,
-      "dense_ms": 29.99
+      "headprover_ms": 135.5,
+      "c_avx2_ms": 35.6,
+      "c_plain_ms": 36.0,
+      "dense_ms": 28.69
     },
     {
       "scale": 16777216,
@@ -21,13 +21,13 @@
       "Sx": 1024,
       "proven": true,
       "winner": 12095,
-      "tightest_gap": 12609604,
+      "tightest_gap": 12609465,
       "identical": true,
       "z_exact": true,
-      "headprover_ms": 165.7,
-      "c_avx2_ms": 38.2,
-      "c_plain_ms": 37.7,
-      "dense_ms": 29.99
+      "headprover_ms": 134.4,
+      "c_avx2_ms": 36.3,
+      "c_plain_ms": 35.8,
+      "dense_ms": 28.69
     }
   ]
 }

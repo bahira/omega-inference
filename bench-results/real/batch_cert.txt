@@ -1,6 +1,6 @@
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | 8 real hidden states
    B  matvec ms  bookkeep ms  total ms  ms/token   per-token vs B=1
-   1      113.6         33.1     146.7     146.7              1.00x
-   8      957.6        227.4    1185.0     148.1              0.99x
-  32     3992.2        905.8    4898.0     153.1              0.96x
+   1       84.2         19.6     103.8     103.8              1.00x
+   8      674.5        151.0     825.5     103.2              1.01x
+  32     2703.7        517.7    3221.4     100.7              1.03x
 per-token cost = (matvec + bookkeeping) / B; the support and shard count of every row equal the single-prompt call (asserted)

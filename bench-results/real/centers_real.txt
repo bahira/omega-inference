@@ -1,5 +1,5 @@
 prompt 'The capital of France is'
-  k=  1 box      evals 0/8       46 ms exact True
-  k=  1 box+ball evals 0/8     1397 ms exact True
-  k= 10 box      evals 8/8     3356 ms exact True
-  k= 10 box+ball evals 8/8    10385 ms exact True
+  k=  1 box      evals 0/8       23 ms exact True
+  k=  1 box+ball evals 0/8     1674 ms exact True
+  k= 10 box      evals 8/8     1203 ms exact True
+  k= 10 box+ball evals 8/8     9660 ms exact True
