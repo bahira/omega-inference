@@ -198,18 +198,44 @@ fn topk_loop_8_151936(lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936]
 // guard of benchmarks/cert_c.py).
 @export
 fn head_topk_8_151936(w: i32[151936][896], hq: i64[896], bq: i64[151936], g: i64[8], ra: i64[8][151936], radius: i64, p: i64[151936], low: i64[151936], up: i64[151936], lo: i64[8][151936], hi: i64[8][151936], zz: i64[8][151936], out: u8[151936], k: usize, res: i64[3]) -> void {
-  let hqsh: i64[112]
-  for kk in 0..8 {
-    let base: usize = kk * 112
-    for j in 0..112 { hqsh[j] = hq[base + j] }
-    for t in 0..151936 {
-      let s: i64 = 0
-      for j in 0..112 {
-        s = s + i64(w[t, base + j]) * hqsh[j]
-      }
-      zz[kk, t] = s
-      lo[kk, t] = s - radius * ra[kk, t]
-      hi[kk, t] = s + radius * ra[kk, t]
+  // t outer so each row of w is read once, in order (the shard-outer version
+  // re-reads the same 545 MB with a 3584-byte stride eight times), and one i64
+  // accumulator per shard so the eight dots are independent: gcc vectorizes
+  // the i32 -> i64 widening multiply. Each accumulator sums the same 112
+  // products in the same j order as before, in i64, so the result is
+  // bit-identical (the caller's i64 contract is unchanged).
+  let acc: i64[8]
+  for t in 0..151936 {
+    let s0: i64 = 0
+    let s1: i64 = 0
+    let s2: i64 = 0
+    let s3: i64 = 0
+    let s4: i64 = 0
+    let s5: i64 = 0
+    let s6: i64 = 0
+    let s7: i64 = 0
+    for j in 0..112 {
+      s0 = s0 + i64(w[t, j]) * hq[j]
+      s1 = s1 + i64(w[t, 112 + j]) * hq[112 + j]
+      s2 = s2 + i64(w[t, 224 + j]) * hq[224 + j]
+      s3 = s3 + i64(w[t, 336 + j]) * hq[336 + j]
+      s4 = s4 + i64(w[t, 448 + j]) * hq[448 + j]
+      s5 = s5 + i64(w[t, 560 + j]) * hq[560 + j]
+      s6 = s6 + i64(w[t, 672 + j]) * hq[672 + j]
+      s7 = s7 + i64(w[t, 784 + j]) * hq[784 + j]
+    }
+    acc[0] = s0
+    acc[1] = s1
+    acc[2] = s2
+    acc[3] = s3
+    acc[4] = s4
+    acc[5] = s5
+    acc[6] = s6
+    acc[7] = s7
+    for q in 0..8 {
+      zz[q, t] = acc[q]
+      lo[q, t] = acc[q] - radius * ra[q, t]
+      hi[q, t] = acc[q] + radius * ra[q, t]
     }
   }
   run_loop(lo, hi, zz, bq, g, p, low, up, out, k, res)
