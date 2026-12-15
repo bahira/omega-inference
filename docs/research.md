@@ -36,6 +36,7 @@ each linked document.
 | 28 | Numpy bookkeeping in certified_topk | int64 arrays under the magnitude guard: 109 s -> 3.8-5.4 s on the real head (20-29x), same support and evaluation count as the pure path (asserted) | [`goal/M24-topk-real.md`](goal/M24-topk-real.md) |
 | 29 | Speculative decoding: does the certificate pay? | no, on a dense head: the magnitude-only lazy verifier evaluates **8/8 shards at every draft token** (the bound never proves the argmax without a shard score), 23.4 s against 2.8 s dense and 7.8 s with exact boxes. A MoE head (one expert per shard) is the shape that would fit; none is runnable here | [`goal/M27-speculative.md`](goal/M27-speculative.md) |
 | 30 | The certified head on a real GGUF head | a minimal GGUF v3 reader extracts `output.weight` (Q8_0) from a llama.cpp quantized file: 0.55% relative L2 vs the transformers lm_head, and the certificate is exact (0 shard evaluations) on it. No float checkpoint needed to build the integer head | [`goal/M28-gguf.md`](goal/M28-gguf.md) |
+| 31 | The batched certificate: per-token cost vs B | one shared int64 GEMM for B hidden states: 5,675 ms/token at B=1, **2,045 at B=8** (2.8x), no further gain at B=32 (2,658) - the matvec saturates and the O(B V log V) bookkeeping catches up. Support and shard count identical to the single call (asserted) | [`goal/M29-batch.md`](goal/M29-batch.md) |
 
 ## Supporting documents
 
