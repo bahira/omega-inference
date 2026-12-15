@@ -418,6 +418,7 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             rad[i]=isqrt(2*sum(max(cs[i][t]-lo[t],hi[t]-cs[i][t])**2 for t in range(n)))
     done=[False]*K; count=0
     np_ok=True
+    pend_lo=pend_hi=None; pend_mag=0  # the live-shard sum, maintained incrementally
     np_lo={}; np_hi={}; np_mag={}
     def ensure_np(i):
         if i not in np_mag:
@@ -448,17 +449,24 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             return len(v)!=n or bool(((v<_np.asarray(lo))|(v>_np.asarray(hi))).any())
         return len(v)!=n or any(not lo[t]<=v[t]<=hi[t] for t in range(n))
     def split():
-        nonlocal np_ok, p
+        nonlocal np_ok, p, pend_lo, pend_hi, pend_mag
         if use_np:
             live=[i for i in range(K) if not done[i] and g[i]]
-            for i in live: ensure_np(i)
-            pmax=int(_np.abs(pn).max())
-            if pmax<2**63 and all(i in np_lo for i in live) and pmax+sum(np_mag[i] for i in live)<=2**63-1:
-                np_ok=True
-                low=pn.copy(); up=pn.copy()
-                for i in live:
-                    low+=np_lo[i]; up+=np_hi[i]
-                return low,up
+            if pend_lo is None:
+                for i in live: ensure_np(i)
+                if all(i in np_lo for i in live):
+                    # the pending sum over the live shards, maintained
+                    # incrementally: a shard is evaluated once, then leaves it
+                    pend_lo=_np.zeros(n,dtype=_np.int64)
+                    pend_hi=_np.zeros(n,dtype=_np.int64)
+                    for i in live:
+                        pend_lo+=np_lo[i]; pend_hi+=np_hi[i]
+                    pend_mag=sum(np_mag[i] for i in live)
+            if pend_lo is not None:
+                pmax=int(_np.abs(pn).max())
+                if pmax<2**63 and pmax+pend_mag<=2**63-1:
+                    np_ok=True
+                    return pn+pend_lo, pn+pend_hi
             # the guard refused: the exact Python path takes over, and p is synced
             # from pn once (it was not updated while the numpy path was running)
             np_ok=False
@@ -495,7 +503,10 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
         lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
         if violates(v,lo,hi): raise ValueError('expert violates bound')
         if use_np and np_ok:
-            pn+=g[i]*_np.asarray(v,dtype=_np.int64); done[i]=True; count+=1; continue
+            pn+=g[i]*_np.asarray(v,dtype=_np.int64)
+            if pend_lo is not None:
+                pend_lo-=np_lo[i]; pend_hi-=np_hi[i]; pend_mag-=np_mag[i]
+            done[i]=True; count+=1; continue
         if use_np:
             # split() already refused the guard and synced p
             use_np=False
