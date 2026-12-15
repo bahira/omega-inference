@@ -4,13 +4,17 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # numpy is optional: the dyadic head works on plain lists
+    np = None
 
 from omega_inference import (certified_topk, certified_topk_dyadic, dequant_head,
                              read_head, write_head)
 
 
 class Tests(unittest.TestCase):
+    @unittest.skipIf(np is None, "numpy is optional")
     def test_roundtrip(self):
         r = random.Random(1)
         V, H = 7, 5
