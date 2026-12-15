@@ -1,0 +1,4 @@
+gguf qwen2.5-0.5b-instruct-q4_k_m.gguf | output.weight (151936, 896) dequantized
+vs transformers lm_head: relative L2 error 0.0055 (Q8 quantization)
+hidden state from Qwen/Qwen2.5-0.5B-Instruct | dense int winner 12095 | float winner 12095 | certified support (12095,) in 0 shard evaluations
+certified head on a real GGUF-quantized head: exact (support contains the dense argmax)
