@@ -7,44 +7,44 @@
   "rows": [
     {
       "k": 1,
-      "xl_ms": 1.2078,
-      "python_ms": 285.2,
-      "speedup": 236.1,
+      "xl_ms": 0.9004,
+      "python_ms": 236.9,
+      "speedup": 263.1,
       "excluded": 151935,
-      "v": 18666632,
+      "v": 18666639,
       "i": 12095
     },
     {
       "k": 10,
-      "xl_ms": 1.208,
-      "python_ms": 298.7,
-      "speedup": 247.3,
+      "xl_ms": 0.9004,
+      "python_ms": 235.6,
+      "speedup": 261.7,
       "excluded": 151925,
-      "v": 15662775,
+      "v": 15662815,
       "i": 1447
     },
     {
       "k": 100,
-      "xl_ms": 1.2195,
-      "python_ms": 297.6,
-      "speedup": 244.0,
+      "xl_ms": 0.9165,
+      "python_ms": 235.2,
+      "speedup": 256.6,
       "excluded": 151828,
-      "v": 11676037,
+      "v": 11676033,
       "i": 825
     }
   ],
   "loop": {
     "k": 10,
-    "xl_ms": 10.2139,
-    "python_s": 0.13,
+    "xl_ms": 8.9644,
+    "python_s": 0.14,
     "count": 8,
     "status": 1,
     "alive": 10
   },
   "head": {
     "k": 10,
-    "xl_ms": 120.7251,
-    "python_ms": 125.8,
+    "xl_ms": 97.6257,
+    "python_ms": 138.1,
     "count": 8
   }
 }

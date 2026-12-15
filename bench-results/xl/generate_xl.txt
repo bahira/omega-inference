@@ -1,0 +1,12 @@
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/topk_pass.xl -> /tmp/xl_dll_x3ng88al/topk_pass.c (3 exported kernels)
+model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | prompt 'The capital of France is' | greedy, 8 tokens
+forward: 63 ms/token (the same for every method)
+float     head     17.2 ms/token -> 12.428 tok/s
+dense_int head    129.4 ms/token -> 5.192 tok/s
+certified head    167.0 ms/token -> 4.343 tok/s
+certified_xl head    152.7 ms/token -> 4.632 tok/s
+certified_head_xl head     98.2 ms/token -> 6.193 tok/s
+text (integer dense, certified identical every step): ' Paris. It is the seat of the'
+text (float head): ' Paris. It is the largest of the' - differs: the quantised head is not the float head
+certified: 0 shard evaluations for 8 tokens
+wrote bench-results/xl/generate_xl.json

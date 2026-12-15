@@ -1,4 +1,4 @@
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | float argmax 12095
-dense float head: 28.69 ms
-S*Sx=2^22: proven True winner 12095 gap 2093315 | identical True | HeadProver 136 ms | C avx2 36 ms | C plain 36 ms | dense 28.7 ms
-S*Sx=2^24: proven True winner 12095 gap 12609465 | identical True | HeadProver 134 ms | C avx2 36 ms | C plain 36 ms | dense 28.7 ms
+dense float head: 31.03 ms
+S*Sx=2^22: proven True winner 12095 gap 2093445 | identical True | HeadProver 178 ms | C avx2 40 ms | C plain 39 ms | dense 31.0 ms
+S*Sx=2^24: proven True winner 12095 gap 12609604 | identical True | HeadProver 168 ms | C avx2 39 ms | C plain 40 ms | dense 31.0 ms

@@ -1,8 +1,8 @@
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | prompt 'The capital of France is' | greedy, 8 tokens
-forward: 100 ms/token (the same for every method)
-float     head     34.9 ms/token -> 7.428 tok/s
-dense_int head     86.3 ms/token -> 5.375 tok/s
-certified head    160.0 ms/token -> 3.850 tok/s
+forward: 63 ms/token (the same for every method)
+float     head     17.3 ms/token -> 12.476 tok/s
+dense_int head    120.6 ms/token -> 5.451 tok/s
+certified head    170.8 ms/token -> 4.281 tok/s
 text (integer dense, certified identical every step): ' Paris. It is the seat of the'
 text (float head): ' Paris. It is the largest of the' - differs: the quantised head is not the float head
 certified: 0 shard evaluations for 8 tokens
