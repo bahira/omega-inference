@@ -14,7 +14,7 @@ not by reading the code.
 | Wheel + sdist | built, `twine check` PASSED, installed in a clean venv and exercised |
 | PyPI | 0.1.0 and 0.2.0 published (https://pypi.org/project/omega-inference/) |
 | GitHub release | v0.2.0 with wheel and sdist attached |
-| Zenodo archive + DOI | https://zenodo.org/records/25132490 (concept DOI 10.5281/zenodo.25119791) |
+| Zenodo archive + DOI | https://zenodo.org/records/25246575 (concept DOI 10.5281/zenodo.25119791) |
 | Docs site | https://bahira.github.io/omega-inference/ |
 | XL kernel experiment | `benchmarks/xl/`, bit-identical to Python, benchmarked (`docs/goal/xl-benchmarks.md`) |
 

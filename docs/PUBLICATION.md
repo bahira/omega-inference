@@ -8,7 +8,7 @@ All public artifacts of omega-inference, verified on 2026-12-12.
 | Release | https://github.com/bahira/omega-inference/releases/tag/v0.1.0 (wheel attached) | published |
 | Release v0.2.0 | https://github.com/bahira/omega-inference/releases/tag/v0.2.0 (wheel attached) | published |
 | Package | https://pypi.org/project/omega-inference/ (`pip install omega-inference`) | published, verified: 0.1.0 and 0.2.0 |
-| Archive + DOI | https://zenodo.org/records/25132490 - **DOI 10.5281/zenodo.25119791** | published (source tarball + wheel, Apache-2.0) |
+| Archive + DOI | https://zenodo.org/records/25246575 - **DOI 10.5281/zenodo.25246575** (concept DOI 10.5281/zenodo.25119791) | published (source tarball + wheel, Apache-2.0) |
 | One-run notebook | https://colab.research.google.com/github/bahira/omega-inference/blob/main/notebooks/colab_t4_full.ipynb | executed on T4 (13/13 cells) |
 | Papers (sources) | `papers/` (Certified Stochastic Inference, Learning to Prove, Vocabulary Horizon) | in repo |
 
