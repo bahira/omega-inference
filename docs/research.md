@@ -37,6 +37,7 @@ each linked document.
 | 29 | Speculative decoding: does the certificate pay? | no, on a dense head: the magnitude-only lazy verifier evaluates **8/8 shards at every draft token** (the bound never proves the argmax without a shard score), 23.4 s against 2.8 s dense and 7.8 s with exact boxes. A MoE head (one expert per shard) is the shape that would fit; none is runnable here | [`goal/M27-speculative.md`](goal/M27-speculative.md) |
 | 30 | The certified head on a real GGUF head | a minimal GGUF v3 reader extracts `output.weight` (Q8_0) from a llama.cpp quantized file: 0.55% relative L2 vs the transformers lm_head, and the certificate is exact (0 shard evaluations) on it. No float checkpoint needed to build the integer head | [`goal/M28-gguf.md`](goal/M28-gguf.md) |
 | 31 | The batched certificate: per-token cost vs B | one shared int64 GEMM for B hidden states: 5,675 ms/token at B=1, **2,045 at B=8** (2.8x), no further gain at B=32 (2,658) - the matvec saturates and the O(B V log V) bookkeeping catches up. Support and shard count identical to the single call (asserted) | [`goal/M29-batch.md`](goal/M29-batch.md) |
+| 32 | Center ball vs exact box in certified_topk | no shard gained: 0/8 and 8/8 with or without the ball, at 9-22x the time (27 s vs 3.1 s at k=1, 526 s vs 23.9 s at k=10). The geometry does not buy skipping on a dense head | [`goal/M30-centers.md`](goal/M30-centers.md) |
 
 ## Supporting documents
 
