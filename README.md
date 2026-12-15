@@ -5,7 +5,7 @@
 [![benchmarks](https://github.com/bahira/omega-inference/actions/workflows/benchmarks.yml/badge.svg)](https://github.com/bahira/omega-inference/actions/workflows/benchmarks.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-17%20pass-brightgreen.svg)](tests/test_core.py)
+[![tests](https://img.shields.io/badge/tests-23%20pass-brightgreen.svg)](tests/test_core.py)
 
 Research preview. Reference implementations of **exact integer decision certificates**, **bounded ensemble early stopping**, and **adaptive categorical sampling** - with machine-checkable guarantees instead of empirical speed claims. No claim of production LLM acceleration; native kernels and historical benchmarks are separate research artifacts.
 
@@ -15,7 +15,7 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 
 | Metric | Value |
 |---|---|
-| Unit tests | **17**, all pass |
+| Unit tests | **23**, all pass |
 | Reproducibility manifest (docs vs raw CI output) | **19/19** |
 | Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 of 8** shard evaluations |
 | Certified top-k on the same head (k = 1 / 10 / 100) | exact, **22 ms** / 3.2 s / 2.4 s (runner) |
@@ -26,7 +26,7 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 
 ## What's inside
 
-Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers throughout; if [`numpy`](https://numpy.org) is installed, the margin table takes an exact int64 fast path (guarded by an overflow check, identical results, ~20-44x faster). Five public algorithms in [`src/omega_inference/core.py`](src/omega_inference/core.py):
+Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers throughout; if [`numpy`](https://numpy.org) is installed, the margin table takes an exact int64 fast path (guarded by an overflow check, identical results, ~20-44x faster). The public API in [`src/omega_inference/`](src/omega_inference/):
 
 | API | What it guarantees |
 |---|---|
