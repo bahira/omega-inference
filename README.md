@@ -7,6 +7,10 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-23%20pass-brightgreen.svg)](tests/test_core.py)
 
+<p align="center">
+ <img src="docs/readme-hero.svg" alt="omega-inference: measured results" width="100%">
+</p>
+
 Research preview. Reference implementations of **exact integer decision certificates**, **bounded ensemble early stopping**, and **adaptive categorical sampling** - with machine-checkable guarantees instead of empirical speed claims. No claim of production LLM acceleration; native kernels and historical benchmarks are separate research artifacts.
 
 ## Dashboard
