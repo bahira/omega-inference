@@ -1,0 +1,43 @@
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table.xl -> /tmp/xl_bench_8r1l7_45/margin_table.c (6 exported kernels)
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table_i128.xl -> /tmp/xl_bench_8r1l7_45/margin_table_i128.c (1 exported kernels)
+OK xl_case_128_64.txt: d=128 C=64 winner=-1 table identical (64x64)
+OK xl_case_256_128.txt: d=256 C=128 winner=-1 table identical (128x128)
+OK xl_case_64_32.txt: d=64 C=32 winner=-1 table identical (32x32)
+OK xl_acquire_128_64.txt: d=128 C=64 fixed: reads=122 winner=37 identical
+OK xl_acquire_128_64.txt: d=128 C=64 impact: reads=122 winner=37 identical
+OK xl_acquire_128_64.txt: d=128 C=64 greedy: reads=113 winner=37 identical
+OK xl_acquire_64_32.txt: d=64 C=32 fixed: reads=62 winner=19 identical
+OK xl_acquire_64_32.txt: d=64 C=32 impact: reads=61 winner=19 identical
+OK xl_acquire_64_32.txt: d=64 C=32 greedy: reads=56 winner=19 identical
+OK xl_sampler.txt: 64 draws identical (index and weight reads)
+OK xl_i128.txt: d=64 C=32 winner=-1 128-bit table identical (max |T| = 1.205e+20)
+
+XL build in /tmp/xl_bench_8r1l7_45
+certify (full margin table + winner)
+| d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
+|---|---:|---:|---:|---:|---:|---:|
+| 64 | 32 | 3.82 ms | 0.59 ms | 0.0213 ms | 179.6x | 27.8x |
+| 128 | 64 | 29.50 ms | 2.25 ms | 0.1719 ms | 171.6x | 13.1x |
+| 256 | 128 | 225.17 ms | 15.52 ms | 1.3635 ms | 165.1x | 11.4x |
+
+acquire (adaptive reads until certified)
+| d | C | strategy | Python reads | XL reads | Python | XL | XL vs Python |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 64 | 32 | fixed | 62 | 62 | 10.61 ms | 0.1269 ms | 83.6x |
+| 64 | 32 | impact | 61 | 61 | 12.31 ms | 0.1199 ms | 102.7x |
+| 64 | 32 | greedy | 56 | 56 | 14.43 ms | 0.1189 ms | 121.4x |
+| 128 | 64 | fixed | 122 | 122 | 74.88 ms | 1.4325 ms | 52.3x |
+| 128 | 64 | impact | 122 | 122 | 91.96 ms | 1.4576 ms | 63.1x |
+| 128 | 64 | greedy | 113 | 113 | 104.15 ms | 1.4249 ms | 73.1x |
+
+sampler (exact envelope draws, n=64, cap=64, same 64 draws)
+| n | Python | XL | XL vs Python |
+|---:|---:|---:|---:|
+| 64 | 113433 draws/s | 19607843 draws/s | 172.9x |
+
+128-bit integer table (hand-written I128, weights scaled by 2^59: the i64 table overflows)
+| d | C | i64 table | I128 table | cost |
+|---:|---:|---:|---:|---:|
+| 64 | 32 | 0.0213 ms | 0.1165 ms | 5.5x slower |
+
+wrote bench-results/xl/run_xl_bench.json

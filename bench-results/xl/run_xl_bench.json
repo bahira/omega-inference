@@ -1,0 +1,149 @@
+{
+  "xl": [
+    {
+      "kind": "certify",
+      "d": 64,
+      "C": 32,
+      "median_ms": 0.0213,
+      "mismatch": 0,
+      "winner": -1
+    },
+    {
+      "kind": "certify",
+      "d": 128,
+      "C": 64,
+      "median_ms": 0.1719,
+      "mismatch": 0,
+      "winner": -1
+    },
+    {
+      "kind": "certify",
+      "d": 256,
+      "C": 128,
+      "median_ms": 1.3635,
+      "mismatch": 0,
+      "winner": -1
+    },
+    {
+      "kind": "acquire",
+      "d": 64,
+      "C": 32,
+      "strategy": 0,
+      "median_ms": 0.1269,
+      "reads": 62,
+      "winner": 19
+    },
+    {
+      "kind": "acquire",
+      "d": 64,
+      "C": 32,
+      "strategy": 1,
+      "median_ms": 0.1199,
+      "reads": 61,
+      "winner": 19
+    },
+    {
+      "kind": "acquire",
+      "d": 64,
+      "C": 32,
+      "strategy": 2,
+      "median_ms": 0.1189,
+      "reads": 56,
+      "winner": 19
+    },
+    {
+      "kind": "acquire",
+      "d": 128,
+      "C": 64,
+      "strategy": 0,
+      "median_ms": 1.4325,
+      "reads": 122,
+      "winner": 37
+    },
+    {
+      "kind": "acquire",
+      "d": 128,
+      "C": 64,
+      "strategy": 1,
+      "median_ms": 1.4576,
+      "reads": 122,
+      "winner": 37
+    },
+    {
+      "kind": "acquire",
+      "d": 128,
+      "C": 64,
+      "strategy": 2,
+      "median_ms": 1.4249,
+      "reads": 113,
+      "winner": 37
+    },
+    {
+      "kind": "sampler",
+      "n": 64,
+      "draws": 64,
+      "cap": 64,
+      "median_ms_per_draw": 5.1e-05,
+      "draws_per_s": 19714153
+    },
+    {
+      "kind": "i128",
+      "d": 64,
+      "C": 32,
+      "median_ms": 0.1165,
+      "winner": -1
+    }
+  ],
+  "python": {
+    "certify": {
+      "64x32": {
+        "pure_ms": 3.8247,
+        "numpy_ms": 0.5927
+      },
+      "128x64": {
+        "pure_ms": 29.4981,
+        "numpy_ms": 2.2512
+      },
+      "256x128": {
+        "pure_ms": 225.173,
+        "numpy_ms": 15.5163
+      }
+    },
+    "acquire": {
+      "64x32:fixed": {
+        "ms": 10.6074,
+        "reads": 62
+      },
+      "64x32:impact": {
+        "ms": 12.309,
+        "reads": 61
+      },
+      "64x32:greedy": {
+        "ms": 14.4289,
+        "reads": 56
+      },
+      "128x64:fixed": {
+        "ms": 74.8821,
+        "reads": 122
+      },
+      "128x64:impact": {
+        "ms": 91.9624,
+        "reads": 122
+      },
+      "128x64:greedy": {
+        "ms": 104.147,
+        "reads": 113
+      }
+    },
+    "sampler": {
+      "draws_per_s": 113433
+    }
+  },
+  "i128": {
+    "d": 64,
+    "C": 32,
+    "xl_i64_ms": 0.0213,
+    "xl_i128_ms": 0.1165,
+    "cost_vs_i64": 5.47
+  }
+}
