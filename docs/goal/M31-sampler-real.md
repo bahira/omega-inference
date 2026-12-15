@@ -20,9 +20,10 @@ The law is exact on a real head distribution: the observed block frequencies are
 consistent with the integer-weight law under both thresholds (the same result
 the synthetic test gives).
 
-Scaling limit found while running it: `envelope_sample` rebuilds the envelope CDF
-over the whole support on every draw (and every rejection), so the cost is
-O(draws x V x rejections). At 200,000 draws on 151,936 tokens it did not finish in
-an hour; 20,000 draws is what is feasible. The exact sampler is correct, but a
-real-scale chi-square needs a sampler whose envelope CDF is built once (or a
-page-level envelope), which is the next lever if this path matters.
+Scaling found while running it: `envelope_sample` rebuilds the envelope CDF
+over the whole support on every draw (and every rejection), so the cost was
+O(draws x V x rejections) - 200,000 draws on 151,936 tokens did not finish in
+an hour. `EnvelopeSampler` (same class, exported) builds the CDF and the weight
+cache once: the same 20,000 draws now take **46 s** locally, with the identical
+chi2 (14.7) - the RNG stream is unchanged, only the cost. 200,000 draws become
+feasible (~8 min) if a finer test is wanted.

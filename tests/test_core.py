@@ -94,6 +94,17 @@ class Tests(unittest.TestCase):
   for _ in range(30000):
    j,n=envelope_sample([0]*3,[8]*3,w.__getitem__,rng=r.randrange,cap=2);counts[j]+=1
   for c,v in zip(counts,w):self.assertLess(abs(c/30000-v/10),.015)
+ def test_envelope_sampler_shared(self):
+  # the class must draw exactly what the one-shot function draws from the same
+  # RNG stream: sharing the CDF and cache changes the cost, never the law
+  w=[1,3,6]
+  for seed in range(20):
+   r1=random.Random(seed); r2=random.Random(seed)
+   s=EnvelopeSampler([0]*3,[8]*3,w.__getitem__,cap=2)
+   for _ in range(50):
+    a,_=envelope_sample([0]*3,[8]*3,w.__getitem__,rng=r1.randrange,cap=2)
+    b,_=s.draw(r2.randrange)
+    self.assertEqual(a,b)
  def test_invalid(self):
   with self.assertRaises(ValueError): AffineModel([[1]],[0],[2],[1])
   with self.assertRaises(ValueError): expert_argmax([1],[lambda:[10,0]],1,[0,0])

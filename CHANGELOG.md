@@ -7,6 +7,10 @@ All notable changes to omega-inference. This project follows
 ## [Unreleased]
 
 ### Added
+- `EnvelopeSampler`: `envelope_sample` with the O(V) setup (envelope CDF,
+  weight cache) built once, so N draws cost one CDF build instead of N - the
+  exact same law and RNG stream per draw (a real-scale chi-square on 151936
+  tokens was infeasible without it).
 - `certified_topk(gates, experts, radius, offsets, k, boxes=..., centers=...)`:
   a support of `k` tokens that provably contains the true top-k under the same
   bounds as `expert_argmax` (the certificate for beam search / sampling), with

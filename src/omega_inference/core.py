@@ -507,31 +507,42 @@ def cdf_cert(lo,hi,j,u,M):
     if min(l)<0 or not 0<=j<len(l) or not 0<=u<M: raise ValueError('invalid CDF')
     return u*(sum(l[j:])) >= (M-u)*sum(h[:j]) and (M-u)*sum(l[:j+1])>u*sum(h[j+1:])
 
+class EnvelopeSampler:
+    """envelope_sample with the O(V) setup (envelope CDF, weight cache) built once.
+
+    Each draw follows the exact same algorithm and consumes the same RNG stream
+    as envelope_sample, so N draws cost one CDF build instead of N - the reason
+    a real-scale chi-square (200k draws on 151936 tokens) was infeasible."""
+
+    def __init__(self,lower,upper,evaluate,*,cap=128):
+        self.l,self.h=bounds(lower,upper); self.cap=index(cap)
+        if min(self.l)<0 or sum(self.h)<=0 or self.cap<0: raise ValueError('invalid envelope')
+        self.cum=list(accumulate(self.h)); self.cache={}; self.evaluate=evaluate
+
+    def _w(self,i):
+        w=self.cache.get(i)
+        if w is None:
+            w=index(self.evaluate(i))
+            if not self.l[i]<=w<=self.h[i]: raise ValueError('weight violates envelope')
+            self.cache[i]=w
+        return w
+
+    def draw(self,rng=randbelow):
+        l,h,cum,cap=self.l,self.h,self.cum,self.cap
+        for _ in range(cap):
+            j=bisect_right(cum,rng(cum[-1])); t=rng(h[j])
+            if t<l[j]: return j,len(self.cache)
+            if t<self._w(j): return j,len(self.cache)
+        c=list(accumulate(self._w(i) for i in range(len(l))))
+        if c[-1]<=0: raise ValueError('zero target mass')
+        return bisect_right(c,rng(c[-1])),len(self.cache)
+
 def envelope_sample(lower,upper,evaluate,*,rng=randbelow,cap=128):
     """Exact categorical law under ideal uniform integer RNG, fixed truthful bounds,
-    and a deterministic weight callback. Cap triggers a fresh dense draw."""
-    l,h=bounds(lower,upper); cap=index(cap)
-    if min(l)<0 or sum(h)<=0 or cap<0: raise ValueError('invalid envelope')
-    cum=list(accumulate(h)); cache={}; get=cache.get
-    for _ in range(cap):
-        j=bisect_right(cum,rng(cum[-1])); t=rng(h[j])
-        if t<l[j]: return j,len(cache)
-        w=get(j)
-        if w is None:
-            w=index(evaluate(j))
-            if not l[j]<=w<=h[j]: raise ValueError('weight violates envelope')
-            cache[j]=w
-        if t<w: return j,len(cache)
-    def full(i):
-        w=get(i)
-        if w is None:
-            w=index(evaluate(i))
-            if not l[i]<=w<=h[i]: raise ValueError('weight violates envelope')
-            cache[i]=w
-        return w
-    c=list(accumulate(full(i) for i in range(len(l))))
-    if c[-1]<=0: raise ValueError('zero target mass')
-    return bisect_right(c,rng(c[-1])),len(cache)
+    and a deterministic weight callback. Cap triggers a fresh dense draw.
+
+    One draw; use EnvelopeSampler to share the envelope CDF across many draws."""
+    return EnvelopeSampler(lower,upper,evaluate,cap=cap).draw(rng)
 
 def support_cert(lower,upper,support,*,k=None,p=None):
     """Sufficient certificate for top-k or rational top-p support of positive integer weights.

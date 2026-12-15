@@ -24,7 +24,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from omega_inference import envelope_sample  # noqa: E402
+from omega_inference import EnvelopeSampler  # noqa: E402
 
 MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPT = "The capital of France is"
@@ -69,8 +69,9 @@ def main():
     def evaluate(i):
         return wl[i]
 
+    s = EnvelopeSampler(lower, env, evaluate, cap=64)
     for _ in range(a.draws):
-        j, _ = envelope_sample(lower, env, evaluate, rng=rng.randrange, cap=64)
+        j, _ = s.draw(rng.randrange)
         counts[j // BLOCK] += 1
 
     chi2 = float(((counts - exp) ** 2 / exp).sum())

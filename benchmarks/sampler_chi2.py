@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from omega_inference import envelope_sample  # noqa: E402
+from omega_inference import EnvelopeSampler  # noqa: E402
 
 W = [1, 3, 6, 2, 5, 4]
 H = [2 * w for w in W]  # envelope strictly above the weights: acceptance ~ 0.5
@@ -27,8 +27,9 @@ total = sum(W)
 def run(cap, seed):
     rng = random.Random(seed)
     counts = [0] * len(W)
+    s = EnvelopeSampler([0] * len(W), H, W.__getitem__, cap=cap)
     for _ in range(N):
-        j, _ = envelope_sample([0] * len(W), H, W.__getitem__, rng=rng.randrange, cap=cap)
+        j, _ = s.draw(rng.randrange)
         counts[j] += 1
     exp = [N * w / total for w in W]
     chi2 = sum((c - e) ** 2 / e for c, e in zip(counts, exp))
