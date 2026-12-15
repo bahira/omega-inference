@@ -52,10 +52,11 @@ def main():
         dense = np.argsort(-z, kind="stable")[:100]
         experts = [lambda k=k: hq[k * Hs:(k + 1) * Hs] @ np.ascontiguousarray(wq[:, k * Hs:(k + 1) * Hs].T) for k in range(K)]
         bx = [(lo[k], hi[k]) for k in range(K)]
-        centers = [(lo[k] + hi[k]) // 2 for k in range(K)]
+        # no centers: M30 measured that the ball bound skips nothing the box does
+        # not already skip, and it disables the numpy bookkeeping path
         for kk in (1, 10, 100):
             t0 = time.perf_counter()
-            sup, cnt = certified_topk([1] * K, experts, 0, bq, kk, boxes=bx, centers=centers)
+            sup, cnt = certified_topk([1] * K, experts, 0, bq, kk, boxes=bx)
             ms = 1000 * (time.perf_counter() - t0)
             ok = set(dense[:kk]) <= set(sup)
             print(f"prompt {t!r} k={kk:3d}: support {len(sup)} evals {cnt}/8 {ms:.0f} ms exact {ok}")

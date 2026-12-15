@@ -38,6 +38,7 @@ each linked document.
 | 30 | The certified head on a real GGUF head | a minimal GGUF v3 reader extracts `output.weight` (Q8_0) from a llama.cpp quantized file: 0.55% relative L2 vs the transformers lm_head, and the certificate is exact (0 shard evaluations) on it. No float checkpoint needed to build the integer head | [`goal/M28-gguf.md`](goal/M28-gguf.md) |
 | 31 | The batched certificate: per-token cost vs B | GitHub runner: 106.1 ms/token at B=1, 96.5 at B=8 (1.10x), 93.2 at B=32 (1.14x) - the weight stream is NOT shared because numpy's integer matmul is not a blocked BLAS, and the O(B V log V) bookkeeping grows with B. Support and shard count identical to the single call (asserted). An earlier local 2.8x was load noise | [`goal/M29-batch.md`](goal/M29-batch.md) |
 | 32 | Center ball vs exact box in certified_topk | no shard gained: 0/8 and 8/8 with or without the ball, at 6-30x the time (1.3 s vs 43 ms at k=1, 7.4 s vs 1.2 s at k=10, GitHub runner). The geometry does not buy skipping on a dense head | [`goal/M30-centers.md`](goal/M30-centers.md) |
+| 33 | Exact sampler law on a real head | 20,000 draws from the real Qwen head (block-max envelope, df 18): chi2 **14.7** against 28.9 / 42.4 critical values - the exact law holds on a real distribution, not only the synthetic envelope. Scaling limit: O(draws x V) per draw, 200k did not finish in an hour | [`goal/M31-sampler-real.md`](goal/M31-sampler-real.md) |
 
 ## Supporting documents
 

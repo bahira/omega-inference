@@ -339,6 +339,13 @@ def expert_argmax(gates, experts, radius, offsets, boxes=None, centers=None):
         for j in range(n):
             if j!=lead: slack[j]-=bound(i,j,lead)
 
+def _topk_mask(low,up,k):
+    """The k-th best lower bound (ties by lowest index) and the excluded mask."""
+    order=_np.argsort(-low,kind='stable')
+    v,i=low[order[k-1]],int(order[k-1])
+    return v,i,(v>up)|((v==up)&(i<_np.arange(len(low))))
+
+
 def _topk_pass(low, up, k):
     """The k-th best lower bound (ties by lowest index) and the excluded set.
 
@@ -346,9 +353,7 @@ def _topk_pass(low, up, k):
     low[t] > up[j], or low[t] == up[j] and t < j. The k-th best decides for every
     j at once: O(n log n), not O(n^2)."""
     if _np is not None and isinstance(low, _np.ndarray):
-        order=_np.argsort(-low,kind='stable')
-        v,i=low[order[k-1]],int(order[k-1])
-        mask=(v>up)|((v==up)&(i<_np.arange(len(low))))
+        v,i,mask=_topk_mask(low,up,k)
         return v,i,set(_np.flatnonzero(mask).tolist())
     order=sorted(range(len(low)),key=lambda t:(-low[t],t))
     v,i=low[order[k-1]],order[k-1]
@@ -375,6 +380,11 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
     # numpy bookkeeping only when every bound is an exact box (no center ball) and
     # the sum of magnitudes is proven to fit int64 - otherwise the pure path runs.
     use_np=_np is not None and boxes is not None and centers is None
+    # the loop body keeps p as an int64 array on the numpy path: the list<->array
+    # conversions of a real head (V = 151936) were most of the certified time.
+    # Offsets beyond int64 simply keep the exact Python path.
+    try: pn=_np.asarray(p,dtype=_np.int64) if use_np else None
+    except OverflowError: use_np=False; pn=None
     if boxes is None: bx=[None]*K
     else:
         bx=[]
@@ -402,6 +412,7 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             cg[i]=[gi*cs[i][t] for t in range(n)]
             rad[i]=isqrt(2*sum(max(cs[i][t]-lo[t],hi[t]-cs[i][t])**2 for t in range(n)))
     done=[False]*K; count=0
+    np_ok=True
     np_lo={}; np_hi={}; np_mag={}
     def ensure_np(i):
         if i not in np_mag:
@@ -432,32 +443,43 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             return len(v)!=n or bool(((v<_np.asarray(lo))|(v>_np.asarray(hi))).any())
         return len(v)!=n or any(not lo[t]<=v[t]<=hi[t] for t in range(n))
     def split():
+        nonlocal np_ok, p
         if use_np:
             live=[i for i in range(K) if not done[i] and g[i]]
             for i in live: ensure_np(i)
-            pmax=max(map(abs,p))
+            pmax=int(_np.abs(pn).max())
             if pmax<2**63 and all(i in np_lo for i in live) and pmax+sum(np_mag[i] for i in live)<=2**63-1:
-                pa=_np.asarray(p,dtype=_np.int64)
-                low=pa.copy(); up=pa.copy()
+                np_ok=True
+                low=pn.copy(); up=pn.copy()
                 for i in live:
                     low+=np_lo[i]; up+=np_hi[i]
                 return low,up
+            # the guard refused: the exact Python path takes over, and p is synced
+            # from pn once (it was not updated while the numpy path was running)
+            np_ok=False
+            p=list(ints(pn))
         low=[p[t]+sum(lo_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
         up=[p[t]+sum(hi_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
         return low,up
     while True:
         low,up=split()
-        v,i,out=_topk_pass(low,up,k)
-        alive=[t for t in range(n) if t not in out]
+        if use_np:
+            v,i,mask=_topk_mask(low,up,k)
+            n_alive=n-int(mask.sum())
+        else:
+            v,i,out=_topk_pass(low,up,k)
+            alive=[t for t in range(n) if t not in out]
+            n_alive=len(alive)
         if all(done[i] or not g[i] for i in range(K)):
             # every useful expert is exact: the support is the true top-k
-            order=(_np.argsort(-_np.asarray(p,dtype=_np.int64),kind='stable').tolist()
-                   if use_np and max(map(abs,p))<2**63 else sorted(range(n),key=lambda t:(-p[t],t)))
+            order=(_np.argsort(-pn,kind='stable').tolist()
+                   if use_np and int(_np.abs(pn).max())<2**63 else sorted(range(n),key=lambda t:(-p[t],t)))
             return tuple(sorted(order[:k])),count
-        if len(alive)<=k:
+        if n_alive<=k:
             # an excluded token has k rivals proven above it, so it is not in the
             # top-k: the alive set always contains it, and len(alive) <= k means
             # alive is exactly the top-k
+            if use_np: return tuple(sorted(_np.flatnonzero(~mask).tolist())),count
             return tuple(sorted(alive)),count
         cand=[i for i in range(K) if not done[i] and g[i]]
         if use_np and all(i in np_lo for i in cand):
@@ -467,6 +489,11 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
         v=fs[i]()
         lo,hi=bx[i] if bx[i] is not None else ((-r,)*n,(r,)*n)
         if violates(v,lo,hi): raise ValueError('expert violates bound')
+        if use_np and np_ok:
+            pn+=g[i]*_np.asarray(v,dtype=_np.int64); done[i]=True; count+=1; continue
+        if use_np:
+            # split() already refused the guard and synced p
+            use_np=False
         v=ints(v)
         p=[x+g[i]*y for x,y in zip(p,v)]; done[i]=True; count+=1
 def cdf_cert(lo,hi,j,u,M):

@@ -56,6 +56,14 @@ jobs:
           mkdir -p bench-results
           python benchmarks/freivalds_verify.py > bench-results/freivalds_verify.txt
 
+      # Speed breakdown of the certified numpy path on a small synthetic head:
+      # seconds to run, so every push gives the dense / split / pass / certified
+      # shares and a regression there is visible immediately.
+      - name: certified speed breakdown (small head)
+        run: |
+          mkdir -p bench-results
+          python benchmarks/speed_small.py --json bench-results/speed_small.json
+
       # Every headline a doc cites, checked against the committed raw output.
       - name: reproducibility manifest
         run: |
@@ -133,7 +141,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p bench-results/real
-          python benchmarks/sampler_real.py --draws 200000 | tee bench-results/real/sampler_real.txt
+          python benchmarks/sampler_real.py | tee bench-results/real/sampler_real.txt
 
       - name: GGUF head (real quantized head)
         if: inputs.real_model

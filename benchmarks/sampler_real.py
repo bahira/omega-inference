@@ -12,7 +12,7 @@ expected block masses (df = blocks - 1, Wilson-Hilferty critical values).
 The draw itself is over all 151,936 tokens; only the chi-square bins are blocks,
 because a per-token chi-square would need millions of draws to be populated.
 
-Usage: python benchmarks/sampler_real.py [--draws 200000]
+Usage: python benchmarks/sampler_real.py [--draws 20000]
 """
 import argparse
 import random
@@ -29,12 +29,14 @@ from omega_inference import envelope_sample  # noqa: E402
 MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPT = "The capital of France is"
 HS, WS = 2 ** 9, 2 ** 11
-BLOCK = 1024
+BLOCK = 8192
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--draws", type=int, default=200_000)
+    # O(draws * V) in pure Python (envelope_sample rebuilds the envelope CDF per
+    # draw), so 200k draws on a 151,936-token head is not feasible: this size is.
+    ap.add_argument("--draws", type=int, default=20_000)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(MODEL, local_files_only=True)
