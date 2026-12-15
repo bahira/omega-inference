@@ -28,19 +28,21 @@ GitHub runner (`bench-results/speed_small.json`):
 
 | piece | ms |
 |---|---:|
-| dense argmax (the reference) | 0.96 |
-| boxes | 2.07 |
-| split | 0.09 |
-| _topk_pass (k = 1) | 1.23 |
-| certified_topk k = 1 (7 evals) | **12.56** |
-| certified_topk k = 10 (8 evals) | **14.08** |
+| dense argmax (the reference) | 0.97 |
+| boxes | 2.04 |
+| split | 0.07 |
+| _topk_pass (k = 1) | 0.35 |
+| certified_topk k = 1 (7 evals) | **5.19** |
+| certified_topk k = 10 (8 evals) | **14.15** |
 
-Before the change the same script measured 277 ms for `certified_topk` on this
-machine (the pieces summed to ~25 ms - the difference was the list<->array
-bookkeeping). After: 50-70 ms locally, 12.6-14.1 ms on the runner.
+(Latest runner run, with the incremental split; an earlier runner run without
+it: 12.56 / 14.08 ms.) Before the first change the same script measured 277 ms
+for `certified_topk` on this machine (the pieces summed to ~25 ms - the
+difference was the list<->array bookkeeping).
 
 Real head (`bench-results/real/topk_real.txt`, runner): certified top-k in
-1.3 s / 7.4 s / 6.4 s for k = 1 / 10 / 100, exact in every case.
+22 ms / 3.2 s / 2.4 s for k = 1 / 10 / 100, exact in every case - k = 1 fell
+from 1289 ms with the argmax fast path (it does no shard evaluation).
 
 ## Residual
 

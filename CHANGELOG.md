@@ -48,7 +48,9 @@ All notable changes to omega-inference. This project follows
   from 277 ms to 12.6 ms on the runner (M32).
 - The XL whole-head kernel reads each row of the weights once (token-outer loop,
   eight independent i64 accumulators, gcc vectorizes the widening multiply):
-  487 -> 220 ms, bit-identical by construction (asserted).
+  487 -> 220 ms, bit-identical by construction (asserted). In real generation
+  on the runner the XL certified head decodes 6.19 tok/s against the dense
+  integer head's 5.19 and the Python certified head's 4.34.
 - `envelope_sample` on the real head: 20k draws went from a 1 h timeout to 46 s
   with `EnvelopeSampler`; 200k draws now run in 138 s.
 

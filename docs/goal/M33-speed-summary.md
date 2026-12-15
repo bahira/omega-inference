@@ -8,10 +8,10 @@ per-experiment docs hold the raw outputs.
 
 | lever | before | after | factor | source |
 |---|---:|---:|---:|---|
-| certified_topk numpy path, int64 end to end (small head, runner) | 277 ms | 12.6-14.1 ms | ~20x | M32 |
+| certified_topk numpy path, int64 end to end (small head, runner) | 277 ms | 5.2-14.2 ms | ~20x | M32 |
 | _topk_mask at k=1: argmax instead of a sort | O(n log n) | O(n) | - | M32 |
-| XL pass kernel (runner) | 285-299 ms (Python) | **1.21 ms** | 236-247x | xl-benchmarks |
-| XL certified loop (runner) | 0.1 s (Python) | **10.2 ms** (97.9 tok/s) | 13x | xl-benchmarks |
+| XL pass kernel (runner) | 235-237 ms (Python) | **0.90 ms** | 257-263x | xl-benchmarks |
+| XL certified loop (runner) | 0.1 s (Python) | **9.0 ms** (111.6 tok/s) | 16x | xl-benchmarks |
 | XL whole head, loop interchange (local) | 487 ms | **220 ms** | 2.2x | xl-benchmarks |
 | real-head sampler, 20k draws | 1 h timeout | **46 s** | >78x | M31 |
 | real-head sampler, 200k draws | infeasible | **138 s** (chi2 18.7) | - | M31 |
@@ -22,11 +22,14 @@ per-experiment docs hold the raw outputs.
 
 | method | head ms/token | tok/s |
 |---|---:|---:|
-| float head | 17.1 | **12.73** |
-| dense int head | 120.1 | **5.51** |
-| certified Python+numpy | 245.4 | **3.26** |
-| XL certified loop (head only) | 10.2 | 97.9 |
-| XL whole head, local, loaded machine | 335.9 | 1.070 |
+| float head | 17.2 | **12.43** |
+| XL whole certified head | 98.2 | **6.19** |
+| dense int head | 129.4 | **5.19** |
+| XL certified loop (head only) | 9.0 | 111.6 |
+| certified Python+numpy | 167.0 | **4.34** |
+
+(GitHub runner, latest run; earlier runs swing 2-3x but keep the ordering,
+except that the XL head now beats the dense integer one.)
 
 ## Is 10x end-to-end reachable from the head?
 

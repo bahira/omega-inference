@@ -87,15 +87,17 @@ The loop is exact by the same check as the pass: `run_topk_bench.py` runs
 `core.certified_topk` on the same boxes and shard scores and asserts the support
 set and the evaluation count.
 
-GitHub runner values (`bench-results/xl/topk_bench.txt`, authoritative): the
-pass takes **1.21 ms** against Python's 285-299 ms (236-247x); the full loop
-**10.2 ms (97.9 tok/s) against 0.1 s (13x)**; the whole head **120.7 ms against
-Python + numpy's 126 ms (1.0x)** - read that last one with its asymmetry: the XL
-kernel computes the int32 matvec and the boxes itself, while the Python column
-receives the boxes precomputed, so 1.0x understates XL (the matvec alone is
-~60-70 ms in numpy). On the clean runner both sides are fast: the XL advantage
-is 13x on the loop and hundreds of times on the pass, and the whole-head gap
-is the weight stream, which both must read.
+GitHub runner values (`bench-results/xl/topk_bench.txt`, authoritative, latest
+run): the pass takes **0.90 ms** against Python's 235-237 ms (257-263x); the full
+loop **9.0 ms (111.6 tok/s) against 0.1 s (16x)**; the whole head **97.6 ms
+against Python + numpy's 138 ms (1.4x)** - read that last one with its
+asymmetry: the XL kernel computes the int32 matvec and the boxes itself, while
+the Python column receives the boxes precomputed, so 1.4x understates XL (the
+matvec alone is ~60-70 ms in numpy). And in the real greedy generation on the
+same runner (`bench-results/xl/generate_xl.txt`), the XL whole certified head
+reaches **6.193 tok/s against the dense integer head's 5.192** and the Python
+certified head's 4.343 (the float head is 12.428) - the certified decision is
+faster than the uncertified integer one, with zero shard evaluations.
 
 This check earned its keep: the first version of the kernel had an inverted
 sift-down comparison in the top-k heap - invisible at k = 1, wrong from k = 10 -
