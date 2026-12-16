@@ -54,13 +54,24 @@ def main():
         bx = [(lo[k], hi[k]) for k in range(K)]
         # no centers: M30 measured that the ball bound skips nothing the box does
         # not already skip, and it disables the numpy bookkeeping path
+        # a dense head is one expert: the per-shard boxes sum exactly to the
+        # whole-head box, so the support is identical with 1 expert instead of K
+        ra_g = np.abs(wq).sum(axis=1)
+        experts1 = [lambda: hq @ wq.T]
         for kk in (1, 10, 100):
             t0 = time.perf_counter()
             sup, cnt = certified_topk([1] * K, experts, 0, bq, kk, boxes=bx)
             ms = 1000 * (time.perf_counter() - t0)
+            t0 = time.perf_counter()
+            sup1, cnt1 = certified_topk([1], experts1, 0, bq, kk,
+                                        boxes=[(z - D * ra_g, z + D * ra_g)])
+            ms1 = 1000 * (time.perf_counter() - t0)
             ok = set(dense[:kk]) <= set(sup)
-            print(f"prompt {t!r} k={kk:3d}: support {len(sup)} evals {cnt}/8 {ms:.0f} ms exact {ok}")
+            same = set(sup) == set(sup1)
+            print(f"prompt {t!r} k={kk:3d}: support {len(sup)} evals {cnt}/8 {ms:.0f} ms exact {ok} "
+                  f"| K=1: evals {cnt1}/1 {ms1:.0f} ms same support {same}")
             assert ok, "support misses the true top-k"
+            assert set(dense[:kk]) <= set(sup1), "the K=1 support misses the true top-k"
 
 
 if __name__ == "__main__":
