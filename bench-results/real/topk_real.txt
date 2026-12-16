@@ -1,4 +1,4 @@
 V 151936 | H 896 | K 8 | caches: int64 head 1.01 GiB, float64 copy 1.01 GiB | median of 3 decisions, boxes included
-prompt 'The capital of France is' k=  1: support 1 evals 0/8 215 ms exact True | K=1: evals 0/1 37 ms same support True
-prompt 'The capital of France is' k= 10: support 10 evals 8/8 528 ms exact True | K=1: evals 1/1 54 ms same support True
-prompt 'The capital of France is' k=100: support 100 evals 6/8 475 ms exact True | K=1: evals 1/1 56 ms same support True
+prompt 'The capital of France is' k=  1: support 1 evals 0/8 190 ms exact True | K=1: evals 0/1 22 ms same support True
+prompt 'The capital of France is' k= 10: support 10 evals 8/8 468 ms exact True | K=1: evals 1/1 31 ms same support True
+prompt 'The capital of France is' k=100: support 100 evals 6/8 400 ms exact True | K=1: evals 1/1 31 ms same support True

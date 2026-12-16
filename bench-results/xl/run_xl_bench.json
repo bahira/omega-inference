@@ -4,7 +4,7 @@
       "kind": "certify",
       "d": 64,
       "C": 32,
-      "median_ms": 0.0358,
+      "median_ms": 0.019,
       "mismatch": 0,
       "winner": -1
     },
@@ -12,7 +12,7 @@
       "kind": "certify",
       "d": 128,
       "C": 64,
-      "median_ms": 0.2854,
+      "median_ms": 0.1529,
       "mismatch": 0,
       "winner": -1
     },
@@ -20,7 +20,7 @@
       "kind": "certify",
       "d": 256,
       "C": 128,
-      "median_ms": 2.2726,
+      "median_ms": 1.1879,
       "mismatch": 0,
       "winner": -1
     },
@@ -29,7 +29,7 @@
       "d": 64,
       "C": 32,
       "strategy": 0,
-      "median_ms": 0.2729,
+      "median_ms": 0.1104,
       "reads": 62,
       "winner": 19
     },
@@ -38,7 +38,7 @@
       "d": 64,
       "C": 32,
       "strategy": 1,
-      "median_ms": 0.272,
+      "median_ms": 0.1095,
       "reads": 61,
       "winner": 19
     },
@@ -47,7 +47,7 @@
       "d": 64,
       "C": 32,
       "strategy": 2,
-      "median_ms": 0.2768,
+      "median_ms": 0.1047,
       "reads": 56,
       "winner": 19
     },
@@ -56,7 +56,7 @@
       "d": 128,
       "C": 64,
       "strategy": 0,
-      "median_ms": 2.1041,
+      "median_ms": 1.2586,
       "reads": 122,
       "winner": 37
     },
@@ -65,7 +65,7 @@
       "d": 128,
       "C": 64,
       "strategy": 1,
-      "median_ms": 2.098,
+      "median_ms": 1.3425,
       "reads": 122,
       "winner": 37
     },
@@ -74,7 +74,7 @@
       "d": 128,
       "C": 64,
       "strategy": 2,
-      "median_ms": 2.0935,
+      "median_ms": 1.4531,
       "reads": 113,
       "winner": 37
     },
@@ -83,67 +83,67 @@
       "n": 64,
       "draws": 64,
       "cap": 64,
-      "median_ms_per_draw": 5.6e-05,
-      "draws_per_s": 17792007
+      "median_ms_per_draw": 4.3e-05,
+      "draws_per_s": 23268508
     },
     {
       "kind": "i128",
       "d": 64,
       "C": 32,
-      "median_ms": 0.222,
+      "median_ms": 0.1017,
       "winner": -1
     }
   ],
   "python": {
     "certify": {
       "64x32": {
-        "pure_ms": 5.1597,
-        "numpy_ms": 0.847
+        "pure_ms": 3.3585,
+        "numpy_ms": 0.5581
       },
       "128x64": {
-        "pure_ms": 38.7525,
-        "numpy_ms": 3.0792
+        "pure_ms": 25.7166,
+        "numpy_ms": 2.0799
       },
       "256x128": {
-        "pure_ms": 306.7186,
-        "numpy_ms": 19.6835
+        "pure_ms": 197.9354,
+        "numpy_ms": 12.8704
       }
     },
     "acquire": {
       "64x32:fixed": {
-        "ms": 17.8843,
+        "ms": 9.0257,
         "reads": 62
       },
       "64x32:impact": {
-        "ms": 25.45,
+        "ms": 10.5673,
         "reads": 61
       },
       "64x32:greedy": {
-        "ms": 18.89,
+        "ms": 12.3518,
         "reads": 56
       },
       "128x64:fixed": {
-        "ms": 93.1878,
+        "ms": 63.9163,
         "reads": 122
       },
       "128x64:impact": {
-        "ms": 112.601,
+        "ms": 75.8068,
         "reads": 122
       },
       "128x64:greedy": {
-        "ms": 133.3325,
+        "ms": 92.1477,
         "reads": 113
       }
     },
     "sampler": {
-      "draws_per_s": 85797
+      "draws_per_s": 127786
     }
   },
   "i128": {
     "d": 64,
     "C": 32,
-    "xl_i64_ms": 0.0358,
-    "xl_i128_ms": 0.222,
-    "cost_vs_i64": 6.2
+    "xl_i64_ms": 0.019,
+    "xl_i128_ms": 0.1017,
+    "cost_vs_i64": 5.35
   }
 }

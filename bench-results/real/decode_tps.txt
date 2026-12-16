@@ -1,13 +1,13 @@
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | one decode step
-prompt 0 ('The capital of France is') winner 12095 | forward 119.3 ms
+prompt 0 ('The capital of France is') winner 12095 | forward 115.9 ms
   method      head ms head tok/s e2e tok/s
-  float          17.8       56.1       7.3
-  int dense     148.9        6.7       3.7
-  certified      38.0       26.3       6.4
+  float          24.8       40.4       7.1
+  int dense      51.0       19.6       6.0
+  certified      21.7       46.0       7.3
   certified: 0 expert(s) evaluated
-prompt 1 ('In 1969, humans first landed on') winner 279 | forward 173.6 ms
+prompt 1 ('In 1969, humans first landed on') winner 279 | forward 126.0 ms
   method      head ms head tok/s e2e tok/s
-  float          17.3       57.7       5.2
-  int dense     146.0        6.9       3.1
-  certified      36.1       27.7       4.8
+  float          24.7       40.5       6.6
+  int dense      52.1       19.2       5.6
+  certified      21.8       46.0       6.8
   certified: 0 expert(s) evaluated
