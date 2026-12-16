@@ -1,3 +1,3 @@
-prompt 'The capital of France is' k=  1: support 1 evals 0/8 15 ms exact True | K=1: evals 0/1 5 ms same support True
-prompt 'The capital of France is' k= 10: support 10 evals 8/8 3307 ms exact True | K=1: evals 1/1 171 ms same support True
-prompt 'The capital of France is' k=100: support 100 evals 6/8 2507 ms exact True | K=1: evals 1/1 173 ms same support True
+prompt 'The capital of France is' k=  1: support 1 evals 0/8 15 ms exact True | K=1: evals 0/1 6 ms same support True
+prompt 'The capital of France is' k= 10: support 10 evals 8/8 971 ms exact True | K=1: evals 1/1 54 ms same support True
+prompt 'The capital of France is' k=100: support 100 evals 6/8 728 ms exact True | K=1: evals 1/1 55 ms same support True
