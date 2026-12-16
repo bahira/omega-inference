@@ -4,7 +4,8 @@ For each prompt, times (median of 3):
   - the model forward up to the last hidden state (the head excluded),
   - the float head (W @ h + b, what the model does today),
   - the dense integer argmax (wq @ hq + bq, numpy int64),
-  - the certified skipping argmax (exact per-shard boxes + expert_argmax),
+  - the certified argmax (the whole head is one expert: the exact float64 GEMM
+    scores it, the box is that score +- D*|W|_row, expert_argmax certifies),
 and reports tokens/s for the head alone and for a full decode step (forward + head).
 The winner of each method is checked against the dense argmax.
 
@@ -53,10 +54,10 @@ def main():
     wq = np.rint(W * WS).astype(np.int64)
     bq = np.rint(b * WS).astype(np.int64)
     V, H = wq.shape
-    Hs = H // K
     Wt = np.ascontiguousarray(wq.T)
-    ra = [np.abs(wq[:, k * Hs:(k + 1) * Hs]).sum(axis=1) for k in range(K)]
-    print(f"model {MODEL} | V {V} | H {H} | K {K} shards of {Hs} | one decode step")
+    ra_g = np.abs(wq).sum(axis=1)
+    W64 = wq.astype(np.float64)
+    print(f"model {MODEL} | V {V} | H {H} | one decode step")
 
     rows = []
     with torch.no_grad():
@@ -75,23 +76,12 @@ def main():
             def dense():
                 return int(np.argmax(bq + wq @ hq))
 
-            def boxes():
-                lo = np.empty((K, V), np.int64)
-                hi = np.empty((K, V), np.int64)
-                for k in range(K):
-                    sl = slice(k * Hs, (k + 1) * Hs)
-                    zk = hq[sl] @ Wt[sl]
-                    lo[k] = zk - D * ra[k]
-                    hi[k] = zk + D * ra[k]
-                return lo, hi
-
             def certified():
-                lo, hi = boxes()
-                experts = [lambda k=k: hq[k * Hs:(k + 1) * Hs] @ Wt[k * Hs:(k + 1) * Hs]
-                           for k in range(K)]
-                return expert_argmax([1] * K, experts, 0, bq,
-                                     boxes=[(lo[k], hi[k]) for k in range(K)],
-                                     centers=[(lo[k] + hi[k]) // 2 for k in range(K)])
+                # the box is centred on the exact score, so the single expert returns it
+                fast = int(np.abs(hq).max()) * int(np.abs(wq).max()) * H < 2 ** 53
+                z0 = (W64 @ hq.astype(np.float64)).astype(np.int64) if fast else hq @ Wt
+                return expert_argmax([1], [lambda: z0], 0, bq,
+                                     boxes=[(z0 - D * ra_g, z0 + D * ra_g)])
 
             dense_win = dense()
             cert_win, evals = certified()
@@ -117,7 +107,7 @@ def main():
                                        ("certified", "certified", "certified_ms")):
                 print(f"  {label:10s} {r[ms_key]:>8.1f} "
                       f"{r[f'head_tps_{key}']:>10.1f} {r[f'e2e_tps_{key}']:>9.1f}")
-            print(f"  certified: {evals}/{K} shards evaluated")
+            print(f"  certified: {evals} expert(s) evaluated")
 
     if a.json:
         Path(a.json).write_text(json.dumps(rows, indent=2))

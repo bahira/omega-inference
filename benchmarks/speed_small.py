@@ -17,7 +17,10 @@ fixed seed, min of several reps.
 Usage: python benchmarks/speed_small.py [--json out.json]
 """
 import argparse
+import contextlib
+import io
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -80,7 +83,16 @@ def main():
 
     low, up = split()
 
-    res = {"V": V, "H": H, "K": K, "dense": round(best(lambda: int(np.argmax(bq + hq @ wq.T))), 2),
+    # record what the BLAS calls depend on: a 2 -> 70 ms swing on the runner with
+    # no code change is an environment change until this stamp says otherwise
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        np.show_config()
+    cfg = buf.getvalue().lower()
+    blas = next((name for name in ("openblas", "mkl", "blis", "accelerate") if name in cfg), "unknown")
+    res = {"V": V, "H": H, "K": K, "numpy": np.__version__, "blas": blas,
+           "threads": os.environ.get("OMP_NUM_THREADS") or os.environ.get("OPENBLAS_NUM_THREADS") or "unset",
+           "dense": round(best(lambda: int(np.argmax(bq + hq @ wq.T))), 2),
            "boxes": round(best(boxes), 2), "split": round(best(split), 2)}
     for k in (1, 10):
         res[f"pass_k{k}"] = round(best(lambda: _topk_pass(low, up, k)), 2)

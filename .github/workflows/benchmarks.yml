@@ -156,6 +156,14 @@ jobs:
           mkdir -p bench-results/real
           python benchmarks/sampler_real.py | tee bench-results/real/sampler_real.txt
 
+      - name: dyadic head (OCH1) on the real head
+        if: inputs.real_model
+        timeout-minutes: 60
+        run: |
+          set -o pipefail
+          mkdir -p bench-results/real
+          python benchmarks/dyadic_real.py --reps 3 | tee bench-results/real/dyadic_real.txt
+
       - name: GGUF head (real quantized head)
         if: inputs.real_model
         timeout-minutes: 60

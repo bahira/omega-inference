@@ -9,6 +9,11 @@ Scope (honest: this is what it checks, not "every doc number"):
   - docs/research.md's optimal-order row, against bench-results/optimal_order.txt;
   - the core read counts, against bench-results/core_microbench.json;
   - the Freivalds accept counts, against bench-results/freivalds_verify.txt;
+  - the real-head top-k booleans (exact support, K=1 support identical, 0 of 8
+    shard evaluations at k=1), against bench-results/real/topk_real.txt;
+  - the real-head dyadic relative L2 against bench-results/real/dyadic_real.txt;
+  - the certified generation line (dense token identical, K=1 expert path),
+    against bench-results/real/generate_real.txt;
   - the unit tests pass (at least 16).
 Timed numbers (ms, tokens/s) are NOT checked: they depend on the machine load.
 
@@ -89,6 +94,30 @@ def freivalds_checks():
     return out
 
 
+def real_head_checks():
+    out = []
+    topk = (RESULTS / "real" / "topk_real.txt").read_text(encoding="utf-8")
+    lines = [ln for ln in topk.splitlines() if ln.startswith("prompt ")]
+    out.append(check("topk: 3 cases (k=1,10,100)", 3, len(lines)))
+    out.append(check("topk: every support exact and K=1 support identical", True,
+                     all("exact True" in ln and "same support True" in ln for ln in lines)))
+    k1 = [ln for ln in lines if "k=  1:" in ln]
+    out.append(check("topk: k=1 decided with 0 of 8 shard evaluations", True,
+                     bool(k1) and "evals 0/8" in k1[0]))
+    dy = (RESULTS / "real" / "dyadic_real.txt").read_text(encoding="utf-8")
+    doc = (ROOT / "docs" / "research.md").read_text(encoding="utf-8")
+    m = re.search(r"real head it is \*\*([\d.e+-]+)\*\* relative L2", doc)
+    got = re.search(r"dyadic ([\d.e+-]+)", dy)
+    out.append(check("dyadic: real-head relative L2 (doc vs CI file)",
+                     float(m.group(1)), float(got.group(1))))
+    gen = (RESULTS / "real" / "generate_real.txt").read_text(encoding="utf-8")
+    out.append(check("generate: certified == dense token every step", True,
+                     "text (integer dense, certified identical every step)" in gen))
+    out.append(check("generate: the certified head is one expert (K=1)", True,
+                     "expert evaluations (K=1)" in gen))
+    return out
+
+
 def tests_check():
     p = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                        capture_output=True, text=True, cwd=ROOT)
@@ -102,7 +131,7 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     checks = (sampler_checks() + optimal_order_checks() + core_checks()
-              + freivalds_checks() + tests_check())
+              + freivalds_checks() + real_head_checks() + tests_check())
     failed = [c for c in checks if not c["ok"]]
     print(f"\n{len(checks) - len(failed)}/{len(checks)} checks passed")
     if a.json:

@@ -5,14 +5,15 @@ decisions are timed on the same hidden state, so the comparison does not depend
 on the machine's load between methods:
   float     - the model's own float head (what it does today);
   dense_int - the integer argmax of wq @ hq + bq (numpy int64);
-  certified - certified_topk(k=1): a support of size 1 proven to contain the
-              argmax under the exact per-shard boxes, i.e. the same decision with
-              a machine-checkable certificate.
+  certified - certified_topk(k=1) on the whole head as one expert: the exact
+              float64 GEMM scores the head, the box is that score +- D*|W|_row
+              (M34), and the single expert returns the cached score; the support
+              of size 1 is the same decision with a machine-checkable certificate.
 The sequence is driven by dense_int; the certified token must equal it every step
 (asserted), and the float head's token is reported next to it.
 
 Metrics per method: mean head ms, and tokens/s = 1/(mean forward + mean head).
-For the certified head, the shards evaluated per token are reported too.
+For the certified head, the experts evaluated per token are reported too.
 
 Usage: python benchmarks/generate_real.py [--tokens 8] [--json out.json]
 """
@@ -61,6 +62,8 @@ def main():
     Hs = H // K
     Wt = np.ascontiguousarray(wq.T)
     ra = [np.abs(wq[:, k * Hs:(k + 1) * Hs]).sum(axis=1) for k in range(K)]
+    ra_g = np.abs(wq).sum(axis=1)
+    W64 = wq.astype(np.float64)
     seq = tok(PROMPT, return_tensors="pt").input_ids
     print(f"model {MODEL} | V {V} | H {H} | prompt {PROMPT!r} | greedy, {a.tokens} tokens")
 
@@ -111,9 +114,10 @@ def main():
         heads["dense_int"].append(1000 * (time.perf_counter() - t0))
 
         t0 = time.perf_counter()
-        lo, hi, _ = shard_boxes(hq)
-        experts = [lambda k=k: hq[k * Hs:(k + 1) * Hs] @ Wt[k * Hs:(k + 1) * Hs] for k in range(K)]
-        sup, cnt = certified_topk([1] * K, experts, 0, bq, 1, boxes=[(lo[k], hi[k]) for k in range(K)])
+        fast = int(np.abs(hq).max()) * int(np.abs(wq).max()) * H < 2 ** 53
+        z0 = (W64 @ hq.astype(np.float64)).astype(np.int64) if fast else hq @ Wt
+        sup, cnt = certified_topk([1], [lambda: z0], 0, bq, 1,
+                                  boxes=[(z0 - D * ra_g, z0 + D * ra_g)])
         heads["certified"].append(1000 * (time.perf_counter() - t0))
         evals.append(cnt)
         assert sup[0] == td, (sup, td)
@@ -149,7 +153,7 @@ def main():
     print(f"text (integer dense, certified identical every step): {res['text_dense']!r}")
     print(f"text (float head): {res['text_float']!r} - "
           f"{'same' if res['text_float'] == res['text_dense'] else 'differs: the quantised head is not the float head'}")
-    print(f"certified: {sum(evals)} shard evaluations for {a.tokens} tokens")
+    print(f"certified: {sum(evals)} expert evaluations (K=1) for {a.tokens} tokens")
     if a.json:
         Path(a.json).write_text(json.dumps(res, indent=2))
         print(f"wrote {a.json}")

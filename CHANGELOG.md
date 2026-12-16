@@ -6,6 +6,30 @@ All notable changes to omega-inference. This project follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-16
+
+### Changed
+- `certified_topk` runs its final top-k selection with `argpartition` instead of
+  a full stable argsort; the "every expert evaluated" exit is checked before the
+  exclusion mask is built; the integer offsets array is copied, not converted
+  through Python ints on the numpy path (a uint64 array above int64 is refused).
+- A dense head is one expert (M34): `decode_tps.py`, `generate_real.py` and
+  `topk_real.py` run the certified decision at K = 1 - one exact float64 GEMM
+  (exact while max|w|*max|h|*H < 2^53), the box centred on that score, and the
+  single expert returns the cached score. The generation benchmarks no longer
+  evaluate shards.
+
+### Added
+- `benchmarks/repro_manifest.py` checks the real-head artifacts: the top-k
+  booleans in `bench-results/real/topk_real.txt`, the dyadic relative L2 in
+  `bench-results/real/dyadic_real.txt`, and the certified generation line in
+  `bench-results/real/generate_real.txt`.
+- `benchmarks/dyadic_real.py` runs in CI (real-model dispatch) and commits its
+  raw output.
+- `benchmarks/speed_small.py` records numpy version, BLAS backend and thread
+  settings next to the timings.
+- Python 3.13 in the test matrix; `CITATION.cff` at 0.3.3.
+
 ## [0.3.2] - 2026-12-15
 
 ### Fixed
