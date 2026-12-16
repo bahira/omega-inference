@@ -51,10 +51,13 @@ with tempfile.TemporaryDirectory() as d:
 Dq = dequant_head(m, e)
 assert np.array_equal(Dq, np.ldexp(m.astype(np.float64), e[:, None]))
 assert np.array_equal(np.ldexp(mb.astype(np.float64), e), mb * 2.0 ** e)
-rel = np.linalg.norm(Dq - W) / np.linalg.norm(W)
+# float64 norm: norm() of a float32 array accumulates in single precision and
+# moved the printed value by ~0.2% between runner CPUs (8.06e-6 vs 8.04e-6)
+nW = np.linalg.norm(W.astype(np.float64))
+rel = np.linalg.norm(Dq - W) / nW
 wq = np.rint(W * WS).astype(np.int64)
 bq = np.rint(b * WS).astype(np.int64)
-rel_q = np.linalg.norm(wq / WS - W) / np.linalg.norm(W)
+rel_q = np.linalg.norm(wq / WS - W) / nW
 print(f"V {V} | H {H} | K {K}")
 print(f"relative L2: quantized (2**{WS.bit_length() - 1} scale) {rel_q:.2e} | dyadic {rel:.2e}")
 print(f"exponents e: min {int(e.min())}, max {int(e.max())}, span {int(e.max() - e.min())} bits")

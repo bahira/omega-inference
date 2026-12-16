@@ -20,13 +20,13 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 | Metric | Value |
 |---|---|
 | Unit tests | **23**, all pass |
-| Reproducibility manifest (docs vs raw CI output) | **19/19** |
-| Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 of 8** shard evaluations |
-| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **5 ms / 171 ms / 173 ms** at K = 1 (15 ms / 3.3 s / 2.5 s at K = 8), runner |
-| The dyadic head (OCH1) on the same head | **8.06e-6** relative L2 (the 11-bit head: 9.38e-3), exact certificate, 0 evaluations |
+| Reproducibility manifest (docs vs raw CI output) | **25/25** |
+| Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 expert** evaluations (K = 1), 38 ms/token, runner |
+| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **37 / 54 / 56 ms** at K = 1 (215 / 528 / 475 ms at K = 8), median of 3, boxes included, runner |
+| The dyadic head (OCH1) on the same head | **8.04e-6** relative L2 (the 11-bit head: 9.36e-3), exact certificate, 0 evaluations |
 | Exact sampler law on the real head (df 18) | chi2 **14.9** (runner) / **18.7** at 200k draws, crit 28.9 |
 | GGUF (Q8_0) head | exact, 0 evaluations, 0.55 % relative L2 vs the float head |
-| Decode tok/s, runner: float / XL certified / dense int / certified | **8.82 / 5.52 / 5.42 / 3.39** |
+| Decode tok/s, runner: float / certified K=1 / XL whole head / dense int | **6.9-11.4 / 6.2-9.0 / 4.6-5.8 / 3.7-5.4** |
 
 ## What's inside
 
@@ -80,25 +80,27 @@ The exact decision is not free, but the Python cost is now dominated by one unav
 
 | method | head ms/token | tokens/s end-to-end |
 |---|---:|---:|
-| float head (what the model does today) | 27.1 | **8.82** |
-| XL whole certified head | 95.1 | **5.52** |
-| dense integer head | 98.3 | **5.42** |
-| certified head (Python + numpy) | 208.4 | **3.39** |
+| float head (what the model does today) | 18.2 | **11.37** |
+| certified head (Python + numpy, K = 1) | 41.8 | **8.97** |
+| XL whole certified head | 101.6 | **5.84** |
+| dense integer head | 148.0 | **4.59** |
+| XL shard loop (8 shards) | 263.6 | **3.00** |
 
-The certified decision through the XL kernel is *faster* than the dense integer head it certifies. The forward is 63-157 ms of every token, so no head optimization can make the *whole* model 10x faster - the head decision itself is where the 10x lives:
+(Forward is 70 ms/token in that run; in a separate run with a 123 ms forward, certified was 38.0 ms/token, 6.23 tok/s against 7.10 for the float head and 3.72 for the dense int head.) The certified decision at K = 1 costs one exact float64 GEMM plus the certificate bookkeeping: 3.5x faster than the dense integer head it certifies, 2.4x faster than the XL whole-head kernel (which computes the matvec in integer C), and 2.3x the float head. The forward is 70-157 ms of every token, so no head optimization can make the *whole* model 10x faster - the head decision itself is where the 10x lives:
 
 | head decision | time | against |
 |---|---:|---|
+| certified top-k, K = 1 whole head (runner) | **37 / 54 / 56 ms** for k = 1 / 10 / 100, median of 3, boxes included | K = 8 shards: 215 / 528 / 475 ms (5.8x / 9.8x / 8.5x) |
 | XL certified pass (runner, 2 runs) | **0.90-1.40 ms** | 257-276x the Python pass (235-384 ms) |
 | XL certified loop (runner, 2 runs) | **9.0-11.8 ms** (85-112 tok/s) | 12-16x the Python loop (0.1 s) |
-| XL whole head - matvec + boxes + loop (runner, 2 runs) | 98-102 ms | 1.3-1.4x Python+numpy, but XL also computes the matvec and the boxes |
-| exact head matvec, cached float64 GEMM (runner) | **25.7 ms** | 3.87x numpy's int64 (99.5 ms), bit-exact; the float32 floor is 12.7 ms |
+| XL whole head - matvec + boxes + loop (runner, 2 runs) | 98-106 ms | 1.4x Python+numpy at K = 8; 2.4x slower than the Python K = 1 path |
+| exact head matvec, cached float64 GEMM (runner, 2 runs) | **25.7-32.8 ms** | 3.87-4.41x numpy's int64 (99.5-144.6 ms), bit-exact; the float32 floor is 12.7-16.2 ms |
 
-The small synthetic head's breakdown (`speed_small.py`) is not cited as a comparison: its numbers moved 11-35x between runner runs with no code change to the measured path (the same numpy boxes code: 2.04 ms, then 70-72 ms in two consecutive runs), so they are an environment sample, not a measure of the library.
+The small synthetic head's breakdown (`speed_small.py`) is not cited as a comparison: its numbers moved 11-35x between runner runs with no code change to the measured path (the same numpy boxes code: 2.04 ms, then 70-72 ms, then 45.78 ms, then 2.47 ms), so they are an environment sample, not a measure of the library. Since 0.3.3 the JSON records numpy version, BLAS backend and thread settings next to the timings (all four runs: numpy 2.5.5, openblas, threads unset).
 
 Batching: numpy's int64 matmul does not block, so the B rows never share the weight stream (1.10-1.14x per token at B = 8/32). The same exact product through float64 BLAS (16-bit limbs, asserted equal) drops from 821 to 106 ms/token at B = 32 on the runner - 7.77x, where int64 is flat: the kernel, not the algorithm, was the ceiling.
 
-The single-token head gets the same treatment without the limb split: `w.h` is exact in float64 while `max|w| * max|h| * H < 2^53` (checked per token; 3.2e10 for this head), so one cached float64 copy of the weights and one BLAS GEMM are exact - **25.7 ms against 99.5 ms** for numpy's int64 matmul on the runner (**3.87x**, bit-exact asserted, the float32 floor is 12.7 ms). A dense head also needs no shard split: the per-shard boxes sum to the whole-head box, so `certified_topk` at K = 1 decides identically with one GEMM instead of K small ones.
+The single-token head gets the same treatment without the limb split: `w.h` is exact in float64 while `max|w| * max|h| * H < 2^53` (checked per token; 3.2e10 for this head), so one cached float64 copy of the weights and one BLAS GEMM are exact - **25.7-32.8 ms against 99.5-144.6 ms** for numpy's int64 matmul on the runner (**3.87-4.41x**, bit-exact asserted, the float32 floor is 12.7-16.2 ms). A dense head also needs no shard split: the per-shard boxes sum to the whole-head box, so `certified_topk` at K = 1 decides identically with one GEMM instead of K small ones.
 
 ## Verified results, and what they cost
 
@@ -106,8 +108,9 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 
 | Experiment | Result | Status |
 |---|---|---|
-| Certified top-1, real head, decode | same token as dense int, 0/8 shards evaluated, 208 ms/token | exact, slower than dense |
-| Certified top-k, real head | support exact at k = 1 / 10 / 100 | exact, 5 ms-171 ms at K = 1 |
+| Certified top-1, real head, decode | same token as dense int; 36-38 ms/token (K = 1), 0 expert evaluations | exact, 3.8x faster than dense int, 2.1x the float head |
+| Certified top-k, real head | support exact at k = 1 / 10 / 100; 37 / 54 / 56 ms at K = 1 vs 215 / 528 / 475 ms at K = 8 (median of 3, boxes included) | exact, 5.8-9.8x faster at K = 1 |
+| XL whole head vs Python K = 1 | 101.6 / 263.6 ms vs 41.8 ms per token (runner) | Python K = 1 wins |
 | Center-ball bound instead of the exact box | no shard gained, 6-30x the time | loses |
 | Speculative decoding with the lazy verifier | the verifier evaluates every shard per draft | rejected |
 | Batching (int64) | 1.10-1.14x per token at B = 8/32 | marginal |
@@ -132,16 +135,16 @@ machine, ratios move up to 3x with the load; full method and caveats in
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 3.82 ms | 0.59 ms | **0.0213 ms** | 180x | 28x |
-| 128 | 64 | 29.50 ms | 2.25 ms | **0.1719 ms** | 172x | 13x |
-| 256 | 128 | 225.17 ms | 15.52 ms | **1.3635 ms** | 165x | 11x |
+| 64 | 32 | 5.16 ms | 0.85 ms | **0.0358 ms** | 144x | 24x |
+| 128 | 64 | 38.75 ms | 3.08 ms | **0.2854 ms** | 136x | 11x |
+| 256 | 128 | 306.72 ms | 19.68 ms | **2.2726 ms** | 135x | 8.7x |
 
-(GitHub runner, `bench-results/xl/run_xl_bench.txt`; an earlier local run gave the same ordering with different absolute times.)
+(GitHub runner, `bench-results/xl/run_xl_bench.txt`; earlier runner runs gave the same ordering with different absolute times - e.g. 228x vs 144x on the same code.)
 
-`acquire` (same read sequence as Python, 56-122 reads): XL is 52-121x faster than
-Python on the runner. Envelope sampler (64 draws, same RNG stream): 113k draws/s in
-Python vs 19.6M draws/s in XL (173x). A hand-written 128-bit integer table (`I128`, exact
-beyond 2^63) matches Python bit for bit at 6.7x the cost of the i64 table.
+`acquire` (same read sequence as Python, 56-122 reads): XL is 44-94x faster than
+Python on the runner. Envelope sampler (64 draws, same RNG stream): 86k draws/s in
+Python vs 17.9M draws/s in XL (208x). A hand-written 128-bit integer table (`I128`, exact
+beyond 2^63) matches Python bit for bit at 6.2x the cost of the i64 table.
 
 The margin table and `acquire` use i64 (XL has no built-in bigint, but
 `margin_table_i128.xl` shows a 128-bit integer built from i64 words);
@@ -182,9 +185,11 @@ The test suite asserts these properties exhaustively on small domains and by ran
 
 - The integer head is exact for the *quantized* head, not the float head: generated texts differ (`' Paris. It is the seat of the'` vs `' Paris. It is the largest of the'`).
 - The machine is a shared 2-core laptop: absolute timings swing 2-3x between runs; only within-run ratios and runner numbers are quoted.
-- The certified Python head is 2-4x the dense integer head end-to-end; the XL kernel reverses that ordering (6.19 vs 5.19 tok/s on the runner).
-- One model, one quantisation, CPU only - no GPU path, no production inference claim.
-- The certificate on a larger model is not measured (no larger weights available here).
+- The certified Python head at K = 1 costs one exact float64 GEMM plus bookkeeping: 2.1x the float head, 3.8x faster than the dense int64 head. Exactness of the GEMM holds while `max|w| * max|h| * H < 2^53` (checked per token; 3.2e10 for this head), with an int64 fallback beyond it.
+- Memory: the K = 1 path keeps the int64 head and a float64 copy of it - 2 x 1.01 GiB for this head.
+- Weight-only envelopes cannot shrink the O(V) scan: on this head they prune 0 of 151,936 tokens at k = 1 and k = 10 (cos ~ 0.03 at H = 896).
+- One model, one quantisation, CPU only - no GPU path, no production inference claim. The wheel is pure Python; the XL kernels are benchmark artifacts.
+- The certificate on a larger model is not measured: the LFM3-1.7B weights are cached (head 128000 x 2048, bf16) but their custom modeling code raises `KeyError: 'linear_attention'` with transformers 5.15.
 
 ## Repository layout
 

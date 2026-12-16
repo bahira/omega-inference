@@ -63,6 +63,23 @@
     </tbody>
   </table>
 
+  <h2>Measured on a real head (Qwen2.5-0.5B, CPU, GitHub runner)</h2>
+  <p>The integer head is quantised (11-bit scale) and certified exactly; the per-token
+  boxes give the bounds the certificate checks. All numbers are committed runner output
+  under <code>bench-results/</code>, and the reproducibility manifest checks the
+  deterministic claims against it on every CI run.</p>
+  <table>
+    <thead><tr><th>decision</th><th>time</th><th>against</th></tr></thead>
+    <tbody>
+      <tr><td>certified top-k, K = 1 whole head (k = 1 / 10 / 100)</td><td class="best">37 / 54 / 56 ms</td><td>K = 8 shards: 215 / 528 / 475 ms (5.8-9.8x)</td></tr>
+      <tr><td>certified head in greedy decode (K = 1)</td><td class="best">38.0 ms/token</td><td>dense int64 146.5 ms; float head 18.2 ms (6.23 vs 3.72 vs 7.10 tok/s)</td></tr>
+      <tr><td>exact head matvec, cached float64 GEMM</td><td class="best">25.7-32.8 ms</td><td>numpy int64 99.5-144.6 ms (3.87-4.41x), bit-exact</td></tr>
+      <tr><td>dyadic head (OCH1)</td><td>8.04e-6 rel. L2</td><td>11-bit uniform head: 9.36e-3; exact certificate, 0 evaluations</td></tr>
+      <tr><td>weight-only envelopes for pruning</td><td>0 of 151,936</td><td>prune nothing at k = 1 and k = 10</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Runner times swing 1.5-2x between instances; the within-run ratios are what is comparable. Full ledger: <a href="https://github.com/bahira/omega-inference/blob/main/docs/research.md">docs/research.md</a>.</p>
+
   <h2>The core primitives, compiled with XL</h2>
   <p>The margin table behind <code>certify</code>/<code>verify</code>,
   <code>acquire</code> (all three strategies) and the envelope sampler were ported to
@@ -73,14 +90,14 @@
   <table>
     <thead><tr><th>d</th><th>C</th><th>pure Python</th><th>numpy</th><th>XL kernel</th><th>XL vs pure</th><th>XL vs numpy</th></tr></thead>
     <tbody>
-      <tr><td>64</td><td>32</td><td>6.00 ms</td><td>0.88 ms</td><td class="best">0.0263 ms</td><td>228x</td><td>33x</td></tr>
-      <tr><td>128</td><td>64</td><td>46.94 ms</td><td>4.02 ms</td><td class="best">0.2095 ms</td><td>224x</td><td>19x</td></tr>
-      <tr><td>256</td><td>128</td><td>368.32 ms</td><td>25.16 ms</td><td class="best">1.7137 ms</td><td>215x</td><td>15x</td></tr>
+      <tr><td>64</td><td>32</td><td>5.16 ms</td><td>0.85 ms</td><td class="best">0.0358 ms</td><td>144x</td><td>24x</td></tr>
+      <tr><td>128</td><td>64</td><td>38.75 ms</td><td>3.08 ms</td><td class="best">0.2854 ms</td><td>136x</td><td>11x</td></tr>
+      <tr><td>256</td><td>128</td><td>306.72 ms</td><td>19.68 ms</td><td class="best">2.2726 ms</td><td>135x</td><td>8.7x</td></tr>
     </tbody>
   </table>
-  <p class="note">acquire (same read sequence as Python): 62-131x faster in XL. Envelope
-  sampler (same RNG stream): 77k draws/s in Python vs 13.3M in XL (173x). A
-  hand-written 128-bit integer table is exact beyond 2^63 at 6.8x the i64 cost. Timings
+  <p class="note">acquire (same read sequence as Python): 44-94x faster in XL. Envelope
+  sampler (same RNG stream): 86k draws/s in Python vs 17.9M in XL (208x). A
+  hand-written 128-bit integer table is exact beyond 2^63 at 6.2x the i64 cost. Timings
   swing with runner load; read them as orders of magnitude, not as an end-to-end claim. Raw data:
   <a href="https://github.com/bahira/omega-inference/blob/main/bench-results/xl/run_xl_bench.txt">bench-results/xl/run_xl_bench.txt</a>.</p>
 

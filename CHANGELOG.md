@@ -19,6 +19,12 @@ All notable changes to omega-inference. This project follows
   single expert returns the cached score. The generation benchmarks no longer
   evaluate shards.
 
+### Fixed
+- `benchmarks/dyadic_real.py` takes the relative-L2 denominator in float64:
+  `np.linalg.norm` of a float32 array accumulated in single precision and moved
+  the printed value 0.2% between runner CPUs (8.06e-6 vs 8.04e-6).
+- The reproducibility manifest step now fails the workflow (`pipefail`).
+
 ### Added
 - `benchmarks/repro_manifest.py` checks the real-head artifacts: the top-k
   booleans in `bench-results/real/topk_real.txt`, the dyadic relative L2 in
