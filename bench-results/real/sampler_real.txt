@@ -1,3 +1,3 @@
-model Qwen/Qwen2.5-0.5B | prompt 'The capital of France is' | 151936 weights | mass 1949769818341 | envelope 4073343037952 (block max) | acceptance 0.48
-chi2 14.4 df 18 | 0.05 crit 28.9: True | 0.001 crit 42.4: True
+model Qwen/Qwen2.5-0.5B | prompt 'The capital of France is' | 151936 weights | mass 1949776797816 | envelope 4073350979584 (block max) | acceptance 0.48
+chi2 14.9 df 18 | 0.05 crit 28.9: True | 0.001 crit 42.4: True
 the law is exact on a real head distribution (not only the synthetic envelope)
