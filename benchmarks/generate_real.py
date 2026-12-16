@@ -64,6 +64,7 @@ def main():
     ra = [np.abs(wq[:, k * Hs:(k + 1) * Hs]).sum(axis=1) for k in range(K)]
     ra_g = np.abs(wq).sum(axis=1)
     W64 = wq.astype(np.float64)
+    wmax = int(np.abs(wq).max())  # once: np.abs(wq) allocates a 1 GiB temporary
     seq = tok(PROMPT, return_tensors="pt").input_ids
     print(f"model {MODEL} | V {V} | H {H} | prompt {PROMPT!r} | greedy, {a.tokens} tokens")
 
@@ -114,7 +115,7 @@ def main():
         heads["dense_int"].append(1000 * (time.perf_counter() - t0))
 
         t0 = time.perf_counter()
-        fast = int(np.abs(hq).max()) * int(np.abs(wq).max()) * H < 2 ** 53
+        fast = int(np.abs(hq).max()) * wmax * H < 2 ** 53
         z0 = (W64 @ hq.astype(np.float64)).astype(np.int64) if fast else hq @ Wt
         sup, cnt = certified_topk([1], [lambda: z0], 0, bq, 1,
                                   boxes=[(z0 - D * ra_g, z0 + D * ra_g)])

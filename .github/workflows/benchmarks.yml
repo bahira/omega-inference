@@ -71,6 +71,7 @@ jobs:
       # Every headline a doc cites, checked against the committed raw output.
       - name: reproducibility manifest
         run: |
+          set -o pipefail
           python benchmarks/repro_manifest.py --json bench-results/repro_manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The real-model scripts need the Qwen weights; on a normal push they are

@@ -5,7 +5,7 @@ For each prompt, times (median of 3):
   - the float head (W @ h + b, what the model does today),
   - the dense integer argmax (wq @ hq + bq, numpy int64),
   - the certified argmax (the whole head is one expert: the exact float64 GEMM
-    scores it, the box is that score +- D*|W|_row, expert_argmax certifies),
+    scores it, the box is that score +- D*|W|_row, certified_topk(k=1) certifies),
 and reports tokens/s for the head alone and for a full decode step (forward + head).
 The winner of each method is checked against the dense argmax.
 
@@ -23,7 +23,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from omega_inference.core import expert_argmax  # noqa: E402
+from omega_inference.core import certified_topk  # noqa: E402
 
 MODEL = "Qwen/Qwen2.5-0.5B"
 PROMPTS = ["The capital of France is", "In 1969, humans first landed on"]
@@ -57,6 +57,7 @@ def main():
     Wt = np.ascontiguousarray(wq.T)
     ra_g = np.abs(wq).sum(axis=1)
     W64 = wq.astype(np.float64)
+    wmax = int(np.abs(wq).max())  # once: np.abs(wq) allocates a 1 GiB temporary
     print(f"model {MODEL} | V {V} | H {H} | one decode step")
 
     rows = []
@@ -78,13 +79,13 @@ def main():
 
             def certified():
                 # the box is centred on the exact score, so the single expert returns it
-                fast = int(np.abs(hq).max()) * int(np.abs(wq).max()) * H < 2 ** 53
+                fast = int(np.abs(hq).max()) * wmax * H < 2 ** 53
                 z0 = (W64 @ hq.astype(np.float64)).astype(np.int64) if fast else hq @ Wt
-                return expert_argmax([1], [lambda: z0], 0, bq,
-                                     boxes=[(z0 - D * ra_g, z0 + D * ra_g)])
+                return certified_topk([1], [lambda: z0], 0, bq, 1,
+                                      boxes=[(z0 - D * ra_g, z0 + D * ra_g)])
 
             dense_win = dense()
-            cert_win, evals = certified()
+            (cert_win,), evals = certified()
             assert cert_win == dense_win, (cert_win, dense_win)
 
             fwd_s = timed(fwd)
