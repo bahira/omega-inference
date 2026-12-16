@@ -5,13 +5,13 @@
   "numpy": "2.5.5",
   "blas": "openblas",
   "threads": "unset",
-  "dense": 1.6,
-  "boxes": 47.83,
-  "split": 0.1,
+  "dense": 1.5,
+  "boxes": 45.78,
+  "split": 0.11,
   "pass_k1": 0.55,
-  "certified_k1": 41.16,
+  "certified_k1": 32.69,
   "evals_k1": 7,
   "pass_k10": 1.5,
-  "certified_k10": 48.94,
+  "certified_k10": 43.18,
   "evals_k10": 8
 }

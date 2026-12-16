@@ -1,5 +1,5 @@
-xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table.xl -> /tmp/xl_bench_x_d7gvok/margin_table.c (6 exported kernels)
-xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table_i128.xl -> /tmp/xl_bench_x_d7gvok/margin_table_i128.c (1 exported kernels)
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table.xl -> /tmp/xl_bench_7sg_vrtc/margin_table.c (6 exported kernels)
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/margin_table_i128.xl -> /tmp/xl_bench_7sg_vrtc/margin_table_i128.c (1 exported kernels)
 OK xl_case_128_64.txt: d=128 C=64 winner=-1 table identical (64x64)
 OK xl_case_256_128.txt: d=256 C=128 winner=-1 table identical (128x128)
 OK xl_case_64_32.txt: d=64 C=32 winner=-1 table identical (32x32)
@@ -12,32 +12,32 @@ OK xl_acquire_64_32.txt: d=64 C=32 greedy: reads=56 winner=19 identical
 OK xl_sampler.txt: 64 draws identical (index and weight reads)
 OK xl_i128.txt: d=64 C=32 winner=-1 128-bit table identical (max |T| = 1.205e+20)
 
-XL build in /tmp/xl_bench_x_d7gvok
+XL build in /tmp/xl_bench_7sg_vrtc
 certify (full margin table + winner)
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---|---:|---:|---:|---:|---:|---:|
-| 64 | 32 | 6.00 ms | 0.88 ms | 0.0263 ms | 228.2x | 33.3x |
-| 128 | 64 | 46.94 ms | 4.02 ms | 0.2095 ms | 224.1x | 19.2x |
-| 256 | 128 | 368.32 ms | 25.16 ms | 1.7137 ms | 214.9x | 14.7x |
+| 64 | 32 | 6.15 ms | 0.89 ms | 0.0263 ms | 233.9x | 33.8x |
+| 128 | 64 | 47.81 ms | 3.26 ms | 0.2093 ms | 228.4x | 15.6x |
+| 256 | 128 | 382.02 ms | 24.11 ms | 1.7104 ms | 223.3x | 14.1x |
 
 acquire (adaptive reads until certified)
 | d | C | strategy | Python reads | XL reads | Python | XL | XL vs Python |
 |---|---:|---|---:|---:|---:|---:|---:|
-| 64 | 32 | fixed | 62 | 62 | 15.77 ms | 0.1663 ms | 94.8x |
-| 64 | 32 | impact | 61 | 61 | 18.71 ms | 0.1668 ms | 112.2x |
-| 64 | 32 | greedy | 56 | 56 | 21.76 ms | 0.1667 ms | 130.5x |
-| 128 | 64 | fixed | 122 | 122 | 106.88 ms | 1.7147 ms | 62.3x |
-| 128 | 64 | impact | 122 | 122 | 132.23 ms | 1.6715 ms | 79.1x |
-| 128 | 64 | greedy | 113 | 113 | 154.37 ms | 1.6701 ms | 92.4x |
+| 64 | 32 | fixed | 62 | 62 | 16.22 ms | 0.1668 ms | 97.3x |
+| 64 | 32 | impact | 61 | 61 | 18.92 ms | 0.1669 ms | 113.4x |
+| 64 | 32 | greedy | 56 | 56 | 22.25 ms | 0.1680 ms | 132.4x |
+| 128 | 64 | fixed | 122 | 122 | 107.77 ms | 1.6806 ms | 64.1x |
+| 128 | 64 | impact | 122 | 122 | 134.37 ms | 1.6951 ms | 79.3x |
+| 128 | 64 | greedy | 113 | 113 | 159.35 ms | 1.6855 ms | 94.5x |
 
 sampler (exact envelope draws, n=64, cap=64, same 64 draws)
 | n | Python | XL | XL vs Python |
 |---:|---:|---:|---:|
-| 64 | 77044 draws/s | 13333333 draws/s | 173.1x |
+| 64 | 76873 draws/s | 13333333 draws/s | 173.4x |
 
 128-bit integer table (hand-written I128, weights scaled by 2^59: the i64 table overflows)
 | d | C | i64 table | I128 table | cost |
 |---:|---:|---:|---:|---:|
-| 64 | 32 | 0.0263 ms | 0.1785 ms | 6.8x slower |
+| 64 | 32 | 0.0263 ms | 0.1754 ms | 6.7x slower |
 
 wrote bench-results/xl/run_xl_bench.json

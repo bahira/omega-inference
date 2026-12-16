@@ -1,0 +1,8 @@
+V 151936 | H 896 | K 8
+relative L2: quantized (2**11 scale) 9.38e-03 | dyadic 8.06e-06
+exponents e: min -20, max -17, span 3 bits
+token: float 12095 | quantized 12095 | dyadic 12095
+dyadic agrees with float: True | quantized agrees: True
+certified quantized: support (12095,), 0 evaluations, best 5.6 ms (median 5.8)
+certified dyadic:    support (12095,), 0 evaluations, best 116.5 ms (median 117.1)
+both supports contain their head's exact argmax (asserted)

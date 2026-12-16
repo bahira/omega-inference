@@ -1,11 +1,11 @@
-xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/topk_pass.xl -> /tmp/xl_topk_v83zv2q3/topk_pass.c (3 exported kernels)
+xlc: /home/runner/work/omega-inference/omega-inference/benchmarks/xl/topk_pass.xl -> /tmp/xl_topk_zegqf2co/topk_pass.c (3 exported kernels)
 model Qwen/Qwen2.5-0.5B | V 151936 | H 896 | K 8 shards of 112 | prompt 'The capital of France is' | dense argmax 12095
-| 1 | 1.3955 ms | 368.8 ms | 264x | 151935 | 18666632 | 12095 |
-| 10 | 1.3894 ms | 383.6 ms | 276x | 151925 | 15662775 | 1447 |
-| 100 | 1.3972 ms | 373.6 ms | 267x | 151828 | 11676037 | 825 |
+| 1 | 1.4163 ms | 439.4 ms | 310x | 151935 | 18666632 | 12095 |
+| 10 | 1.4243 ms | 423.7 ms | 297x | 151925 | 15662775 | 1447 |
+| 100 | 1.4246 ms | 418.7 ms | 294x | 151828 | 11676037 | 825 |
 
 excluded counts and k-th best lower bounds identical in XL and Python (asserted)
 
-full certified_topk loop (k=10, boxes given): XL 11.8 ms (84.7 tok/s) vs Python 0.1 s (6.889 tok/s) = 12x, support 10 tokens and 8 evaluations identical (asserted)
-whole head (matvec + boxes + loop, k=10): XL 102.3 ms vs Python+numpy 137 ms = 1.3x, support and evaluations identical (asserted)
+full certified_topk loop (k=10, boxes given): XL 11.9 ms (83.8 tok/s) vs Python 0.1 s (8.141 tok/s) = 10x, support 10 tokens and 8 evaluations identical (asserted)
+whole head (matvec + boxes + loop, k=10): XL 109.0 ms vs Python+numpy 114 ms = 1.0x, support and evaluations identical (asserted)
 wrote bench-results/xl/topk_bench.json
