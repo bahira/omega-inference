@@ -9,8 +9,9 @@ All public artifacts of omega-inference, verified on 2026-12-12.
 | Release v0.2.0 | https://github.com/bahira/omega-inference/releases/tag/v0.2.0 (wheel attached) | published |
 | Release v0.3.0 | https://github.com/bahira/omega-inference/releases/tag/v0.3.0 | published |
 | Release v0.3.2 | https://github.com/bahira/omega-inference/releases/tag/v0.3.2 | published (v0.3.1 has no tag: its code state was never committed - it was superseded by 0.3.2, which fixes its import without numpy) |
-| Package | https://pypi.org/project/omega-inference/ (`pip install omega-inference`) | published, verified: 0.1.0 and 0.2.0 |
-| Archive + DOI | https://zenodo.org/records/25248017 - **DOI 10.5281/zenodo.25248017** (concept DOI 10.5281/zenodo.25119791) | published (source tarball + wheel, Apache-2.0) |
+| Release v0.3.3 | https://github.com/bahira/omega-inference/releases/tag/v0.3.3 | published (wheel + sdist attached) |
+| Package | https://pypi.org/project/omega-inference/ (`pip install omega-inference`) | published, verified: 0.1.0, 0.2.0 and 0.3.3 (https://pypi.org/project/omega-inference/0.3.3/) |
+| Archive + DOI | https://zenodo.org/records/25283593 - **DOI 10.5281/zenodo.25283593** (concept DOI 10.5281/zenodo.25119791; previous version: records/25248017) | published (source tarball + wheel, Apache-2.0) |
 | One-run notebook | https://colab.research.google.com/github/bahira/omega-inference/blob/main/notebooks/colab_t4_full.ipynb | executed on T4 (13/13 cells) |
 | Papers (sources) | `papers/` (Certified Stochastic Inference, Learning to Prove, Vocabulary Horizon) | in repo |
 
