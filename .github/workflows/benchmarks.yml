@@ -15,7 +15,9 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [ "benchmarks/**", "src/**", ".github/workflows/benchmarks.yml" ]
+    # docs and README too: the reproducibility manifest checks the numbers cited
+    # there against bench-results/ on every run, so doc drift fails a fresh push.
+    paths: [ "benchmarks/**", "src/**", ".github/workflows/benchmarks.yml", "README.md", "docs/**" ]
 
 permissions:
   contents: write
