@@ -145,8 +145,8 @@
   },
   {
     "name": "dyadic: real-head relative L2 (doc vs CI file)",
-    "claimed": 8.06e-06,
-    "measured": 8.06e-06,
+    "claimed": 8.04e-06,
+    "measured": 8.04e-06,
     "ok": true
   },
   {
