@@ -100,6 +100,19 @@ state (token 12095). Both certified decisions are exact with **0 shard
 evaluations**; the dyadic path costs 472 ms against 131 ms for the quantized
 one (best of 3, loaded machine) - the shift buys exactness, not speed.
 
+End to end in the chat (`examples/chat_compare.py --dyadic`, Qwen2.5-0.5B,
+greedy, 12 tokens): the dyadic head picks the same 12 tokens as the float
+head, with 0 shard evaluations and its own exact reference asserted every
+step (the dyadic head's argmax, computed with Python ints on `(mb + z) << sh`).
+It costs ~589 ms/token on the loaded machine against ~84-167 for the
+quantized certificate: once the shifted values approach 2^62 the incremental
+sum guard refuses and the exact Python path takes over - the overflow check
+doing its job, not a bug.
+
+Writing that exposed a real one: `sh = [e - min(exps) for e in exps]`
+recomputed `min(exps)` per token, O(V^2) - 10.8 s for a 16,000-token head.
+Hoisted to one `min`, it is linear (67 ms at V = 16,000, 3.2 ms at V = 1,000).
+
 ## 4. The exact product through a cached float64 GEMM (positive)
 
 The earlier exact-BLAS attempt (§2) lost because it split 1 GB of weights into

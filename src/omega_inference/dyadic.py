@@ -113,7 +113,8 @@ def certified_topk_dyadic(gates, experts, radius, offsets, k, exps, boxes):
         raise ValueError('one exponent per token')
     if boxes is None or len(boxes) != len(fs):
         raise ValueError('complete boxes required')
-    sh = [e - min(exps) for e in exps]
+    mn = min(exps)
+    sh = [e - mn for e in exps]
 
     def shift(vals, s):
         if abs(vals) > (LIM >> s):

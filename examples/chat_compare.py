@@ -9,7 +9,10 @@ each prompt twice, greedily, from the same weights:
              counted (usually none). The matvec runs as one cached float64
              GEMM, exact while sum|w_i h_i| stays below 2^53 (checked);
   omega_xl - the same certified decision through the XL whole-head kernel
-             (only with --xeno-lang; needs a xeno-lang checkout).
+             (only with --xeno-lang; needs a xeno-lang checkout);
+  dyadic   - the head written as OCH1 (w = m * 2**e) and certified on that
+             exact format (only with --dyadic): the certificate proves the
+             15-bit dyadic head itself, not a quantized proxy of the float one.
 
 The two texts can differ: the certificate is exact for the *quantized* head,
 not the float one - the tool prints where they first diverge, so the
@@ -32,7 +35,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from omega_inference import certified_topk  # noqa: E402
+from omega_inference import certified_topk, certified_topk_dyadic, read_head  # noqa: E402
 
 HS, WS, D, K = 2 ** 9, 2 ** 11, 1, 8
 DEFAULT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
@@ -49,6 +52,7 @@ def main():
     ap.add_argument("--prompt", action="append", help="repeatable; --interactive reads from stdin")
     ap.add_argument("--interactive", action="store_true")
     ap.add_argument("--xeno-lang", help="xeno-lang checkout: also answer through the XL kernel")
+    ap.add_argument("--dyadic", action="store_true", help="also answer on the OCH1 dyadic head")
     ap.add_argument("--json")
     a = ap.parse_args()
 
@@ -141,7 +145,43 @@ def main():
                          zz_buf, out, 1)
         return int(np.flatnonzero(out)[0]), 0, hq
 
+    dyadic_head = None
+    if a.dyadic:
+        # OCH1 = m * 2**e per row, written here with numpy (write_head walks
+        # 136M Python floats one by one) and read back through the library.
+        import struct
+        import tempfile
+        mx = np.abs(wq).max(axis=1)
+        e = np.where(mx > 0, np.frexp(mx)[1] - 15, 0).astype(np.int32)  # floor(log2 mx) - 14
+        sc = np.ldexp(1.0, -e.astype(np.int64))
+        m = np.clip(np.rint(wq * sc[:, None]), -32768, 32767).astype(np.int16)
+        mb = np.rint(bq * sc).astype(np.int32)
+        path = Path(tempfile.mkdtemp(prefix="och1_")) / "head.och1"
+        with open(path, "wb") as f:
+            f.write(b"OCH1" + struct.pack("<II", V, H))
+            f.write(e.tobytes() + mb.tobytes() + m.reshape(-1).tobytes())
+        m, e, mb = read_head(path)
+        ra_m = np.abs(m.astype(np.int64)).sum(axis=1)
+        m64 = m.astype(np.float64)
+        sh = e.astype(np.int64) - int(e.min())
+
+    def omega_dyadic(h):
+        hq = np.rint(h * HS).astype(np.int64)
+        # exact in float64: |m| <= 2^15, |hq| <= 2^10, H = 896 -> below 2^53
+        z = (m64 @ hq.astype(np.float64)).astype(np.int64)
+        sup, cnt = certified_topk_dyadic([1], [lambda: z], 0, mb, 1, e,
+                                         boxes=[(z - D * ra_m, z + D * ra_m)])
+
+        def reference():
+            # the dyadic head's own argmax, exactly: (mb + z) * 2**e, shifted
+            # to the min exponent; the max keeps the first index on a tie
+            v = [(int(o) + int(zz)) << int(s) for o, zz, s in zip(mb, z, sh)]
+            return max(range(V), key=lambda j: (v[j], -j))
+        return sup[0], cnt, reference
+
     methods = [("standard", standard), ("omega", omega)]
+    if a.dyadic:
+        methods.append(("dyadic", omega_dyadic))
     if kernels:
         methods.append(("omega_xl", omega_xl))
 
@@ -170,7 +210,8 @@ def main():
                 if check is not None:
                     # verified outside the timed region: the reference is not part
                     # of the certified head's cost
-                    assert tid == dense_argmax(check), (tid, dense_argmax(check))
+                    ref = check() if callable(check) else dense_argmax(check)
+                    assert tid == ref, (tid, ref)
                 ids.append(tid)
                 s = torch.cat([s, torch.tensor([[tid]])], dim=1)
                 if tok.eos_token_id is not None and tid == tok.eos_token_id:
