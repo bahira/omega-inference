@@ -6,12 +6,43 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![tests](https://img.shields.io/badge/tests-23%20pass-brightgreen.svg)](tests/test_core.py)
+[![manifest](https://img.shields.io/badge/manifest-25%2F25-brightgreen.svg)](benchmarks/repro_manifest.py)
 
 <p align="center">
  <img src="docs/readme-hero.svg" alt="omega-inference: measured results" width="100%">
 </p>
 
 Research preview. Reference implementations of **exact integer decision certificates**, **bounded ensemble early stopping**, and **adaptive categorical sampling** - with machine-checkable guarantees instead of empirical speed claims. No claim of production LLM acceleration; native kernels and historical benchmarks are separate research artifacts.
+
+## Quick start
+
+```sh
+pip install omega-inference          # or: python -m pip install --no-build-isolation -e .
+```
+
+```python
+from omega_inference import AffineModel, acquire, certified_topk, expert_argmax, envelope_sample
+
+# Certify the argmax of 2 affine scores over x in [0, 10]^2, reading as few inputs as possible
+m = AffineModel([[2, 0], [-1, 1]], [0, 0], [0, 0], [10, 10])
+cert, reads = acquire(m, [9, 2].__getitem__)
+assert m.verify(cert)          # certificate re-checks itself against the model
+
+# Exact ensemble argmax with bounded expert outputs, evaluating experts lazily
+winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5])
+
+# The top-2 is provably inside this support (same bounds, k of them)
+support, evaluated = certified_topk([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5], 2)
+
+# Exact categorical sampling under weight envelopes [0, 8]
+idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
+```
+
+Python 3.10+. Tests: `python -m unittest discover -s tests -v`. Read-count regression guard:
+`python benchmarks/core_microbench.py --baseline benchmarks/core_baseline.json --check`.
+Optional extras: `pip install "omega-inference[numpy]"` for the exact numpy fast path,
+`pip install "omega-inference[dev]"` for the test and release tooling. Changes are in
+[CHANGELOG.md](CHANGELOG.md); how to report a security issue is in [SECURITY.md](SECURITY.md).
 
 ## Dashboard
 
@@ -41,38 +72,6 @@ Pure Python (stdlib only, Python ≥ 3.10), arbitrary-precision integers through
 | `certified_topk` | A support of `k` tokens that provably contains the true top-k (the certificate for beam search / sampling), under the same bounds as `expert_argmax`, plus how many experts it evaluated. |
 | `certified_topk_dyadic` / `write_head` / `read_head` / `dequant_head` | The same certificate for a head written in OCH1 (`m·2^e` per row: int16 mantissas, an integer exponent, an int32 bias): `m·2^e` dequantises exactly in float64, so the certificate proves the float head itself, and the per-token shift keeps the argmax and the tie rule exact. |
 | `cdf_cert` / `support_cert` / `envelope_sample` / `EnvelopeSampler` | Rejection sampling against weight *envelopes* `[lo, hi]` that preserves the exact integer-weight law under an ideal uniform RNG (the class shares the envelope CDF across draws), plus certificates for top-k / rational top-p support. |
-
-## Install & test
-
-```sh
-python -m pip install --no-build-isolation -e .
-python -m unittest discover -s tests -v
-python benchmarks/core_microbench.py --baseline benchmarks/core_baseline.json --check   # no regression in read counts
-```
-
-Optional extras: `pip install "omega-inference[numpy]"` for the exact numpy fast path,
-`pip install "omega-inference[dev]"` for the test and release tooling. Changes are in
-[CHANGELOG.md](CHANGELOG.md); how to report a security issue is in [SECURITY.md](SECURITY.md).
-
-## Quickstart
-
-```python
-from omega_inference import AffineModel, acquire, certified_topk, expert_argmax, envelope_sample
-
-# Certify the argmax of 2 affine scores over x in [0, 10]^2, reading as few inputs as possible
-m = AffineModel([[2, 0], [-1, 1]], [0, 0], [0, 0], [10, 10])
-cert, reads = acquire(m, [9, 2].__getitem__)
-assert m.verify(cert)          # certificate re-checks itself against the model
-
-# Exact ensemble argmax with bounded expert outputs, evaluating experts lazily
-winner, evaluated = expert_argmax([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5])
-
-# The top-2 is provably inside this support (same bounds, k of them)
-support, evaluated = certified_topk([3, 1], [lambda: (1, 0), lambda: (0, 1)], 1, [5, 5], 2)
-
-# Exact categorical sampling under weight envelopes [0, 8]
-idx, weights_seen = envelope_sample([0, 0, 0], [8, 8, 8], [1, 3, 6].__getitem__)
-```
 
 ## Speed
 
@@ -108,7 +107,7 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 |---|---|---|
 | Certified top-1, real head, decode | same token as dense int; 21.7-38.0 ms/token (K = 1), 0 expert evaluations | exact, 2.3-3.8x faster than dense int; float head within 0.9-2.1x |
 | Certified top-k, real head | support exact at k = 1 / 10 / 100; 22 / 31 / 31 ms at K = 1 vs 190 / 468 / 400 ms at K = 8 (previous run: 37 / 54 / 56 vs 215 / 528 / 475) | exact, 5.8-15x faster at K = 1 |
-| XL whole head vs Python K = 1 | 31.9-105.7 ms vs 31-54 ms per top-k decision (k = 10), runner | Python K = 1 wins or ties |
+| XL whole head vs Python K = 1 | 31.9-105.7 ms vs 31-54 ms per top-k decision (k = 10), runner | Python K = 1 wins (1.0-2.0x) |
 | Center-ball bound instead of the exact box | no shard gained, 6-30x the time | loses |
 | Speculative decoding with the lazy verifier | the verifier evaluates every shard per draft | rejected |
 | Batching (int64) | 1.10-1.14x per token at B = 8/32 | marginal |
@@ -116,7 +115,8 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 | GGUF Q8_0 head drives the certificate | exact, 0 evaluations | works |
 | Exact sampler law, real head | chi2 14.9 (df 18) at 20k, 18.7 at 200k | consistent |
 | `envelope_sample` before `EnvelopeSampler` | 20k draws did not finish in an hour | fixed: 46 s |
-| XL whole-head kernel | 2.2x after the loop interchange; 5.52 vs 5.42 tok/s end-to-end on the runner, support identical | exact |
+| XL certified_topk loop (k = 10, boxes given) | 6.5-11.7 ms vs 0.1 s in Python (13-14x), same support and evaluations | exact |
+| XL whole-head kernel | 2.2x after the loop interchange; 10.17 vs 10.21 tok/s end-to-end on the runner (previous instance: 5.84 vs 5.52), support identical | exact |
 | Exact head matvec, cached float64 GEMM | 20.6-32.8 ms vs int64's 53.0-144.6 ms (runner, 2 runs), bit-exact | wins, 2.58-4.41x |
 
 What the certificate buys is exactness, not throughput: the support is provably right, and the price is stated above.
@@ -127,9 +127,9 @@ The margin table (the hot primitive behind `certify`/`verify`), `acquire` (all t
 strategies), the envelope sampler and now the whole `certified_topk` head were ported to
 [XL](https://github.com/bahira/xeno-lang), a small AI-native language that compiles to C99,
 in [`benchmarks/xl/`](benchmarks/xl/). All are identical to the Python results
-(same reads, same winners, same draws, same support) and much faster (one full run on a loaded
-machine, ratios move up to 3x with the load; full method and caveats in
-[`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
+(same reads, same winners, same draws, same support) and much faster (runner runs;
+absolute times move up to 3x with the runner CPU, the ordering does not; full method and
+caveats in [`docs/goal/xl-benchmarks.md`](docs/goal/xl-benchmarks.md)):
 
 | d | C | pure Python | numpy | XL kernel | XL vs pure | XL vs numpy |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -165,7 +165,7 @@ The XL top-k bench now runs in CI too (`workflow_dispatch` with `real_model=true
 - a proven rounding-error certificate decides the same argmax by integer comparisons alone from `S*Sx = 2^22`, at 13.8x the cost of the dense head (a proof, not a speedup);
 - the exact sampler's law passes a chi-square test (200k draws per run, max 8.37 against the 11.07 critical value at df 5).
 
-CI runs the deterministic benchmarks on a free runner and commits the raw output to [`bench-results/`](bench-results/) (counts and exactness only - timings from a shared runner are not stable).
+CI runs the deterministic benchmarks on a free runner and commits the raw output to [`bench-results/`](bench-results/); the real-model runs are manual dispatches. Runner timings swing up to ~2.7x between instances, so the docs quote within-run ratios and ranges - what runs where is in [Reproducibility and CI](#reproducibility-and-ci).
 
 ## Guarantees, and what they rest on
 
@@ -189,11 +189,23 @@ The test suite asserts these properties exhaustively on small domains and by ran
 - One model, one quantisation, CPU only - no GPU path, no production inference claim. The wheel is pure Python; the XL kernels are benchmark artifacts.
 - The certificate on a larger model is not measured: the LFM3-1.7B weights are cached (head 128000 x 2048, bf16) but their custom modeling code raises `KeyError: 'linear_attention'` with transformers 5.15.
 
+## Reproducibility and CI
+
+Every number in this file is produced by a script under [`benchmarks/`](benchmarks/), re-run in CI, and committed raw under [`bench-results/`](bench-results/). [`repro_manifest.py`](benchmarks/repro_manifest.py) re-checks 25 headline claims (sampler law, optimal order, core read counts, Freivalds, top-k support and evaluation counts, the dyadic relative L2 cited in the docs, certified generation, unit tests) against those files and exits 1 on any mismatch - a stale number in a doc fails CI.
+
+- `tests.yml` - unit tests on Python 3.10 / 3.12 / 3.13, with and without numpy, plus Windows and macOS at 3.12.
+- `benchmarks.yml` - deterministic benchmarks on every push touching code, docs or the workflow; `workflow_dispatch` with `real_model=true` adds the Qwen2.5-0.5B runs, `xl=true` adds the XL kernels. The results commit carries `[skip ci]`.
+- `publish.yml` - PyPI trusted publishing (OIDC, no token stored) on a GitHub release. The PyPI-side publisher still has to be configured; 0.3.3 was uploaded with `twine`.
+
+What runs where, and how to refresh it: [`bench-results/README.md`](bench-results/README.md).
+
 ## Repository layout
 
 - `src/omega_inference/` - the reference library
 - `tests/` - property-based / exhaustive tests
 - `benchmarks/` - CPU comparisons and the external-model protocol; `learned_head.{c,py}` is fixed to one 8-expert, 96-token head architecture
+- `bench-results/` - raw CI output, the files the documented numbers are checked against
+- `docs/` - the static site (`index.html`), the research ledger (`research.md`) and per-experiment notes under `goal/`
 - `demo/` - browser WASM CDF verifier: serve with `python -m http.server 8000`, open `/demo/`
 - `examples/` - end-to-end use cases: exact sampling from a flash-backed LM head (`on_device_exact_sampling.py`), and a chat comparison of the standard head against the certified one on a real CPU model (`chat_compare.py`)
 - `notebooks/` - Colab notebooks: a GPU one-run of the whole project (`colab_t4_full.ipynb`) and a lightweight GPU tour (`omega_inference_colab_gpu.ipynb`)

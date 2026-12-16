@@ -6,30 +6,30 @@
   <g font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace">
     <g>
       <rect x="40" y="110" width="250" height="170" rx="12" fill="#141a2e" stroke="#232b45"/>
-      <text x="165" y="176" text-anchor="middle" font-size="44" font-weight="700" fill="#34d399">0 / 8</text>
-      <text x="165" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">shard evaluations</text>
-      <text x="165" y="232" text-anchor="middle" font-size="13" fill="#64748b">certified top-1, exact</text>
-      <text x="165" y="250" text-anchor="middle" font-size="13" fill="#64748b">real Qwen2.5-0.5B head</text>
+      <text x="165" y="176" text-anchor="middle" font-size="38" font-weight="700" fill="#34d399">22.4 ms</text>
+      <text x="165" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">certified head, per token</text>
+      <text x="165" y="232" text-anchor="middle" font-size="13" fill="#64748b">dense int64: 50.9 ms</text>
+      <text x="165" y="250" text-anchor="middle" font-size="13" fill="#64748b">0 expert evaluations (K = 1)</text>
     </g>
     <g>
       <rect x="330" y="110" width="250" height="170" rx="12" fill="#141a2e" stroke="#232b45"/>
-      <text x="455" y="176" text-anchor="middle" font-size="44" font-weight="700" fill="#60a5fa">263x</text>
-      <text x="455" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">XL pass vs Python</text>
-      <text x="455" y="232" text-anchor="middle" font-size="13" fill="#64748b">0.90 ms vs 235 ms</text>
-      <text x="455" y="250" text-anchor="middle" font-size="13" fill="#64748b">GitHub runner</text>
+      <text x="455" y="176" text-anchor="middle" font-size="38" font-weight="700" fill="#60a5fa">8.6-15x</text>
+      <text x="455" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">top-k faster at K = 1</text>
+      <text x="455" y="232" text-anchor="middle" font-size="13" fill="#64748b">22/31/31 vs 190/468/400 ms</text>
+      <text x="455" y="250" text-anchor="middle" font-size="13" fill="#64748b">k = 1/10/100, median of 3</text>
     </g>
     <g>
       <rect x="620" y="110" width="250" height="170" rx="12" fill="#141a2e" stroke="#232b45"/>
-      <text x="745" y="176" text-anchor="middle" font-size="44" font-weight="700" fill="#fbbf24">7.02</text>
-      <text x="745" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">tok/s, certified XL</text>
-      <text x="745" y="232" text-anchor="middle" font-size="13" fill="#64748b">dense int: 6.47</text>
-      <text x="745" y="250" text-anchor="middle" font-size="13" fill="#64748b">same runner run</text>
+      <text x="745" y="176" text-anchor="middle" font-size="38" font-weight="700" fill="#fbbf24">177x</text>
+      <text x="745" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">XL pass vs pure Python</text>
+      <text x="745" y="232" text-anchor="middle" font-size="13" fill="#64748b">0.019 ms vs 3.36 ms (d = 64)</text>
+      <text x="745" y="250" text-anchor="middle" font-size="13" fill="#64748b">167x at d = 256</text>
     </g>
     <g>
       <rect x="910" y="110" width="250" height="170" rx="12" fill="#141a2e" stroke="#232b45"/>
-      <text x="1035" y="176" text-anchor="middle" font-size="44" font-weight="700" fill="#f472b6">8e-6</text>
+      <text x="1035" y="176" text-anchor="middle" font-size="38" font-weight="700" fill="#f472b6">8.04e-6</text>
       <text x="1035" y="206" text-anchor="middle" font-size="15" fill="#e2e8f0">dyadic head L2 error</text>
-      <text x="1035" y="232" text-anchor="middle" font-size="13" fill="#64748b">1,160x closer than</text>
+      <text x="1035" y="232" text-anchor="middle" font-size="13" fill="#64748b">1,164x closer than</text>
       <text x="1035" y="250" text-anchor="middle" font-size="13" fill="#64748b">the 11-bit uniform head</text>
     </g>
   </g>
