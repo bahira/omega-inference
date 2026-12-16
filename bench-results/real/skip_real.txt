@@ -21,16 +21,16 @@ prompt 7 done: dense 220 | boxes 220 (3) | boxes+midpoint 220 (3) | boxes+corner
 mismatches vs dense integer argmax: 0
 
 == b) head-only throughput, median of repeats (loaded machine) ==
-batch 1: dense_float_head 34.3 ms total, 34.32 ms/token | dense_int_argmax 102.5 ms total, 102.47 ms/token | skip_box_mid 699.5 ms total, 699.48 ms/token
-          skip / dense-float = 20.381x, skip / dense-int = 6.826x (per token)
-batch 8: dense_float_head 89.3 ms total, 11.17 ms/token | dense_int_argmax 795.2 ms total, 99.39 ms/token | skip_box_mid 5971.2 ms total, 746.40 ms/token
-          skip / dense-float = 66.822x, skip / dense-int = 7.51x (per token)
+batch 1: dense_float_head 17.9 ms total, 17.89 ms/token | dense_int_argmax 146.9 ms total, 146.91 ms/token | skip_box_mid 592.5 ms total, 592.49 ms/token
+          skip / dense-float = 33.119x, skip / dense-int = 4.033x (per token)
+batch 8: dense_float_head 41.5 ms total, 5.19 ms/token | dense_int_argmax 1164.4 ms total, 145.56 ms/token | skip_box_mid 5152.1 ms total, 644.01 ms/token
+          skip / dense-float = 124.087x, skip / dense-int = 4.424x (per token)
 
 == c) shards evaluated of K=8 (mean over prompts) ==
          boxes: mean 4.625  min 2  max 8
 boxes+midpoint: mean 4.625  min 2  max 8
   boxes+corner: mean 4.625  min 2  max 8
-box build per prompt: median 1615.9 ms
+box build per prompt: median 2425.7 ms
 
 == json ==
 {
@@ -134,36 +134,36 @@ box build per prompt: median 1615.9 ms
  "timing_ms": {
   "batch1": {
    "dense_float_head": {
-    "total_ms": 34.32,
-    "per_token_ms": 34.32
+    "total_ms": 17.89,
+    "per_token_ms": 17.89
    },
    "dense_int_argmax": {
-    "total_ms": 102.47,
-    "per_token_ms": 102.47
+    "total_ms": 146.91,
+    "per_token_ms": 146.91
    },
    "skip_box_mid": {
-    "total_ms": 699.48,
-    "per_token_ms": 699.48
+    "total_ms": 592.49,
+    "per_token_ms": 592.49
    },
-   "skip_over_dense_float_per_token": 20.381,
-   "skip_over_dense_int_per_token": 6.826
+   "skip_over_dense_float_per_token": 33.119,
+   "skip_over_dense_int_per_token": 4.033
   },
   "batch8": {
    "dense_float_head": {
-    "total_ms": 89.34,
-    "per_token_ms": 11.17
+    "total_ms": 41.54,
+    "per_token_ms": 5.19
    },
    "dense_int_argmax": {
-    "total_ms": 795.16,
-    "per_token_ms": 99.39
+    "total_ms": 1164.44,
+    "per_token_ms": 145.56
    },
    "skip_box_mid": {
-    "total_ms": 5971.19,
-    "per_token_ms": 746.4
+    "total_ms": 5152.09,
+    "per_token_ms": 644.01
    },
-   "skip_over_dense_float_per_token": 66.822,
-   "skip_over_dense_int_per_token": 7.51
+   "skip_over_dense_float_per_token": 124.087,
+   "skip_over_dense_int_per_token": 4.424
   }
  },
- "box_build_ms_median": 1615.9
+ "box_build_ms_median": 2425.7
 }
