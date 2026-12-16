@@ -22,7 +22,7 @@ Every number below is produced by a script in [`benchmarks/`](benchmarks/) and m
 | Unit tests | **23**, all pass |
 | Reproducibility manifest (docs vs raw CI output) | **19/19** |
 | Certified top-1 on the real Qwen2.5-0.5B head | exact, **0 of 8** shard evaluations |
-| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **18 ms** / 1.1 s / 0.8 s (runner) |
+| Certified top-k on the same head (k = 1 / 10 / 100) | exact, **5 ms / 171 ms / 173 ms** at K = 1 (15 ms / 3.3 s / 2.5 s at K = 8), runner |
 | The dyadic head (OCH1) on the same head | **8.06e-6** relative L2 (the 11-bit head: 9.38e-3), exact certificate, 0 evaluations |
 | Exact sampler law on the real head (df 18) | chi2 **14.9** (runner) / **18.7** at 200k draws, crit 28.9 |
 | GGUF (Q8_0) head | exact, 0 evaluations, 0.55 % relative L2 vs the float head |
@@ -107,7 +107,7 @@ The honest scoreboard, including the experiments that lose (full index: [`docs/r
 | Experiment | Result | Status |
 |---|---|---|
 | Certified top-1, real head, decode | same token as dense int, 0/8 shards evaluated, 208 ms/token | exact, slower than dense |
-| Certified top-k, real head | support exact at k = 1 / 10 / 100 | exact, 18 ms-1.1 s |
+| Certified top-k, real head | support exact at k = 1 / 10 / 100 | exact, 5 ms-171 ms at K = 1 |
 | Center-ball bound instead of the exact box | no shard gained, 6-30x the time | loses |
 | Speculative decoding with the lazy verifier | the verifier evaluates every shard per draft | rejected |
 | Batching (int64) | 1.10-1.14x per token at B = 8/32 | marginal |

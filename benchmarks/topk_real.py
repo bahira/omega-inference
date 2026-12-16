@@ -57,7 +57,11 @@ def main():
         # a dense head is one expert: the per-shard boxes sum exactly to the
         # whole-head box, so the support is identical with 1 expert instead of K
         ra_g = np.abs(wq).sum(axis=1)
-        experts1 = [lambda: hq @ wq.T]
+        # the exact float64 GEMM (exact while max|w|*max|h|*H < 2^53, M34)
+        W64 = wq.astype(np.float64)
+        fast = int(np.abs(hq).max()) * int(np.abs(wq).max()) * H < 2 ** 53
+        experts1 = [lambda: ((W64 @ hq.astype(np.float64)).astype(np.int64) if fast
+                             else hq @ wq.T)]
         for kk in (1, 10, 100):
             t0 = time.perf_counter()
             sup, cnt = certified_topk([1] * K, experts, 0, bq, kk, boxes=bx)

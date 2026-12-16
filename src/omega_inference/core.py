@@ -495,8 +495,17 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             n_alive=len(alive)
         if all(done[i] or not g[i] for i in range(K)):
             # every useful expert is exact: the support is the true top-k
-            order=(_np.argsort(-pn,kind='stable').tolist()
-                   if use_np and int(_np.abs(pn).max())<2**63 else sorted(range(n),key=lambda t:(-p[t],t)))
+            if use_np and int(_np.abs(pn).max())<2**63:
+                # the stable order of -pn is (value desc, index asc) and only the
+                # support is kept: a partition plus the tie rule is enough
+                if k<n:
+                    thr=_np.partition(pn,n-k)[n-k]
+                    above=_np.flatnonzero(pn>thr)
+                    eq=_np.flatnonzero(pn==thr)[:k-len(above)]
+                    return tuple(sorted(above.tolist()+eq.tolist())),count
+                order=_np.argsort(-pn,kind='stable').tolist()
+            else:
+                order=sorted(range(n),key=lambda t:(-p[t],t))
             return tuple(sorted(order[:k])),count
         if n_alive<=k:
             # an excluded token has k rivals proven above it, so it is not in the

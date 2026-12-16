@@ -152,6 +152,12 @@ In `examples/chat_compare.py` the certified head went **1634 -> 535 -> 125
 ms/token** across these changes, with the same tokens as the float head; the
 XL whole-head kernel stays at 8 shards because it is compiled for that shape.
 
+The same additivity is worth much more for k > 1 (runner, Qwen2.5-0.5B head):
+on 8 shards the certificate evaluates all of them (8/8 at k = 10, 6/8 at
+k = 100) and takes 3.3 s / 2.5 s; at K = 1 it evaluates one, returns the
+identical support (asserted) and takes **171 ms / 173 ms** - 19x and 14x.
+Exact top-k is no longer the k = 1 special case's slow cousin.
+
 ## Verdicts
 
 | direction | measured | verdict |
