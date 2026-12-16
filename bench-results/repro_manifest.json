@@ -126,6 +126,42 @@
     "ok": true
   },
   {
+    "name": "topk: 3 cases (k=1,10,100)",
+    "claimed": 3,
+    "measured": 3,
+    "ok": true
+  },
+  {
+    "name": "topk: every support exact and K=1 support identical",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "topk: k=1 decided with 0 of 8 shard evaluations",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "dyadic: real-head relative L2 (doc vs CI file)",
+    "claimed": 8.06e-06,
+    "measured": 8.06e-06,
+    "ok": true
+  },
+  {
+    "name": "generate: certified == dense token every step",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
+    "name": "generate: the certified head is one expert (K=1)",
+    "claimed": true,
+    "measured": true,
+    "ok": true
+  },
+  {
     "name": "unit tests: >= 16 pass",
     "claimed": true,
     "measured": true,
