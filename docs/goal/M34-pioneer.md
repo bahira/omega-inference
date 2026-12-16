@@ -98,8 +98,9 @@ committed at `bench-results/real/dyadic_real.txt`): the OCH1 head is
 9.36e-3 - 1,164x closer), the exponents span only 3 bits (min -20, max -17),
 and the float, quantized and dyadic decisions agree on the prompt's hidden
 state (token 12095). Both certified decisions are exact with **0 shard
-evaluations**; the dyadic path costs 115 ms against 7.7 ms for the quantized
-one (median of 3, runner) - the shift buys exactness, not speed.
+evaluations**; the dyadic path costs 70.6-114.6 ms against 3.1-7.7 ms for the
+quantized one (median of 3, two runner runs) - the shift buys exactness, not
+speed.
 
 The first committed run printed 8.06e-6 / 9.38e-3, the next 8.04e-6 / 9.37e-3:
 a 0.2% swing on the same code. Cause: `np.linalg.norm(W)` where W is float32
@@ -163,26 +164,31 @@ The same additivity is worth much more for k > 1 (runner, Qwen2.5-0.5B head,
 `bench-results/real/topk_real.txt`, median of 3 decisions with the boxes
 included in the timer): on 8 shards the certificate evaluates 0/8 shards at
 k = 1, all of them at k = 10 (8/8) and 6/8 at k = 100, taking
-**215 / 528 / 475 ms**; at K = 1 it takes **37 / 54 / 56 ms** and returns the
-identical support (asserted) - 5.8x, 9.8x and 8.5x. An earlier runner run
-(single-shot timer, boxes outside it) measured 5 / 171 / 173 ms at K = 1
-against 15 ms / 3.3 s / 2.5 s at K = 8; the argpartition, pre-mask exit and
-loop restructure brought the K = 8 path down too. Exact top-k is no longer the
-k = 1 special case's slow cousin.
+**190 / 468 / 400 ms**; at K = 1 it takes **22 / 31 / 31 ms** and returns the
+identical support (asserted) - 8.6x, 15x and 13x. The previous runner run
+measured 215 / 528 / 475 ms against 37 / 54 / 56 ms (5.8x / 9.8x / 8.5x); an
+earlier single-shot run with the boxes outside the timer measured 3.3 s /
+2.5 s at K = 8 against 171 / 173 ms at K = 1. Runner instances differ by
+~2.5x on absolute times; the ratios are the stable part. Exact top-k is no
+longer the k = 1 special case's slow cousin.
 
 Ported to the decode benchmarks (`decode_tps.py`, `generate_real.py`), where
-the timer covers boxes, GEMM and certificate: certified is **38.0 ms/token**
-against 146.5 ms for the dense int64 head and 18.2 ms for the float head
-(greedy, 8 tokens, forward 123 ms: **6.23 vs 3.72 vs 7.10 tok/s**); decode
-on two prompts gives 38.0 / 36.1 ms/token with **0 expert evaluations** - the
-box alone separates the winner. In the same-process XL run (forward 70 ms) the
-ordered list is float 18.2, certified K = 1 41.8, XL whole head 101.6, dense
-int 148.0, XL shard loop 263.6 ms: the Python K = 1 path beats the XL kernel,
-which computes the matvec in integer C.
+the timer covers boxes, GEMM and certificate. Latest runner (`generate_real`,
+forward 119 ms): certified **22.4 ms/token** against 50.9 ms for the dense
+int64 head and 24.7 ms for the float head (greedy, 8 tokens: **7.09 vs 5.90
+vs 6.98 tok/s**); decode on two prompts gives 21.7 / 21.8 ms/token with
+**0 expert evaluations** - the box alone separates the winner. Previous runner
+(forward 123 ms): certified 38.0 ms against 146.5 dense int and 18.2 float
+(6.23 vs 3.72 vs 7.10 tok/s); in its same-process XL run (forward 70 ms) the
+ordered list was float 18.2, certified K = 1 41.8, XL whole head 101.6, dense
+int 148.0, XL shard loop 263.6 ms (latest XL run, forward 73 ms: 25.3, 27.1,
+25.6, 53.1, 167.1 ms). Across the two instances certified is 2.3-3.9x faster
+than dense int64 and 0.9-2.1x the float head: the certified/float ordering is
+not stable across runner CPUs.
 
 First attempt regressed to 240-307 ms/token: `int(np.abs(wq).max())` inside
 the timed closure allocated a 1 GiB temporary per token. Caught by the runner
-output, hoisted to setup (`wmax`), back to 38 ms.
+output, hoisted to setup (`wmax`), back to 38 ms (22 ms on the next runner).
 
 ## Verdicts
 
@@ -191,13 +197,13 @@ output, hoisted to setup (`wmax`), back to 38 ms.
 | weight-only envelopes for pruning | 0 of 151,936 pruned, both bounds, k=1 and 10 | dead |
 | exact BLAS by splitting limbs on every call | 0.08x (batch only: 7.77x at B=32) | dead |
 | exact product with the float64 copy cached | **7.78x** vs int64, bit-exact, 1.4x from the float32 floor | wins |
-| a dense head as K shards | same box, 8 small GEMMs: runner 215/528/475 ms (K=8) vs 37/54/56 ms (K=1) for k=1/10/100; decode 38 vs 146 ms (dense int) | wins for the dense head |
+| a dense head as K shards | same box, 8 small GEMMs: runner 190/468/400 ms (K=8) vs 22/31/31 ms (K=1) for k=1/10/100; decode 22 vs 51 ms (dense int) | wins for the dense head |
 | x9000 (or 10x) end-to-end | ceiling 1000/forward = 6.4-15.9 tok/s | impossible |
 | dyadic head format | exactness argument + a constructed float64 counterexample | the open pioneer direction, exactness not speed |
 
 Residual risk: the pruning result is one hidden state and one prompt; the
 conclusion follows from the dimension (cos ~ 1/sqrt(d)), not from that sample,
 but it is one sample. The K=1 and decode numbers are runner outputs committed
-under `bench-results/real/`; absolute times still swing 1.5-2x between runner
-instances (forward 70-123 ms, int64 matmul 99-146 ms), so the within-run
-ratios are the quotable part.
+under `bench-results/real/`; absolute times still swing up to 2.7x between
+runner instances (int64 matmul 53-146 ms, certified 22-38 ms, forward
+70-126 ms), so the within-run ratios are the quotable part.
