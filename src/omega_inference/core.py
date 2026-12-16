@@ -485,16 +485,10 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
         up=[p[t]+sum(hi_t(i,t) for i in range(K) if not done[i] and g[i]) for t in range(n)]
         return low,up
     while True:
-        low,up=split()
-        if use_np:
-            v,i,mask=_topk_mask(low,up,k)
-            n_alive=n-int(mask.sum())
-        else:
-            v,i,out=_topk_pass(low,up,k)
-            alive=[t for t in range(n) if t not in out]
-            n_alive=len(alive)
         if all(done[i] or not g[i] for i in range(K)):
-            # every useful expert is exact: the support is the true top-k
+            # every useful expert is exact: the support is the true top-k.
+            # Checked before the mask: the last split after the last evaluation
+            # would sort n bounds for a set the return never reads.
             if use_np and int(_np.abs(pn).max())<2**63:
                 # the stable order of -pn is (value desc, index asc) and only the
                 # support is kept: a partition plus the tie rule is enough
@@ -507,6 +501,14 @@ def certified_topk(gates, experts, radius, offsets, k, boxes=None, centers=None)
             else:
                 order=sorted(range(n),key=lambda t:(-p[t],t))
             return tuple(sorted(order[:k])),count
+        low,up=split()
+        if use_np:
+            v,i,mask=_topk_mask(low,up,k)
+            n_alive=n-int(mask.sum())
+        else:
+            v,i,out=_topk_pass(low,up,k)
+            alive=[t for t in range(n) if t not in out]
+            n_alive=len(alive)
         if n_alive<=k:
             # an excluded token has k rivals proven above it, so it is not in the
             # top-k: the alive set always contains it, and len(alive) <= k means
