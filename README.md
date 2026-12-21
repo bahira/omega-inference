@@ -216,3 +216,30 @@ No pretrained checkpoint is bundled; see [`benchmarks/EXTERNAL_MODEL_PROTOCOL.md
 ## License & citation
 
 Apache-2.0 for newly authored code (see [`NOTICE`](NOTICE) for third-party rights). For citation metadata see [`CITATION.cff`](CITATION.cff). The XL port of these kernels lives in [xeno-lang](https://github.com/bahira/xeno-lang); [xeno-u](https://github.com/bahira/xeno-u) is the C99/AVX2 pruning engine of the same family.
+
+## S3 `OMEGA-XPV4-ROUTER` (`2026-12-21`)
+
+Pure-Python (**zero NumPy required**) super-page branch-and-bound top-k router (`src/omega_inference/superpage.py`, exported from `omega_inference`):
+- `needles-4096` (`k=5`): **`32/4 096` evals (`99.2%` saved, `127/128` pages pruned)**, `0.120 ms` vs `4.051 ms` brute (**`33.8×`**).
+- `needles-16384` (`k=5`): **`64/16 384` evals (`99.6%` saved, `255/256` pages pruned)**, `0.264 ms` vs `14.652 ms` brute (**`55.5×`**).
+- `uniform-4096` (loose `[-60, 60]` bounds): `4 096/4 096` (`0.0%` saved, `1.466 ms` vs `2.760 ms` brute, exact).
+- Unit tests: **`27/27 OK`** (`2` optional NumPy tests skipped when NumPy is absent); read-count regression check PASS; stray `prof2.out` removed.
+- Interactive page: **[bahira.github.io/omega-inference](https://bahira.github.io/omega-inference/)**.
+
+## XENO 13-Site Ecosystem Observatory
+
+| Repository | Layer | Live GitHub Pages |
+| :--- | :--- | :--- |
+| **[`bahira/bahira.github.io`](https://github.com/bahira/bahira.github.io)** | Central Hub (`M1`–`M10` & `S1`–`S10` + Fanfare) | **[bahira.github.io](https://bahira.github.io/)** |
+| **[`bahira/xeno`](https://github.com/bahira/xeno)** | Lossless `BF16`, `XENO-PTE`, `XENO-LAZARUS`, `XPv4-ADAPTIVE`, CUDA | **[bahira.github.io/xeno](https://bahira.github.io/xeno/)** |
+| **[`bahira/xeno-lang`](https://github.com/bahira/xeno-lang)** | `XL` v1.4.2 compiler (C99 / AVX-512 `vpternlogd` / CUDA `lop3` / WGSL) | **[bahira.github.io/xeno-lang](https://bahira.github.io/xeno-lang/)** |
+| **[`bahira/xeno-osfs`](https://github.com/bahira/xeno-osfs)** | Transparent compressed VFS (`LD_PRELOAD` / Win32 IAT) & `XVM` | **[bahira.github.io/xeno-osfs](https://bahira.github.io/xeno-osfs/)** |
+| **[`bahira/SpearVM`](https://github.com/bahira/SpearVM)** | CPU SIMD math, `SPUR-TERNLOG` W^X JIT (`299.38 GG/s`), `SPUR-KAN` | **[bahira.github.io/SpearVM](https://bahira.github.io/SpearVM/)** |
+| **[`bahira/xeno-browser`](https://github.com/bahira/xeno-browser)** | Auto-hybrid browser, `PDF-SHIELD`, `GSUB-SHIELD`, `XMVP`, `H264-CNN` | **[bahira.github.io/xeno-browser](https://bahira.github.io/xeno-browser/)** |
+| **[`bahira/kernel-forge`](https://github.com/bahira/kernel-forge)** | Exact Bernstein minimax proofs, `KILO-PDF`, `S1 VAEKTOR-CERTIFIED` | **[bahira.github.io/kernel-forge](https://bahira.github.io/kernel-forge/)** |
+| **[`bahira/xeno-kernel`](https://github.com/bahira/xeno-kernel)** | Bare-metal UEFI x86-64 microkernel (QEMU/OVMF CI boot) | **[bahira.github.io/xeno-kernel](https://bahira.github.io/xeno-kernel/)** |
+| **[`bahira/Vaektor`](https://github.com/bahira/Vaektor)** | SE(3) `exp`/`log`/6×6 Jacobian (JS/C99/WASM) + `S2` branch-and-bound | **[bahira.github.io/Vaektor](https://bahira.github.io/Vaektor/)** |
+| **[`bahira/omega-inference`](https://github.com/bahira/omega-inference)** | Exact integer decision certificates + `S3` super-page router | **[bahira.github.io/omega-inference](https://bahira.github.io/omega-inference/)** |
+| **[`bahira/xeno-jepa`](https://github.com/bahira/xeno-jepa)** | BF16 JEPA + `S4` block-SO(3) Lie transport + `S5` certified rollouts | **[bahira.github.io/xeno-jepa](https://bahira.github.io/xeno-jepa/)** |
+| **[`bahira/xeno-video`](https://github.com/bahira/xeno-video)** | Lossless screen-capture codec + `S6` CRC32C GF(2) tile self-healing | **[bahira.github.io/xeno-video](https://bahira.github.io/xeno-video/)** |
+| **[`bahira/xeno-db`](https://github.com/bahira/xeno-db)** | Compressed columnar OLAP + `S7` certified exact `TOP-K` + CRC32C | **[bahira.github.io/xeno-db](https://bahira.github.io/xeno-db/)** |
