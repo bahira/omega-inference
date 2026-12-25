@@ -1,0 +1,43 @@
+{
+  "repo": "omega-inference",
+  "superpage_s3": {
+    "clustered": {
+      "n": 1024,
+      "page_size": 32,
+      "k": 8,
+      "pages_total": 32,
+      "pages_pruned": 31,
+      "prune_pct": 96.88,
+      "evals_used": 32,
+      "exact_match": true,
+      "ms": 0.03
+    },
+    "uniform": {
+      "n": 1024,
+      "page_size": 32,
+      "k": 8,
+      "pages_total": 32,
+      "pages_pruned": 0,
+      "prune_pct": 0.0,
+      "evals_used": 1024,
+      "exact_match": true,
+      "ms": 0.191
+    }
+  },
+  "certify_and_sample": {
+    "d64_C32": {
+      "ms": 20.433,
+      "reads": 58,
+      "verified": true
+    },
+    "d128_C64": {
+      "ms": 106.112,
+      "reads": 119,
+      "verified": true
+    },
+    "envelope_sample": {
+      "draws": 64,
+      "draws_per_s": 132006.9
+    }
+  }
+}
