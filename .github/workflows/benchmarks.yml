@@ -57,6 +57,12 @@ jobs:
           mkdir -p bench-results
           python benchmarks/core_microbench.py --json bench-results/core_microbench.json
 
+      - name: S3 SuperPage synergy benchmark
+        run: |
+          mkdir -p bench-results
+          python benchmarks/synergy_superpage_bench.py --out bench-results/synergy_superpage.json --markdown /tmp/omega_synergy_md.md
+          cat /tmp/omega_synergy_md.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: freivalds verification
         run: |
           mkdir -p bench-results

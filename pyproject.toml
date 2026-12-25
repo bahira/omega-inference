@@ -7,13 +7,13 @@ version = "0.3.3"
 description = "Exact-integer decision certificates, bounded ensemble early stopping and adaptive categorical sampling"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "MIT"
 authors = [{name = "Romain Abdel-Aal"}]
 keywords = ["certified inference", "adaptive computation", "exact integer arithmetic", "categorical sampling", "reproducibility"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
+  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
